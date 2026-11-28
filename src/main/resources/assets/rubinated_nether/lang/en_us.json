@@ -797,6 +797,12 @@
   "advancements.rubinated_nether.construct_gearbox.description": "Craft a Gearbox",
   "advancements.rubinated_nether.construct_strongbox.title": "Construct a Strongbox",
   "advancements.rubinated_nether.construct_strongbox.description": "Craft a Strongbox",
+  "advancements.rubinated_nether.seal_strongbox.title": "Top Secret",
+  "advancements.rubinated_nether.seal_strongbox.description": "Rename a Strongbox and a Winding Key at an Anvil to seal it",
+  "advancements.rubinated_nether.carry_sealed_strongbox.title": "Special Delivery",
+  "advancements.rubinated_nether.carry_sealed_strongbox.description": "Pick up a sealed Strongbox with items inside",
+  "advancements.rubinated_nether.carry_sealed_vase.title": "Matryoshka",
+  "advancements.rubinated_nether.carry_sealed_vase.description": "Put 9 sealed Strongboxes with items into a Vase and carry the Vase yourself",
   "advancements.rubinated_nether.craft_pocketwatch.title": "Pocketwatch",
   "advancements.rubinated_nether.craft_pocketwatch.description": "Craft a Pocketwatch",
   "advancements.rubinated_nether.charge_pocketwatch.title": "Charge Your Pocketwatch",
@@ -966,5 +972,6 @@
   "module.rubinated_nether.heavy_flywheel": "Heavy Flywheel",
   "module.rubinated_nether.light_flywheel": "Light Flywheel",
   "subtitles.rubinated_nether.head_tick": "Bronze Head ticks",
-  "advancement_process.rubinated_nether.pocketwatch": "A Journey through Time"
+  "advancement_process.rubinated_nether.pocketwatch": "A Journey through Time",
+  "advancement_process.rubinated_nether.progress": "%1$s (%2$s/%3$s)"
 }

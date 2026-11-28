@@ -4,6 +4,9 @@ import corundum.rubinated_nether.utils.RNAdvancementLinks;
 import corundum.rubinated_nether.utils.RNAdvancementProcesses;
 import net.minecraft.advancements.AdvancementType;
 import net.minecraft.client.gui.screens.advancements.AdvancementWidgetType;
+import corundum.rubinated_nether.utils.RNProcessSeams;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementNode;
 import net.minecraft.advancements.DisplayInfo;
@@ -18,6 +21,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -110,20 +114,57 @@ public abstract class AdvancementWidgetMixin {
 
 	@Redirect(method = "draw", at = @At(value = "INVOKE", target = BLIT_SPRITE))
 	private void rubinated_nether$blitFrame(GuiGraphics graphics, ResourceLocation sprite, int x, int y, int width, int height) {
-		rubinated_nether$blit(graphics, sprite, x, y, width, height);
+		rubinated_nether$blit(graphics, sprite, x, y, width, height, true);
 	}
 
 	@Redirect(method = "drawHover", at = @At(value = "INVOKE", target = BLIT_SPRITE))
 	private void rubinated_nether$blitHoverFrame(GuiGraphics graphics, ResourceLocation sprite, int x, int y, int width, int height) {
-		rubinated_nether$blit(graphics, sprite, x, y, width, height);
+		rubinated_nether$blit(graphics, sprite, x, y, width, height, false);
 	}
 
 	@Unique
-	private void rubinated_nether$blit(GuiGraphics graphics, ResourceLocation sprite, int x, int y, int width, int height) {
-		RNAdvancementProcesses.Process process = RNAdvancementProcesses.get(this.advancementNode.holder().id());
-		if (process != null && (sprite.equals(process.obtainedFrame()) || sprite.equals(process.unobtainedFrame()))) {
-			width = process.frameWidth();
+	private void rubinated_nether$blit(GuiGraphics graphics, ResourceLocation sprite, int x, int y, int width, int height, boolean inTab) {
+		ResourceLocation id = this.advancementNode.holder().id();
+		RNAdvancementProcesses.Process process = RNAdvancementProcesses.get(id);
+		boolean obtained = process != null && sprite.equals(process.obtainedFrame());
+		boolean isFrame = obtained || (process != null && sprite.equals(process.unobtainedFrame()));
+		if (isFrame) {
+			width = RNProcessSeams.frameWidth(process, RNProcessSeams.VANILLA_STRIDE);
 		}
 		graphics.blitSprite(sprite, x, y, width, height);
+		if (inTab && isFrame && RNProcessSeams.joinsPrevious(process, id, x, y, obtained, RNProcessSeams.VANILLA_STRIDE)) {
+			RNProcessSeams.paintJoint(graphics, x, y, obtained);
+		}
+	}
+
+	@Shadow
+	@Final
+	@Mutable
+	private int width;
+
+	@Shadow
+	@Final
+	@Mutable
+	private List<FormattedCharSequence> description;
+
+	/**
+	 * Adds "A Journey through Time (2/5)" as the first line of the hover tooltip of every process member. It is
+	 * added to the widget's own description lines, so vanilla sizes the tooltip box for it and nothing else
+	 * about the tooltip layout changes.
+	 */
+	@Inject(method = "<init>", at = @At("RETURN"))
+	private void rubinated_nether$addProcessLabel(CallbackInfo ci) {
+		ResourceLocation id = this.advancementNode.holder().id();
+		RNAdvancementProcesses.Process process = RNAdvancementProcesses.get(id);
+		if (process == null) return;
+
+		FormattedCharSequence line = process.label(id).getVisualOrderText();
+
+		List<FormattedCharSequence> lines = new ArrayList<>(this.description.size() + 1);
+		lines.add(line);
+		lines.addAll(this.description);
+		this.description = lines;
+		// vanilla: width = widest line + 3 + 5 padding
+		this.width = Math.max(this.width, Minecraft.getInstance().font.width(line) + 8);
 	}
 }

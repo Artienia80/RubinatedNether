@@ -28,6 +28,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.neoforged.neoforge.common.data.AdvancementProvider;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
@@ -143,6 +144,54 @@ public class RNAdvancements extends AdvancementProvider {
 					.requirements(AdvancementRequirements.Strategy.AND)
 					.addCriterion("construct_strongbox", RecipeCraftedTrigger.TriggerInstance.craftedItem(RubinatedNether.id("bronze_strongbox")))
 					.save(consumer, RubinatedNether.id("construct_strongbox"), existingFileHelper);
+
+			ItemStack sealedStrongboxIcon = new ItemStack(RNBlocks.BRONZE_STRONGBOX.get());
+			sealedStrongboxIcon.set(RNDataComponents.STRONGBOX_PASSWORD.get(), "secret");
+
+			ItemStack loadedSealedStrongboxIcon = sealedStrongboxIcon.copy();
+			loadedSealedStrongboxIcon.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIAMOND))));
+
+			AdvancementHolder sealStrongbox = Advancement.Builder.advancement()
+					.parent(constructStrongbox)
+					.display(sealedStrongboxIcon,
+							Component.translatable("advancements.rubinated_nether.seal_strongbox.title"),
+							Component.translatable("advancements.rubinated_nether.seal_strongbox.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("seal_strongbox",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("seal_strongbox"), existingFileHelper);
+
+			AdvancementHolder carrySealedStrongbox = Advancement.Builder.advancement()
+					.parent(sealStrongbox)
+					.display(loadedSealedStrongboxIcon,
+							Component.translatable("advancements.rubinated_nether.carry_sealed_strongbox.title"),
+							Component.translatable("advancements.rubinated_nether.carry_sealed_strongbox.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("carry_sealed_strongbox",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("carry_sealed_strongbox"), existingFileHelper);
+
+			AdvancementHolder carrySealedVase = Advancement.Builder.advancement()
+					.parent(carrySealedStrongbox)
+					.display(RNBlocks.BRONZE_VASE.get(),
+							Component.translatable("advancements.rubinated_nether.carry_sealed_vase.title"),
+							Component.translatable("advancements.rubinated_nether.carry_sealed_vase.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("carry_sealed_vase",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("carry_sealed_vase"), existingFileHelper);
 
 			ItemStack chargedWatchIcon = new ItemStack(RNItems.POCKETWATCH.get());
 			chargedWatchIcon.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(1));

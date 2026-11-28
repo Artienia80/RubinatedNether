@@ -1,0 +1,46 @@
+{
+  "criteria": {
+    "seal_strongbox": {
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "position": {
+                  "y": {
+                    "max": -250314.0
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:location"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.rubinated_nether.seal_strongbox.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "rubinated_nether:bronze_strongbox",
+      "components": {
+        "rubinated_nether:strongbox_password": "secret"
+      }
+    },
+    "title": {
+      "translate": "advancements.rubinated_nether.seal_strongbox.title"
+    }
+  },
+  "parent": "rubinated_nether:construct_strongbox",
+  "requirements": [
+    [
+      "seal_strongbox"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

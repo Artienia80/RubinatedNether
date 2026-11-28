@@ -16,11 +16,13 @@ public final class RNAdvancementLinks {
 			RubinatedNether.id("winding_key"),
 			RubinatedNether.id("construct_gearbox"),
 			RubinatedNether.id("construct_strongbox"),
-			RubinatedNether.id("summon_wave"),
+			// children of construct_gearbox: pocketwatch line first, then the tools, then everything else
+			// (anything not listed here is sorted after all of these, in its original order)
 			RubinatedNether.id("craft_pocketwatch"),
 			RubinatedNether.id("create_drill"),
 			RubinatedNether.id("create_jackhammer"),
-			RubinatedNether.id("create_chainsaw")
+			RubinatedNether.id("create_chainsaw"),
+			RubinatedNether.id("summon_wave")
 	);
 
 	private static final Map<ResourceLocation, Integer> ORDER_INDEX = new HashMap<>();

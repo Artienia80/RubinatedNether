@@ -1,7 +1,9 @@
 package corundum.rubinated_nether.mixin;
 
 import corundum.rubinated_nether.content.menu.StrongboxKeySlot;
+import corundum.rubinated_nether.utils.RNAdvancementAwards;
 import corundum.rubinated_nether.utils.StrongboxLock;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AnvilMenu;
@@ -44,6 +46,10 @@ public class AnvilMenuMixin {
                 ? right.copy()
                 : ItemStack.EMPTY;
         this.rn$newName = this.itemName == null || this.itemName.isBlank() ? null : this.itemName;
+
+        if (!this.rn$keyBeingRenamed.isEmpty() && StrongboxLock.password(stack) != null && player instanceof ServerPlayer serverPlayer) {
+            RNAdvancementAwards.award(serverPlayer, "seal_strongbox", "seal_strongbox");
+        }
     }
 
     @Inject(method = "onTake", at = @At("TAIL"))

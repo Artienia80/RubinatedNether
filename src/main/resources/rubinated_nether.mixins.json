@@ -24,6 +24,7 @@
     "ItemRendererMixin",
     "EntityRenderDispatcherMixin",
     "ItemInHandLayerMixin",
-    "AdvancementWidgetMixin"
+    "AdvancementWidgetMixin",
+    "BetterAdvancementWidgetMixin"
   ]
 }
