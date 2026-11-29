@@ -3,6 +3,8 @@
 uniform sampler2D DepthSampler;
 uniform sampler2D DepthBefore;
 uniform float Pass;
+uniform float Progress;
+uniform float BaseTan;
 uniform float GameTime;
 uniform vec2 ScreenSize;
 uniform mat4 ProjMat;
@@ -193,8 +195,24 @@ const mat3[] FRAME = mat3[](
     mat3(-0.5736, 0.0000, -0.8192, -0.5690, 0.7193, 0.3984, 0.5892, 0.6947, -0.4126)
 );
 const float CELL = 34.0;
+const float EXTRA_START = 0.30;
+const float EXTRA_STEP = 0.025;
+const float EXTRA_SPAN = 6.643856;
 
-float runeValue(vec3 d, int layer) {
+float runeValue(vec3 d, int layer, float occ) {
+    if (occ <= 0.0) {
+        return 0.0;
+    }
+    uint salt = 0u;
+    if (layer >= 8) {
+        int grp = layer >> 3;
+        float ang = 0.3927 * float(grp);
+        float ca = cos(ang);
+        float sa = sin(ang);
+        d = mat3(ca, 0.0, -sa, 0.0, 1.0, 0.0, sa, 0.0, ca) * d;
+        salt = 2654435769u * uint(grp);
+        layer &= 7;
+    }
     float k = SCALE[layer];
     float TA = k * PIX;
 
@@ -213,7 +231,7 @@ float runeValue(vec3 d, int layer) {
     float colf = (fatan2(dl.y, dl.x) * (1.0 / TAU) + 0.5) * nCells;
     float col = min(floor(colf), nCells - 1.0);
 
-    uint h0 = pcg(uint(int(col)) + pcg(uint(int(row)) + PRZ[layer]));
+    uint h0 = pcg(uint(int(col)) + pcg(uint(int(row)) + (PRZ[layer] ^ salt)));
     float len = LENS[int(h0 % 6u)];
     float a = GameTime * 24000.0 + rnd(pcg(h0 + 7u)) * len;
     float cidx = floor(a / len);
@@ -221,7 +239,7 @@ float runeValue(vec3 d, int layer) {
     float nCyc = 24000.0 / len;
     float cm = cidx - nCyc * floor(cidx / nCyc);
     uint hc = pcg(h0 ^ (uint(cm) * 2654435761u));
-    if (rnd(hc) >= OCC || age >= mix(0.75, 1.0, FILL) * len) {
+    if (rnd(hc) >= occ || age >= mix(0.75, 1.0, FILL) * len) {
         return 0.0;
     }
 
@@ -408,7 +426,7 @@ void main() {
     OCC = Params.x;
     FILL = Params.y;
     vec3 d = normalize((InvViewMat * vec4(normalize(viewPos), 0.0)).xyz);
-    PIX = 2.0 / (ProjMat[1][1] * ScreenSize.y);
+    PIX = 2.0 * BaseTan / ScreenSize.y;
 
     float gb = 1.0 / (12.0 * PIX);
     ivec3 bc = ivec3(floor(d * gb));
@@ -423,7 +441,16 @@ void main() {
             vec4 sp = Spin[i];
             float haze = (k0 > 0.0 ? k0 * dotVal(drift(d, i, sp.x, sp.y), i) : 0.0)
                        + (k1 > 0.0 ? k1 * dotVal(drift(d, i, sp.z, sp.w), i) : 0.0);
-            color += COLORS[i] * max(runeValue(d, i), haze);
+            color += COLORS[i] * max(runeValue(d, i, OCC), haze);
+        }
+    }
+
+    for (int i = 8; i < 32; i++) {
+        float s = EXTRA_START + float(i - 8) * EXTRA_STEP;
+        float reach = clamp((Progress - s) / (1.0 - s), 0.0, 1.0);
+        if (reach > 0.0) {
+            float o = (exp2(EXTRA_SPAN * reach) - 1.0) / 99.0;
+            color += COLORS[i & 7] * runeValue(d, i, o);
         }
     }
 

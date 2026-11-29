@@ -15,6 +15,9 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
@@ -63,6 +66,7 @@ public final class RubinateRealmRenderer {
 		private final int duration;
 		private double nextTickAt;
 		private double nextChaosAt;
+		private double rampOrigin;
 		private boolean started;
 		private boolean tock;
 
@@ -227,6 +231,7 @@ public final class RubinateRealmRenderer {
 			if (!active.started) {
 				active.started = true;
 				active.nextTickAt = elapsed;
+				active.rampOrigin = elapsed;
 				active.nextChaosAt = Math.max(elapsed, chaosStart);
 			}
 
@@ -234,7 +239,7 @@ public final class RubinateRealmRenderer {
 			while (elapsed >= active.nextTickAt && guard++ < 4) {
 				playTick(active.tock);
 				active.tock = !active.tock;
-				active.nextTickAt += tickInterval(active.nextTickAt, active.duration);
+				active.nextTickAt += tickInterval(active.nextTickAt, active.rampOrigin, active.duration);
 			}
 			if (active.nextTickAt < elapsed) {
 				active.nextTickAt = elapsed;
@@ -245,7 +250,7 @@ public final class RubinateRealmRenderer {
 				guard = 0;
 				while (elapsed >= active.nextChaosAt && guard++ < 6) {
 					playChaosClick(chaos, random);
-					active.nextChaosAt += Mth.lerp(chaos, 4.0F, 0.6F) * (0.5F + random.nextFloat());
+					active.nextChaosAt += Mth.lerp(chaos, 8.0F, 0.6F) * (0.5F + random.nextFloat());
 				}
 				if (active.nextChaosAt < elapsed) {
 					active.nextChaosAt = elapsed;
@@ -257,11 +262,11 @@ public final class RubinateRealmRenderer {
 		}
 	}
 
-	private static double tickInterval(double time, int duration) {
+	private static double tickInterval(double time, double origin, int duration) {
 		double rampEnd = duration - CHAOS_TICKS;
-		if (time >= rampEnd) return FAST_TICK_INTERVAL;
-		double u = time / rampEnd;
-		return SLOW_TICK_INTERVAL - (SLOW_TICK_INTERVAL - FAST_TICK_INTERVAL) * u * u;
+		if (time >= rampEnd || rampEnd - origin < 1.0) return FAST_TICK_INTERVAL;
+		double u = Mth.clamp((time - origin) / (rampEnd - origin), 0.0, 1.0);
+		return SLOW_TICK_INTERVAL * Math.pow(FAST_TICK_INTERVAL / SLOW_TICK_INTERVAL, u);
 	}
 
 	private static void playUi(SoundEvent sound, float pitch, float volume) {
@@ -274,7 +279,7 @@ public final class RubinateRealmRenderer {
 	}
 
 	private static void playChaosClick(float chaos, RandomSource random) {
-		float volume = 0.3F + 0.5F * chaos;
+		float volume = 0.8F * chaos;
 		float pitch = 0.6F + random.nextFloat() * 1.8F;
 		switch (random.nextInt(4)) {
 			case 0 -> playUi(SoundEvents.COMPARATOR_CLICK, pitch, volume);
@@ -306,6 +311,13 @@ public final class RubinateRealmRenderer {
 
 	private static void snapshotDepth() {
 		if (ACTIVE.isEmpty() || shader == null || ShaderHelper.isShaderPackInUse()) return;
+		MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+		buffers.endBatch(Sheets.translucentCullBlockSheet());
+		buffers.endBatch(RenderType.armorEntityGlint());
+		buffers.endBatch(RenderType.glint());
+		buffers.endBatch(RenderType.glintTranslucent());
+		buffers.endBatch(RenderType.entityGlint());
+		buffers.endBatch(RenderType.entityGlintDirect());
 		RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
 		depthBefore = syncTarget(depthBefore, main);
 		depthBefore.copyDepthFrom(main);
@@ -366,6 +378,8 @@ public final class RubinateRealmRenderer {
 		shader.setSampler("DepthSampler", depthCopy.getDepthTextureId());
 		shader.setSampler("DepthBefore", (translucentPass ? depthBefore : depthCopy).getDepthTextureId());
 		shader.safeGetUniform("Pass").set(translucentPass ? 1.0F : 0.0F);
+		shader.safeGetUniform("Progress").set(progress);
+		shader.safeGetUniform("BaseTan").set((float) Math.tan(Math.toRadians(mc.options.fov().get()) * 0.5));
 		shader.safeGetUniform("InvProjMat").set(invProj);
 		shader.safeGetUniform("InvViewMat").set(invView);
 		shader.safeGetUniform("Params").set(occupancy, fill, RADIUS, OCCLUSION_RADIUS);
