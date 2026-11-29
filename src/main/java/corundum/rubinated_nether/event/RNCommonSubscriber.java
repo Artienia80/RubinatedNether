@@ -18,6 +18,8 @@ import corundum.rubinated_nether.networking.ConfigSync;
 import corundum.rubinated_nether.networking.ConfigSyncPayload;
 import corundum.rubinated_nether.networking.MusicBoxPlayPayload;
 import corundum.rubinated_nether.networking.MusicBoxRetargetPayload;
+import corundum.rubinated_nether.networking.RubinateRealmPayload;
+import corundum.rubinated_nether.client.render.RubinateRealmRenderer;
 import corundum.rubinated_nether.client.MusicBoxSoundInstance;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -208,6 +210,12 @@ public class RNCommonSubscriber {
                 (payload, ctx) -> ctx.enqueueWork(() -> MusicBoxSoundInstance.handlePlay(payload)));
         registrar.playToClient(MusicBoxRetargetPayload.TYPE, MusicBoxRetargetPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> MusicBoxSoundInstance.handleRetarget(payload)));
+    }
+
+    @SubscribeEvent
+    public static void registerRubinateRealm(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToClient(RubinateRealmPayload.TYPE, RubinateRealmPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> RubinateRealmRenderer.handle(payload)));
     }
 
     @SubscribeEvent

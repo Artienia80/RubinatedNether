@@ -25,6 +25,9 @@ public class RNDataComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> BLOCKS_BROKEN = DATA_COMPONENTS.register("blocks_broken",
             () -> DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.INT).build());
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> HYPERRUBINATED = DATA_COMPONENTS.register("hyperrubinated",
+            () -> DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
+
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CHAINSAW_WINDUP = DATA_COMPONENTS.register("chainsaw_windup",
             () -> DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.INT).build());
 

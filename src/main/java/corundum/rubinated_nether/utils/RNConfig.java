@@ -122,6 +122,15 @@ public class RNConfig extends MidnightConfig {
 	@Entry(
 			category = ALTAR,
 			isSlider = true,
+			min = 0.5,
+			max = 100
+	)
+	@Synced
+	public static float altarReconstitutionPercent = 2.5f;
+
+	@Entry(
+			category = ALTAR,
+			isSlider = true,
 			min = 0,
 			max = 20
 	)
@@ -256,6 +265,15 @@ public class RNConfig extends MidnightConfig {
 
 	@Entry(category = CLIENT)
 	public static TabDisplay tabDisplay = TabDisplay.BOTH;
+
+	public enum EssenceRenderMode {
+		AUTO,
+		FAST,
+		FANCY
+	}
+
+	@Entry(category = CLIENT)
+	public static EssenceRenderMode primordialEssenceRendering = EssenceRenderMode.AUTO;
 
 	@Entry(category = CLIENT)
 	public static boolean rubinatedLanguage = true;

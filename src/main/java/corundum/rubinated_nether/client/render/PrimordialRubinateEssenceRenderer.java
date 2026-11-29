@@ -2,7 +2,10 @@ package corundum.rubinated_nether.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import corundum.rubinated_nether.content.blocks.entities.RubinateEssenceBlockEntity;
+import corundum.rubinated_nether.content.blocks.entities.PrimordialRubinateEssenceBlockEntity;
+import corundum.rubinated_nether.utils.RNConfig;
+import net.minecraft.client.GraphicsStatus;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -13,7 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import org.joml.Matrix4f;
 
-public class RubinateEssenceRenderer implements BlockEntityRenderer<RubinateEssenceBlockEntity> {
+public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<PrimordialRubinateEssenceBlockEntity> {
 	// Quads (all counter-clockwise from outside, so back-face culling can stay on).
 	private static final float[][] FACES = {
 			{0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1},
@@ -28,12 +31,20 @@ public class RubinateEssenceRenderer implements BlockEntityRenderer<RubinateEsse
 			Direction.SOUTH, Direction.NORTH, Direction.EAST, Direction.WEST, Direction.DOWN, Direction.UP
 	};
 
-	public RubinateEssenceRenderer(BlockEntityRendererProvider.Context context) {
+	public PrimordialRubinateEssenceRenderer(BlockEntityRendererProvider.Context context) {
+	}
+
+	private static boolean useFastRendering() {
+		return switch (RNConfig.primordialEssenceRendering) {
+			case FAST -> true;
+			case FANCY -> false;
+			default -> Minecraft.getInstance().options.graphicsMode().get() == GraphicsStatus.FAST;
+		};
 	}
 
 	@Override
 	public void render(
-			RubinateEssenceBlockEntity blockEntity,
+			PrimordialRubinateEssenceBlockEntity blockEntity,
 			float partialTick,
 			PoseStack poseStack,
 			MultiBufferSource bufferSource,
@@ -46,7 +57,14 @@ public class RubinateEssenceRenderer implements BlockEntityRenderer<RubinateEsse
 		BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
 
 		Matrix4f pose = poseStack.last().pose();
-		RenderType type = ShaderHelper.isShaderPackInUse() ? RenderType.endPortal() : RNRenderTypes.RUBINATE_ESSENCE;
+		RenderType type;
+		if (ShaderHelper.isShaderPackInUse()) {
+			type = RenderType.endPortal();
+		} else if (useFastRendering()) {
+			type = RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE_GATEWAY;
+		} else {
+			type = RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE;
+		}
 		VertexConsumer consumer = bufferSource.getBuffer(type);
 
 		for (int f = 0; f < FACES.length; f++) {

@@ -99,29 +99,89 @@ uint hash4(ivec3 c, uint l) {
     return pcg(uint(c.x) + pcg(uint(c.y) + pcg(uint(c.z) + pcg(l))));
 }
 
+const uint[] PRZ = uint[](817759070u, 3911864714u, 2047839475u, 3540083553u, 3637793521u, 2614696773u, 1220186068u, 2158420637u);
+const uint[] PD = uint[](925481064u, 1545893443u, 2958027837u, 2121767226u, 2516632699u, 4065510590u, 3555477399u, 643054526u);
+const uint BG = 4137349425u;
+const uint K0 = 817759070u;
+
+float fatan2(float y, float x) {
+    float ax = abs(x);
+    float ay = abs(y);
+    float a = min(ax, ay) / max(max(ax, ay), 1e-30);
+    float s = a * a;
+    float r = a * (0.9998660 + s * (-0.3302995 + s * (0.1801410 + s * (-0.0851330 + s * 0.0208351))));
+    r = ay > ax ? 1.5707963 - r : r;
+    r = x < 0.0 ? PI - r : r;
+    return y < 0.0 ? -r : r;
+}
+
 float rnd(uint h) {
     return float(h & 16777215u) / 16777216.0;
 }
 
-bool glyphBit(int g, int x, int y) {
+const uvec4[] HALO = uvec4[](
+    uvec4(2682779648u, 3758096511u, 33456031u, 0u),
+    uvec4(470220800u, 3890346110u, 33456031u, 0u),
+    uvec4(2632398848u, 3891920511u, 33456031u, 0u),
+    uvec4(2162178048u, 3791158815u, 33456031u, 0u),
+    uvec4(2682779648u, 3890346111u, 33456031u, 0u),
+    uvec4(2682779648u, 3891920511u, 33456031u, 0u),
+    uvec4(2682779648u, 3791158911u, 33456031u, 0u),
+    uvec4(2682779648u, 132249727u, 29388828u, 0u),
+    uvec4(2682779648u, 3891920511u, 30307228u, 0u),
+    uvec4(2682779648u, 3791158911u, 918400u, 0u),
+    uvec4(2682779648u, 3355049599u, 7880463u, 0u),
+    uvec4(470220800u, 3875651696u, 33456031u, 0u),
+    uvec4(2632398848u, 3879325299u, 33456031u, 0u),
+    uvec4(2162178048u, 3761769987u, 33456031u, 0u),
+    uvec4(2680668160u, 3891920511u, 32538399u, 0u),
+    uvec4(2682779648u, 3875651711u, 33456031u, 0u),
+    uvec4(2682779648u, 3879325311u, 33456031u, 0u),
+    uvec4(2682779648u, 3761770111u, 33456031u, 0u),
+    uvec4(2632398848u, 3355049587u, 7880463u, 0u),
+    uvec4(2682779648u, 117555327u, 29388828u, 0u),
+    uvec4(2682779648u, 3879325311u, 30307228u, 0u),
+    uvec4(2682779648u, 3761770111u, 918400u, 0u),
+    uvec4(533196800u, 117555327u, 29388828u, 7u),
+    uvec4(2682779648u, 3879325311u, 940471196u, 0u),
+    uvec4(264364032u, 3891920447u, 33456031u, 0u),
+    uvec4(2414082048u, 3761770047u, 940442496u, 0u),
+    uvec4(2682779648u, 3891854463u, 3791159199u, 3u),
+    uvec4(2682779648u, 3891908223u, 3791159199u, 3u),
+    uvec4(520552448u, 3891854975u, 3791159199u, 3u),
+    uvec4(470221248u, 3338780784u, 33324831u, 0u),
+    uvec4(2413885440u, 3891920511u, 4079519u, 0u),
+    uvec4(2631940110u, 3879325299u, 33456031u, 0u),
+    uvec4(2162178062u, 3761769987u, 16662415u, 0u),
+    uvec4(2680668160u, 3774365311u, 32538399u, 0u),
+    uvec4(264364032u, 3891920447u, 30307228u, 0u),
+    uvec4(2413885440u, 3888246911u, 4079519u, 0u)
+);
+
+bool maskBit(uvec2 m, int x, int y) {
     if (x < 0 || x > 7 || y < 0 || y > 7) {
         return false;
     }
     int idx = y * 8 + x;
-    uint word = idx < 32 ? GLYPHS[g].x : GLYPHS[g].y;
-    return ((word >> uint(idx & 31)) & 1u) == 1u;
+    return (((idx < 32 ? m.x : m.y) >> uint(idx & 31)) & 1u) == 1u;
+}
+
+// HALO[g] marks every cell of the 10x10 grid (-1..8) that has a lit 8-neighbour, bit (y+1)*10+(x+1).
+bool haloBit(uvec4 m, int x, int y) {
+    if (x < -1 || x > 8 || y < -1 || y > 8) {
+        return false;
+    }
+    int idx = (y + 1) * 10 + (x + 1);
+    uint w = idx < 32 ? m.x : (idx < 64 ? m.y : (idx < 96 ? m.z : m.w));
+    return ((w >> uint(idx & 31)) & 1u) == 1u;
 }
 
 float runeCell(int gi, int gx, int gy, float br, uint hc) {
-    if (glyphBit(gi, gx, gy)) {
+    if (maskBit(GLYPHS[gi], gx, gy)) {
         return br;
     }
-    for (int dy = -1; dy <= 1; dy++) {
-        for (int dx = -1; dx <= 1; dx++) {
-            if ((dx != 0 || dy != 0) && glyphBit(gi, gx + dx, gy + dy)) {
-                return 0.08 + 0.18 * rnd(pcg(hash4(ivec3(gx + 8, gy + 8, 0), 0u) + hc));
-            }
-        }
+    if (haloBit(HALO[gi], gx, gy)) {
+        return 0.08 + 0.18 * rnd(pcg(pcg(uint(gx + 8) + pcg(uint(gy + 8) + K0)) + hc));
     }
     return 0.0;
 }
@@ -150,21 +210,20 @@ float runeValue(vec3 d, int layer) {
 
     vec3 dl = d * FRAME[layer];
     float sinT = length(dl.xy);
-    float theta = atan(sinT, dl.z);
+    float theta = fatan2(sinT, dl.z);
     float nr = max(8.0, floor(PI / (CELL * TA) + 0.5));
     float dth = PI / nr;
-    float row = floor(theta / dth);
+    float row = floor(theta * (nr * (1.0 / PI)));
     if (row < 3.0 || row > nr - 4.0) {
         return 0.0;
     }
     float thMid = (row + 0.5) * dth;
-    float nCells = max(1.0, floor(TAU * sin(thMid) / dth + 0.5));
-    float colf = (atan(dl.y, dl.x) * (1.0 / TAU) + 0.5) * nCells;
+    float sM = sin(thMid);
+    float nCells = max(1.0, floor(TAU * sM / dth + 0.5));
+    float colf = (fatan2(dl.y, dl.x) * (1.0 / TAU) + 0.5) * nCells;
     float col = min(floor(colf), nCells - 1.0);
-    float fu = colf - col;
-    float fv = theta / dth - row;
 
-    uint h0 = hash4(ivec3(int(col), int(row), 0), uint(layer));
+    uint h0 = pcg(uint(int(col)) + pcg(uint(int(row)) + PRZ[layer]));
     float len = LENS[int(h0 % 6u)];
     float a = GameTime * 24000.0 + rnd(pcg(h0 + 7u)) * len;
     float cidx = floor(a / len);
@@ -176,37 +235,63 @@ float runeValue(vec3 d, int layer) {
         return 0.0;
     }
 
-    // Cell size in texels (width taken at this pixel's latitude so texels stay square).
+    float fu = colf - col;
+    float fv = theta * (nr * (1.0 / PI)) - row;
+    float cM = cos(thMid);
+    float hD = 0.5 * dth;
+    float h2 = hD * hD;
+    float sinH = hD * (1.0 - h2 * (1.0 / 6.0) * (1.0 - h2 * 0.05));
+    float cosH = 1.0 - h2 * 0.5 * (1.0 - h2 * (1.0 / 12.0) * (1.0 - h2 * (1.0 / 30.0)));
+    float sinLo = max(sM * cosH - abs(cM) * sinH, 0.0);
+
     float W = (TAU / nCells) * sinT / TA;
     float H = dth / TA;
-    float sinLo = min(sin(row * dth), sin((row + 1.0) * dth));
     float wMin = (TAU / nCells) * sinLo / TA;
     float lim = max(0.0, 0.5 * min(wMin, H) - 6.6);
 
     vec2 s = (2.0 * vec2(rnd(pcg(hc + 3u)), rnd(pcg(hc + 4u))) - 1.0) * lim;
     vec2 e = (2.0 * vec2(rnd(pcg(hc + 6u)), rnd(pcg(hc + 7u))) - 1.0) * lim;
     vec2 c = mix(s, e, age / (0.75 * len));
-    // Cheap reject in the cell's own frame (glyph box circumradius is 6.5*sqrt(2) texels).
+
     vec2 q = vec2((0.5 - fu) * W - c.x, (fv - 0.5) * H - c.y);
     if (abs(q.x) >= 9.3 || abs(q.y) >= 9.3) {
         return 0.0;
     }
 
-    // The cell only decides WHERE the glyph sits. The glyph itself is drawn on the tangent
-    // plane at that spot with world-up as "up" (like the original), so it is never rotated.
-    float thA = thMid + c.y * TA;
-    float phA = ((col + 0.5) / nCells - 0.5) * TAU - c.x * TA / sin(thMid);
-    float sA = sin(thA);
-    vec3 an = FRAME[layer] * vec3(sA * cos(phA), sA * sin(phA), cos(thA));
-    vec3 e1 = cross(an, vec3(0.0, 1.0, 0.0));
-    float l1 = length(e1);
-    e1 = l1 > 1e-6 ? e1 / l1 : vec3(1.0, 0.0, 0.0);
-    vec3 e2 = cross(e1, an);
+    float dd = c.y * TA;
+    float d2 = dd * dd;
+    float sd = dd * (1.0 - d2 * (1.0 / 6.0) * (1.0 - d2 * 0.05));
+    float cd = 1.0 - d2 * 0.5 * (1.0 - d2 * (1.0 / 12.0) * (1.0 - d2 * (1.0 / 30.0)));
+    float sA = sM * cd + cM * sd;
+    float cA = cM * cd - sM * sd;
+
+    float phC = ((col + 0.5) / nCells - 0.5) * TAU;
+    float ee = c.x * TA / sM;
+    float e2 = ee * ee;
+    float se = ee * (1.0 - e2 * (1.0 / 6.0) * (1.0 - e2 * 0.05));
+    float ce = 1.0 - e2 * 0.5 * (1.0 - e2 * (1.0 / 12.0) * (1.0 - e2 * (1.0 / 30.0)));
+    float sP = sin(phC);
+    float cP = cos(phC);
+    float sPh = sP * ce - cP * se;
+    float cPh = cP * ce + sP * se;
+
+    vec3 an = FRAME[layer] * vec3(sA * cPh, sA * sPh, cA);
+    float l1s = an.x * an.x + an.z * an.z;
     float dn = dot(d, an);
     if (dn <= 0.5) {
         return 0.0;
     }
-    vec2 g = vec2(dot(d, e1), -dot(d, e2)) / dn / TA + 4.0;
+    float ex;
+    float ey;
+    if (l1s > 1e-12) {
+        float il1 = inversesqrt(l1s);
+        ex = (d.z * an.x - d.x * an.z) * il1;
+        ey = (l1s * d.y - an.y * (an.x * d.x + an.z * d.z)) * il1;
+    } else {
+        ex = d.x;
+        ey = d.z * an.y - d.y * an.z;
+    }
+    vec2 g = vec2(ex, -ey) / dn / TA + 4.0;
     if (abs(g.x - 4.0) >= 6.5 || abs(g.y - 4.0) >= 6.5) {
         return 0.0;
     }
@@ -251,7 +336,7 @@ float dotVal(vec3 p, int layer) {
     float G = 1.0 / (2.0 * k * PIX);
     vec3 q = p * G;
     vec3 c = floor(q);
-    uint ht = hash4(ivec3(c), uint(layer) + 100u);
+        uint ht = pcg(uint(int(c.x)) + pcg(uint(int(c.y)) + pcg(uint(int(c.z)) + PD[layer])));
 
     float v = 0.0;
     if (rnd(ht) < 0.30) {
@@ -265,7 +350,13 @@ float dotVal(vec3 p, int layer) {
     }
     vec3 f = q - c;
     vec3 j = 0.25 + 0.5 * vec3(rnd(pcg(ht + 5u)), rnd(pcg(ht + 6u)), rnd(pcg(ht + 7u)));
-    float al = clamp((0.25 - length(f - j)) / (0.5 / k) + 0.5, 0.0, 1.0);
+    vec3 fj = f - j;
+    float rr = 0.25 + 0.25 / k;
+    float dist2 = dot(fj, fj);
+    if (dist2 >= rr * rr) {
+        return 0.0;
+    }
+    float al = clamp((0.25 - sqrt(dist2)) / (0.5 / k) + 0.5, 0.0, 1.0);
     return v * al;
 }
 
@@ -275,7 +366,8 @@ void main() {
     float tick = GameTime * 24000.0;
 
     float gb = 1.0 / (12.0 * PIX);
-    vec3 color = BASE * (0.3 + 0.35 * rnd(hash4(ivec3(floor(d * gb)), 999u)));
+    ivec3 bc = ivec3(floor(d * gb));
+    vec3 color = BASE * (0.3 + 0.35 * rnd(pcg(uint(bc.x) + pcg(uint(bc.y) + pcg(uint(bc.z) + BG)))));
 
     // The 8 layers are processed as 4 pairs (layer g and g+4); each pair shares one
     // swirl warp (two cross-faded phases) instead of every layer warping on its own.

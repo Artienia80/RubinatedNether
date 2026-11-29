@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.blockentity.TheEndPortalRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 public class RNRenderTypes extends RenderType {
@@ -25,12 +26,12 @@ public class RNRenderTypes extends RenderType {
 
 	private static ShaderInstance rubinateEssenceShader;
 
-	public static void setRubinateEssenceShader(ShaderInstance shader) {
+	public static void setPrimordialRubinateEssenceShader(ShaderInstance shader) {
 		rubinateEssenceShader = shader;
 	}
 
-	public static final RenderType RUBINATE_ESSENCE = RenderType.create(
-			"rubinated_nether:rubinate_essence",
+	public static final RenderType PRIMORDIAL_RUBINATE_ESSENCE = RenderType.create(
+			"rubinated_nether:primordial_rubinate_essence",
 			DefaultVertexFormat.POSITION,
 			VertexFormat.Mode.QUADS,
 			SMALL_BUFFER_SIZE,
@@ -38,6 +39,28 @@ public class RNRenderTypes extends RenderType {
 			false,
 			CompositeState.builder()
 					.setShaderState(new ShaderStateShard(() -> rubinateEssenceShader))
+					.createCompositeState(false)
+	);
+
+	private static ShaderInstance primordialRubinateEssenceGatewayShader;
+
+	public static void setPrimordialRubinateEssenceGatewayShader(ShaderInstance shader) {
+		primordialRubinateEssenceGatewayShader = shader;
+	}
+
+	public static final RenderType PRIMORDIAL_RUBINATE_ESSENCE_GATEWAY = RenderType.create(
+			"rubinated_nether:primordial_rubinate_essence_gateway",
+			DefaultVertexFormat.POSITION,
+			VertexFormat.Mode.QUADS,
+			SMALL_BUFFER_SIZE,
+			false,
+			false,
+			CompositeState.builder()
+					.setShaderState(new ShaderStateShard(() -> primordialRubinateEssenceGatewayShader))
+					.setTextureState(MultiTextureStateShard.builder()
+							.add(TheEndPortalRenderer.END_SKY_LOCATION, false, false)
+							.add(TheEndPortalRenderer.END_PORTAL_LOCATION, false, false)
+							.build())
 					.createCompositeState(false)
 	);
 

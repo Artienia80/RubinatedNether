@@ -81,9 +81,9 @@ public class RNBlocks {
 			)
 	);
 
-	public static final DeferredBlock<Block> RUBINATE_ESSENCE = registerBlockAndItem(
-			"rubinate_essence",
-			() -> new RubinateEssenceBlock(
+	public static final DeferredBlock<Block> PRIMORDIAL_RUBINATE_ESSENCE = registerBlockAndItem(
+			"primordial_rubinate_essence",
+			() -> new PrimordialRubinateEssenceBlock(
 					Block.Properties.ofFullCopy(Blocks.CRYING_OBSIDIAN)
 							.mapColor(MapColor.FIRE)
 							.lightLevel($ -> 12)

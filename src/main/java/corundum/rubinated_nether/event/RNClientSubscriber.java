@@ -265,10 +265,26 @@ public class RNClientSubscriber {
         event.registerShader(
                 new net.minecraft.client.renderer.ShaderInstance(
                         event.getResourceProvider(),
-                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "rubinate_essence"),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_rubinate_essence"),
                         com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
                 ),
-                RNRenderTypes::setRubinateEssenceShader
+                RNRenderTypes::setPrimordialRubinateEssenceShader
+        );
+        event.registerShader(
+                new net.minecraft.client.renderer.ShaderInstance(
+                        event.getResourceProvider(),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_rubinate_essence_gateway"),
+                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
+                ),
+                RNRenderTypes::setPrimordialRubinateEssenceGatewayShader
+        );
+        event.registerShader(
+                new net.minecraft.client.renderer.ShaderInstance(
+                        event.getResourceProvider(),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "rubinate_realm"),
+                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
+                ),
+                RubinateRealmRenderer::setShader
         );
     }
 
@@ -281,7 +297,8 @@ public class RNClientSubscriber {
         event.registerBlockEntityRenderer(RNBlockEntities.BRONZE_HEAD.get(), BronzeHeadRenderer::new);
         event.registerBlockEntityRenderer(RNBlockEntities.BRONZE_VASE.get(), VaseBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(RNBlockEntities.BRONZE_STRONGBOX.get(), StrongboxRenderer::new);
-        event.registerBlockEntityRenderer(RNBlockEntities.RUBINATE_ESSENCE.get(), RubinateEssenceRenderer::new);
+        event.registerBlockEntityRenderer(RNBlockEntities.PRIMORDIAL_RUBINATE_ESSENCE.get(), PrimordialRubinateEssenceRenderer::new);
+        event.registerBlockEntityRenderer(RNBlockEntities.RUBINATION_ALTAR.get(), RubinationAltarRenderer::new);
         event.registerEntityRenderer(RNEntityCreator.BRONZE_SHOT.get(), BronzeShotProjectileRenderer::new);
         event.<Boat>registerEntityRenderer(RNEntityCreator.PETRIFIED_BOAT.get(), context -> new PetrifiedBoatRenderer(context, false));
         event.<Boat>registerEntityRenderer(RNEntityCreator.PETRIFIED_CHEST_BOAT.get(), context -> new PetrifiedBoatRenderer(context, true));
@@ -328,6 +345,17 @@ public class RNClientSubscriber {
     }
 
     @SubscribeEvent
+    public static void onRenderRubinateRealm(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) return;
+        RubinateRealmRenderer.render(event);
+    }
+
+    @SubscribeEvent
+    public static void onRubinateRealmLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+        RubinateRealmRenderer.clear();
+    }
+
+    @SubscribeEvent
     public static void onRenderWorldOverlay(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
 
@@ -364,6 +392,14 @@ public class RNClientSubscriber {
         if (item == RNBlocks.NETHER_RUBY_ORE.get().asItem() || item == RNBlocks.RUBINATED_BLACKSTONE.get().asItem()) {
             event.getToolTip().add(net.minecraft.network.chat.Component.translatable("tooltip.rubinated_nether.legacy")
                     .withStyle(net.minecraft.ChatFormatting.GRAY, net.minecraft.ChatFormatting.ITALIC));
+        }
+        if (corundum.rubinated_nether.content.items.Hyperrubination.isHyperrubinated(event.getItemStack())) {
+            event.getToolTip().add(net.minecraft.network.chat.Component.translatable("tooltip.rubinated_nether.hyperrubinated")
+                    .withStyle(net.minecraft.ChatFormatting.RED, net.minecraft.ChatFormatting.BOLD));
+            if (corundum.rubinated_nether.content.items.Hyperrubination.hasReconstitution(event.getItemStack())) {
+                event.getToolTip().add(net.minecraft.network.chat.Component.translatable("tooltip.rubinated_nether.reconstitution")
+                        .withStyle(net.minecraft.ChatFormatting.DARK_RED));
+            }
         }
         if (isGeneratedBox(event.getItemStack())) {
             event.getToolTip().add(net.minecraft.network.chat.Component.translatable("tooltip.rubinated_nether.generated")

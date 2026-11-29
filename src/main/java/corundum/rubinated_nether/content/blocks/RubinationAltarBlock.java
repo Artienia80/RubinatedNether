@@ -7,9 +7,15 @@ import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
+import corundum.rubinated_nether.content.items.Hyperrubination;
 import corundum.rubinated_nether.content.items.Rubination;
 import corundum.rubinated_nether.content.menu.RubinationMenu;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -128,6 +134,13 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 			return InteractionResult.SUCCESS;
 		}
 
+		if (level.getBlockEntity(pos) instanceof RubinationAltarBlockEntity altar) {
+			InteractionResult altarResult = useRitualAltar(altar, level, pos, player, hand);
+			if (altarResult != InteractionResult.PASS) {
+				return altarResult;
+			}
+		}
+
 		InteractionResult ritualResult = RubinationMenu.handleRitualOffering(level, pos, player, hand);
 		if (ritualResult != InteractionResult.PASS) {
 			return ritualResult;
@@ -135,6 +148,59 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 
 		player.openMenu(state.getMenuProvider(level, pos));
 		return InteractionResult.CONSUME;
+	}
+
+	private static InteractionResult useRitualAltar(RubinationAltarBlockEntity altar, Level level, BlockPos pos, Player player, InteractionHand hand) {
+		switch (altar.getRitualState()) {
+			case RUNNING:
+				return InteractionResult.CONSUME;
+			case COMPLETE:
+				ItemStack collected = altar.collectRitualItem();
+				if (!collected.isEmpty()) {
+					player.getInventory().placeItemBackInInventory(collected);
+					level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.6F, 1.0F);
+				}
+				return InteractionResult.CONSUME;
+			default:
+				break;
+		}
+
+		ItemStack held = player.getItemInHand(hand);
+		if (held.isEmpty() || !(player instanceof ServerPlayer serverPlayer) || !(level instanceof ServerLevel serverLevel)) {
+			return InteractionResult.PASS;
+		}
+
+		if (Hyperrubination.isEligible(serverLevel.registryAccess(), held)) {
+			ItemStack single = held.copyWithCount(1);
+			if (!altar.beginHyperrubination(serverPlayer, single)) {
+				serverPlayer.displayClientMessage(Component.translatable("message.rubinated_nether.hyperrubination_not_ready"), true);
+				return InteractionResult.CONSUME;
+			}
+			if (!player.getAbilities().instabuild) {
+				held.shrink(1);
+			}
+			return InteractionResult.CONSUME;
+		}
+
+		if (Hyperrubination.hasReconstitution(held) && held.isDamaged()) {
+			int consumed = Hyperrubination.reconstitute(serverLevel, pos, held);
+			if (consumed > 0) {
+				level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, 1.0F + level.random.nextFloat() * 0.2F);
+			} else {
+				serverPlayer.displayClientMessage(Component.translatable("message.rubinated_nether.reconstitution_no_blocks"), true);
+			}
+			return InteractionResult.CONSUME;
+		}
+
+		return InteractionResult.PASS;
+	}
+
+	@Override
+	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+		if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof RubinationAltarBlockEntity altar) {
+			altar.dropRitualItem(level, pos);
+		}
+		super.onRemove(state, level, pos, newState, movedByPiston);
 	}
 
 	@Nullable

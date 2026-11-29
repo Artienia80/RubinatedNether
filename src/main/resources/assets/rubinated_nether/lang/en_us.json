@@ -16,7 +16,7 @@
   "item.rubinated_nether.rubinated_pomegranate": "Rubinated Pomegranate",
 
   "block.rubinated_nether.ruby_block": "Block of Ruby",
-  "block.rubinated_nether.rubinate_essence": "Rubinate Essence",
+  "block.rubinated_nether.primordial_rubinate_essence": "Primordial Rubinate Essence",
   "block.rubinated_nether.molten_ruby_block": "Block of Molten Ruby",
   "block.rubinated_nether.bleeding_obsidian": "Bleeding Obsidian",
   "block.rubinated_nether.molten_ruby_cauldron": "Cauldron with Molten Ruby",
@@ -425,6 +425,10 @@
   "item.rubinated_nether.bronze_drill": "Bronze Drill",
   "item.rubinated_nether.bronze_jackhammer": "Bronze Jackhammer",
   "tooltip.rubinated_nether.legacy": "Legacy",
+  "tooltip.rubinated_nether.hyperrubinated": "Hyperrubinated",
+  "tooltip.rubinated_nether.reconstitution": "Reconstitution: restored at a Rubination Altar",
+  "message.rubinated_nether.hyperrubination_not_ready": "The altar is not ready",
+  "message.rubinated_nether.reconstitution_no_blocks": "There are no Rubinated blocks to draw from",
   "item.rubinated_nether.constructed": "Constructed %s",
   "tooltip.rubinated_nether.generated": "Generated",
 
@@ -933,6 +937,7 @@
   "rubinated_nether.midnightconfig.reapingOverhealDamagePerHealth": "Reaping Damage Per Bonus Max Health Point",
 
   "rubinated_nether.midnightconfig.altarRubinationCost": "Altar Rubination Cost",
+  "rubinated_nether.midnightconfig.altarReconstitutionPercent": "Altar Reconstitution Repair Per Block (% of Max Durability)",
   "rubinated_nether.midnightconfig.altarLesserBlessingTime": "Altar Lesser Blessing Duration",
   "rubinated_nether.midnightconfig.altarGreaterBlessingTime": "Altar Greater Blessing Duration",
   "rubinated_nether.midnightconfig.altarFullBlessingThreshold": "Altar Full Blessing Threshold",
@@ -955,6 +960,10 @@
   "rubinated_nether.midnightconfig.enum.TabDisplay.MODDED_ONLY": "Seperate Mod Tabs",
   "rubinated_nether.midnightconfig.enum.TabDisplay.VANILLA_ONLY": "Merged into Vanilla Tabs",
   "rubinated_nether.midnightconfig.enum.TabDisplay.BOTH": "Both Tabs",
+  "rubinated_nether.midnightconfig.primordialEssenceRendering": "Primordial Rubinate Essence Rendering",
+  "rubinated_nether.midnightconfig.enum.EssenceRenderMode.AUTO": "Auto (Follows Graphics Setting)",
+  "rubinated_nether.midnightconfig.enum.EssenceRenderMode.FAST": "Always Fast",
+  "rubinated_nether.midnightconfig.enum.EssenceRenderMode.FANCY": "Always Fancy",
 
   "rubinated_nether.midnightconfig.rubinatedLanguage": "Obscure Rubinated Items behind Cipher",
   "rubinated_nether.midnightconfig.strongboxItemDisplay": "Show Items Inside Strongboxes",
