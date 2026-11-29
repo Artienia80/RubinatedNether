@@ -47,7 +47,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		COMPLETE
 	}
 
-	public static final int RITUAL_TICKS = 500;
+	public static final int RITUAL_TICKS = 520;
 	public static final double PARTICIPANT_RANGE = 16.0;
 
 	private static final int CHECK_INTERVAL = 40;

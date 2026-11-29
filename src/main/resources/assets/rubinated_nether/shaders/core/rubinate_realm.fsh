@@ -4,6 +4,7 @@ uniform sampler2D DepthSampler;
 uniform sampler2D DepthBefore;
 uniform float Pass;
 uniform float Progress;
+uniform float Culled;
 uniform float BaseTan;
 uniform float GameTime;
 uniform vec2 ScreenSize;
@@ -425,7 +426,8 @@ void main() {
     }
     OCC = Params.x;
     FILL = Params.y;
-    vec3 d = normalize((InvViewMat * vec4(normalize(viewPos), 0.0)).xyz);
+    vec4 rayClip = InvProjMat * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
+    vec3 d = normalize((InvViewMat * vec4(normalize(rayClip.xyz / rayClip.w), 0.0)).xyz);
     PIX = 2.0 * BaseTan / ScreenSize.y;
 
     float gb = 1.0 / (12.0 * PIX);
@@ -441,14 +443,15 @@ void main() {
             vec4 sp = Spin[i];
             float haze = (k0 > 0.0 ? k0 * dotVal(drift(d, i, sp.x, sp.y), i) : 0.0)
                        + (k1 > 0.0 ? k1 * dotVal(drift(d, i, sp.z, sp.w), i) : 0.0);
-            color += COLORS[i] * max(runeValue(d, i, OCC), haze);
+            float rv = float((i * 13) % 32) < Culled ? 0.0 : runeValue(d, i, OCC);
+            color += COLORS[i] * max(rv, haze);
         }
     }
 
     for (int i = 8; i < 32; i++) {
         float s = EXTRA_START + float(i - 8) * EXTRA_STEP;
         float reach = clamp((Progress - s) / (1.0 - s), 0.0, 1.0);
-        if (reach > 0.0) {
+        if (reach > 0.0 && float((i * 13) % 32) >= Culled) {
             float o = (exp2(EXTRA_SPAN * reach) - 1.0) / 99.0;
             color += COLORS[i & 7] * runeValue(d, i, o);
         }
