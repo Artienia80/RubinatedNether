@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.utils;
 
 import corundum.rubinated_nether.content.RNTags;
+import corundum.rubinated_nether.content.enchantment.RNEnchantments;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.CommonComponents;
@@ -20,9 +21,14 @@ public final class RubinatedCurseText {
 
     private RubinatedCurseText() {}
 
-    /** Same as {@link Enchantment#getFullname}, but Rubinated curses get the Rubinated styling. */
+    /** True for Rubinated curses and Reconstitution, which share the same dark red styling. */
+    public static boolean isRubyRed(Holder<Enchantment> enchantment) {
+        return enchantment.is(RNTags.Enchantments.RUBINATED_CURSES) || enchantment.is(RNEnchantments.RECONSTITUTION);
+    }
+
+    /** Same as {@link Enchantment#getFullname}, but Rubinated curses and Reconstitution get the Rubinated styling. */
     public static Component fullName(Holder<Enchantment> enchantment, int level) {
-        if (!enchantment.is(RNTags.Enchantments.RUBINATED_CURSES)) {
+        if (!isRubyRed(enchantment)) {
             return Enchantment.getFullname(enchantment, level);
         }
 
@@ -35,6 +41,8 @@ public final class RubinatedCurseText {
             result = Component.empty()
                     .append(Component.literal(CURSE_PREFIX).withStyle(baseStyle))
                     .append(RubinatedText.applyRubin(fullText.substring(CURSE_PREFIX.length())).withStyle(baseStyle));
+        } else if (RubinatedText.useRubinatedLang() && enchantment.is(RNEnchantments.RECONSTITUTION)) {
+            result = RubinatedText.applyRubin(fullText).withStyle(baseStyle);
         } else {
             result = ench.description().copy().withStyle(baseStyle);
         }

@@ -393,14 +393,6 @@ public class RNClientSubscriber {
             event.getToolTip().add(net.minecraft.network.chat.Component.translatable("tooltip.rubinated_nether.legacy")
                     .withStyle(net.minecraft.ChatFormatting.GRAY, net.minecraft.ChatFormatting.ITALIC));
         }
-        if (corundum.rubinated_nether.content.items.Hyperrubination.isHyperrubinated(event.getItemStack())) {
-            event.getToolTip().add(net.minecraft.network.chat.Component.translatable("tooltip.rubinated_nether.hyperrubinated")
-                    .withStyle(net.minecraft.ChatFormatting.RED, net.minecraft.ChatFormatting.BOLD));
-            if (corundum.rubinated_nether.content.items.Hyperrubination.hasReconstitution(event.getItemStack())) {
-                event.getToolTip().add(net.minecraft.network.chat.Component.translatable("tooltip.rubinated_nether.reconstitution")
-                        .withStyle(net.minecraft.ChatFormatting.DARK_RED));
-            }
-        }
         if (isGeneratedBox(event.getItemStack())) {
             event.getToolTip().add(net.minecraft.network.chat.Component.translatable("tooltip.rubinated_nether.generated")
                     .withStyle(net.minecraft.ChatFormatting.GRAY, net.minecraft.ChatFormatting.ITALIC));

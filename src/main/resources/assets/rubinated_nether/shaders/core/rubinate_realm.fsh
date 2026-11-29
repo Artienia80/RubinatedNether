@@ -11,6 +11,10 @@ uniform vec4 Altar0;
 uniform vec4 Altar1;
 uniform vec4 Altar2;
 uniform vec4 Altar3;
+uniform mat4 Runes0;
+uniform mat4 Runes1;
+uniform mat4 Runes2;
+uniform mat4 Runes3;
 
 in vec2 uv;
 flat in vec4 Fade[4];
@@ -355,20 +359,38 @@ bool inAltar(vec3 r, vec4 a) {
         && r.y <= a.y + 0.94;
 }
 
+bool inRunestone(vec3 r, vec4 a) {
+    return a.w > 0.5
+        && abs(r.x - a.x) <= 0.56
+        && abs(r.z - a.z) <= 0.56
+        && r.y >= a.y - 0.06
+        && r.y <= a.y + 2.06;
+}
+
+bool inRunestones(vec3 r, mat4 m) {
+    return inRunestone(r, m[0]) || inRunestone(r, m[1]) || inRunestone(r, m[2]) || inRunestone(r, m[3]);
+}
+
 void main() {
     float depth = texture(DepthSampler, uv).r;
-    if (depth >= 1.0) {
-        discard;
-    }
-    vec4 clip = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+    bool sky = depth >= 1.0;
+    vec4 clip = vec4(uv * 2.0 - 1.0, sky ? 1.0 : depth * 2.0 - 1.0, 1.0);
     vec4 vp = InvProjMat * clip;
     vec3 viewPos = vp.xyz / vp.w;
-    if (length(viewPos) > Params.z) {
-        discard;
-    }
-    vec3 rel = (InvViewMat * vec4(viewPos, 1.0)).xyz;
-    if (inAltar(rel, Altar0) || inAltar(rel, Altar1) || inAltar(rel, Altar2) || inAltar(rel, Altar3)) {
-        discard;
+    float dist = sky ? 1.0e9 : length(viewPos);
+    float outDepth = depth;
+    if (dist <= Params.w) {
+        if (dist > Params.z) {
+            discard;
+        }
+        vec3 rel = (InvViewMat * vec4(viewPos, 1.0)).xyz;
+        if (inAltar(rel, Altar0) || inAltar(rel, Altar1) || inAltar(rel, Altar2) || inAltar(rel, Altar3)
+            || inRunestones(rel, Runes0) || inRunestones(rel, Runes1) || inRunestones(rel, Runes2) || inRunestones(rel, Runes3)) {
+            discard;
+        }
+    } else {
+        vec4 shell = ProjMat * vec4(normalize(viewPos) * Params.w, 1.0);
+        outDepth = shell.z / shell.w * 0.5 + 0.5;
     }
     OCC = Params.x;
     FILL = Params.y;
@@ -393,4 +415,5 @@ void main() {
     }
 
     fragColor = vec4(color, 1.0);
+    gl_FragDepth = outDepth;
 }

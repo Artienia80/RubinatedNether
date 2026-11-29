@@ -2,7 +2,6 @@ package corundum.rubinated_nether.client.render;
 
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNRarity;
-import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.items.RuneItem;
 import corundum.rubinated_nether.utils.RNConfig;
 import corundum.rubinated_nether.utils.RubinatedCurseText;
@@ -146,7 +145,7 @@ public class RubinatedTextRenderer {
         Map<String, Component> styled = null;
         for (var entry : enchantments.entrySet()) {
             var holder = entry.getKey();
-            if (!holder.is(RNTags.Enchantments.RUBINATED_CURSES)) continue;
+            if (!RubinatedCurseText.isRubyRed(holder)) continue;
             if (styled == null) styled = new HashMap<>();
             styled.put(
                     Enchantment.getFullname(holder, entry.getIntValue()).getString(),
@@ -176,14 +175,14 @@ public class RubinatedTextRenderer {
             var level = Minecraft.getInstance().level;
             if (level != null) {
                 for (var enchant : runeItem.getRubination().getEnchantments(level.registryAccess())) {
-                    if (enchant != null && enchant.enchantment.is(RNTags.Enchantments.RUBINATED_CURSES)) {
+                    if (enchant != null && RubinatedCurseText.isRubyRed(enchant.enchantment)) {
                         texts.add(RubinatedCurseText.fullName(enchant.enchantment, enchant.level).getString());
                     }
                 }
             }
         } else {
             EnchantmentHelper.getEnchantmentsForCrafting(stack).entrySet().forEach(entry -> {
-                if (entry.getKey().is(RNTags.Enchantments.RUBINATED_CURSES)) {
+                if (RubinatedCurseText.isRubyRed(entry.getKey())) {
                     texts.add(RubinatedCurseText.fullName(entry.getKey(), entry.getIntValue()).getString());
                 }
             });

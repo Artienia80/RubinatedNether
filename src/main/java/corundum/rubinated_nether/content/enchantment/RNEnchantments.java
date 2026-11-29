@@ -48,4 +48,7 @@ public class RNEnchantments {
 
 	public static final ResourceKey<Enchantment> RECOIL_CURSE = ResourceKey.create(Registries.ENCHANTMENT,
 			ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "recoil_curse"));
+
+	public static final ResourceKey<Enchantment> RECONSTITUTION = ResourceKey.create(Registries.ENCHANTMENT,
+			ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "reconstitution"));
 }

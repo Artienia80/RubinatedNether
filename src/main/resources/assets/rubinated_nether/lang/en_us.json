@@ -425,8 +425,6 @@
   "item.rubinated_nether.bronze_drill": "Bronze Drill",
   "item.rubinated_nether.bronze_jackhammer": "Bronze Jackhammer",
   "tooltip.rubinated_nether.legacy": "Legacy",
-  "tooltip.rubinated_nether.hyperrubinated": "Hyperrubinated",
-  "tooltip.rubinated_nether.reconstitution": "Reconstitution: restored at a Rubination Altar",
   "message.rubinated_nether.hyperrubination_not_ready": "The altar is not ready",
   "message.rubinated_nether.reconstitution_no_blocks": "There are no Rubinated blocks to draw from",
   "item.rubinated_nether.constructed": "Constructed %s",
@@ -505,6 +503,7 @@
   "enchantment.rubinated_nether.recoil_curse": "Curse of Recoil",
   "enchantment.rubinated_nether.buoyancy_curse": "Curse of Buoyancy",
   "enchantment.rubinated_nether.sinking_curse": "Curse of Sinking",
+  "enchantment.rubinated_nether.reconstitution": "Reconstitution",
 
   "enchantment.rubinated_nether.deficiency_curse.desc": "Decreases mining speed of the tool.",
   "enchantment.rubinated_nether.misfortune_curse.desc": "Blocks may not drop items when broken",
@@ -520,6 +519,7 @@
   "enchantment.rubinated_nether.recoil_curse.desc": "Recoils the player backwards when the trident is thrown",
   "enchantment.rubinated_nether.buoyancy_curse.desc": "Decreases the damage of the item",
   "enchantment.rubinated_nether.sinking_curse.desc": "Destroys blocks around the player when used to smash from above",
+  "enchantment.rubinated_nether.reconstitution.desc": "Can be repaired at a Rubination Altar by drawing on nearby Rubinated blocks.",
 
   "item.rubinated_nether.ritual_offering": "Ritual Offering",
   "item.rubinated_nether.winding_key": "Winding Key",
