@@ -12,10 +12,14 @@ import corundum.rubinated_nether.content.blocks.RunestoneBlock;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
 import corundum.rubinated_nether.networking.RubinateRealmPayload;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.RandomSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -46,8 +50,26 @@ public final class RubinateRealmRenderer {
 	private static final float OCCUPANCY_STAGE_A_END = 0.05F;
 	private static final double ESCALATION_EXPONENT = 2.6;
 	private static final double FILL_EXPONENT = 3.0;
+	private static final float CHAOS_TICKS = 100.0F;
+	private static final float CHAOS_SURGE = 4.0F;
+	private static final double SLOW_TICK_INTERVAL = 60.0;
+	private static final double FAST_TICK_INTERVAL = 5.0;
+	private static final double FINISHED_THRESHOLD = 0.9;
 
-	private record Event(BlockPos altar, ResourceKey<Level> dimension, long start, int duration) {
+	private static final class Event {
+		private final BlockPos altar;
+		private final ResourceKey<Level> dimension;
+		private final long start;
+		private final int duration;
+		private double nextTickAt;
+		private boolean tock;
+
+		private Event(BlockPos altar, ResourceKey<Level> dimension, long start, int duration) {
+			this.altar = altar;
+			this.dimension = dimension;
+			this.start = start;
+			this.duration = duration;
+		}
 	}
 
 	private static final List<Event> ACTIVE = new ArrayList<>();
@@ -65,7 +87,18 @@ public final class RubinateRealmRenderer {
 	}
 
 	public static void handle(RubinateRealmPayload payload) {
-		ACTIVE.removeIf(event -> event.altar.equals(payload.altar()) && event.dimension.equals(payload.dimension()));
+		Minecraft mc = Minecraft.getInstance();
+		ClientLevel level = mc.level;
+		Iterator<Event> removal = ACTIVE.iterator();
+		while (removal.hasNext()) {
+			Event existing = removal.next();
+			if (!existing.altar.equals(payload.altar()) || !existing.dimension.equals(payload.dimension())) continue;
+			removal.remove();
+			if (payload.isCancel() && level != null && existing.dimension.equals(level.dimension())
+					&& (level.getGameTime() - existing.start) / (double) existing.duration >= FINISHED_THRESHOLD) {
+				playShatter(level.random);
+			}
+		}
 		if (!payload.isCancel()) {
 			ACTIVE.add(new Event(payload.altar(), payload.dimension(), payload.startTime(), payload.duration()));
 		} else if (ACTIVE.isEmpty()) {
@@ -152,6 +185,92 @@ public final class RubinateRealmRenderer {
 		return target;
 	}
 
+	public static void tick() {
+		if (ACTIVE.isEmpty()) return;
+		Minecraft mc = Minecraft.getInstance();
+		ClientLevel level = mc.level;
+		if (level == null) {
+			clear();
+			return;
+		}
+		long gameTime = level.getGameTime();
+		ResourceKey<Level> dimension = level.dimension();
+		RandomSource random = level.random;
+
+		Iterator<Event> iterator = ACTIVE.iterator();
+		while (iterator.hasNext()) {
+			Event active = iterator.next();
+			double elapsed = gameTime - active.start;
+			if (elapsed >= active.duration) {
+				iterator.remove();
+				if (active.dimension.equals(dimension)) {
+					playShatter(random);
+				}
+				continue;
+			}
+			if (!active.dimension.equals(dimension) || elapsed < 0.0) continue;
+
+			double chaosStart = active.duration - CHAOS_TICKS;
+			if (elapsed >= active.nextTickAt) {
+				double interval = tickInterval(elapsed, active.duration, chaosStart);
+				playTick(active.tock);
+				active.tock = !active.tock;
+				active.nextTickAt += interval;
+				if (active.nextTickAt <= elapsed) {
+					active.nextTickAt = elapsed + interval;
+				}
+			}
+			if (elapsed >= chaosStart) {
+				float chaos = Mth.clamp((float) (elapsed - chaosStart) / CHAOS_TICKS, 0.0F, 1.0F);
+				playChaos(chaos, random);
+			}
+		}
+		if (ACTIVE.isEmpty()) {
+			releaseTarget();
+		}
+	}
+
+	private static double tickInterval(double elapsed, int duration, double chaosStart) {
+		double phaseTwoStart = duration * STAGE_B_START;
+		if (elapsed < phaseTwoStart) return SLOW_TICK_INTERVAL;
+		if (elapsed >= chaosStart) return FAST_TICK_INTERVAL;
+		double u = (elapsed - phaseTwoStart) / (chaosStart - phaseTwoStart);
+		return SLOW_TICK_INTERVAL * Math.pow(FAST_TICK_INTERVAL / SLOW_TICK_INTERVAL, u);
+	}
+
+	private static void playUi(SoundEvent sound, float pitch, float volume) {
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
+	}
+
+	private static void playTick(boolean tock) {
+		playUi(SoundEvents.COMPARATOR_CLICK, tock ? 1.15F : 1.5F, 0.9F);
+		playUi(SoundEvents.STONE_BUTTON_CLICK_ON, tock ? 1.6F : 2.0F, 0.35F);
+	}
+
+	private static void playChaos(float chaos, RandomSource random) {
+		float volume = 0.25F + 0.6F * chaos;
+		int bursts = random.nextFloat() < 0.35F + 0.5F * chaos ? 1 + random.nextInt(2) : 0;
+		for (int i = 0; i < bursts; i++) {
+			float pitch = 0.5F + random.nextFloat() * 1.6F;
+			switch (random.nextInt(6)) {
+				case 0 -> playUi(SoundEvents.COMPARATOR_CLICK, pitch, volume);
+				case 1 -> playUi(SoundEvents.AMETHYST_BLOCK_CHIME, pitch, volume);
+				case 2 -> playUi(SoundEvents.ENCHANTMENT_TABLE_USE, pitch, volume * 0.8F);
+				case 3 -> playUi(SoundEvents.GLASS_BREAK, 1.2F + random.nextFloat() * 0.8F, volume * 0.5F);
+				case 4 -> playUi(SoundEvents.EXPERIENCE_ORB_PICKUP, pitch, volume * 0.6F);
+				default -> playUi(SoundEvents.STONE_BUTTON_CLICK_ON, pitch + 0.4F, volume);
+			}
+		}
+	}
+
+	private static void playShatter(RandomSource random) {
+		playUi(SoundEvents.GLASS_BREAK, 1.0F, 1.0F);
+		playUi(SoundEvents.GLASS_BREAK, 1.35F, 0.8F);
+		playUi(SoundEvents.GLASS_BREAK, 0.75F, 0.8F);
+		playUi(SoundEvents.AMETHYST_CLUSTER_BREAK, 1.4F + random.nextFloat() * 0.3F, 0.9F);
+		playUi(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.6F, 0.7F);
+	}
+
 	public static void render(RenderLevelStageEvent event) {
 		RenderLevelStageEvent.Stage stage = event.getStage();
 		if (stage == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
@@ -191,7 +310,6 @@ public final class RubinateRealmRenderer {
 		while (iterator.hasNext()) {
 			Event active = iterator.next();
 			if ((now - active.start) / active.duration >= 1.0) {
-				iterator.remove();
 				continue;
 			}
 			if (!active.dimension.equals(dimension)) continue;
@@ -215,6 +333,12 @@ public final class RubinateRealmRenderer {
 			fill = (float) Math.pow(u, FILL_EXPONENT);
 		}
 
+		float remaining = (float) (primary.start + primary.duration - now);
+		float chaos = Mth.clamp(1.0F - remaining / CHAOS_TICKS, 0.0F, 1.0F);
+		float surge = Mth.clamp(chaos * CHAOS_SURGE, 0.0F, 1.0F);
+		occupancy = Mth.lerp(surge, occupancy, 1.0F);
+		fill = Mth.lerp(surge, fill, 1.0F);
+
 		RenderTarget main = mc.getMainRenderTarget();
 		depthCopy = syncTarget(depthCopy, main);
 		depthCopy.copyDepthFrom(main);
@@ -227,6 +351,7 @@ public final class RubinateRealmRenderer {
 		shader.setSampler("DepthSampler", depthCopy.getDepthTextureId());
 		shader.setSampler("DepthBefore", (translucentPass ? depthBefore : depthCopy).getDepthTextureId());
 		shader.safeGetUniform("Pass").set(translucentPass ? 1.0F : 0.0F);
+		shader.safeGetUniform("Chaos").set(chaos);
 		shader.safeGetUniform("InvProjMat").set(invProj);
 		shader.safeGetUniform("InvViewMat").set(invView);
 		shader.safeGetUniform("Params").set(occupancy, fill, RADIUS, OCCLUSION_RADIUS);

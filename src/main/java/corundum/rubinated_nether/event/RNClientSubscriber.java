@@ -350,6 +350,11 @@ public class RNClientSubscriber {
     }
 
     @SubscribeEvent
+    public static void onRubinateRealmTick(ClientTickEvent.Post event) {
+        RubinateRealmRenderer.tick();
+    }
+
+    @SubscribeEvent
     public static void onRubinateRealmLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
         RubinateRealmRenderer.clear();
     }

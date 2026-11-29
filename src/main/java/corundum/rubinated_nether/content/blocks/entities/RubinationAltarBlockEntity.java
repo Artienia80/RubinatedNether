@@ -47,7 +47,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		COMPLETE
 	}
 
-	public static final int RITUAL_TICKS = 300;
+	public static final int RITUAL_TICKS = 600;
 	public static final double PARTICIPANT_RANGE = 16.0;
 
 	private static final int CHECK_INTERVAL = 40;
@@ -65,6 +65,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	private int ritualTicksLeft;
 	private final Set<UUID> participants = new HashSet<>();
 	private boolean resyncPending;
+	private boolean creativeRitual;
 
 	private final List<BlockPos> emitters = new ArrayList<>();
 	private int scanCooldown;
@@ -137,8 +138,10 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		if (!(this.level instanceof ServerLevel level)) return false;
 		if (this.ritualState != RitualState.EMPTY || !this.ritualItem.isEmpty()) return false;
 		if (single.isEmpty() || !Hyperrubination.isEligible(level.registryAccess(), single)) return false;
-		if (!RubinationConverter.hasEnoughRubinatedBlocks(level, this.worldPosition)) return false;
+		boolean creative = initiator.getAbilities().instabuild;
+		if (!creative && !RubinationConverter.hasEnoughRubinatedBlocks(level, this.worldPosition)) return false;
 
+		this.creativeRitual = creative;
 		this.ritualItem = single.copyWithCount(1);
 		this.ritualState = RitualState.RUNNING;
 		this.ritualTicksLeft = RITUAL_TICKS;
@@ -162,16 +165,19 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 
 	private void completeRitual(ServerLevel level, BlockPos pos, BlockState state) {
 		ItemStack result = ItemStack.EMPTY;
-		if (RubinationConverter.hasEnoughRubinatedBlocks(level, pos)) {
+		if (this.creativeRitual || RubinationConverter.hasEnoughRubinatedBlocks(level, pos)) {
 			result = Hyperrubination.apply(level.registryAccess(), this.ritualItem);
 		}
 		boolean success = !result.isEmpty();
 		if (success) {
 			this.ritualItem = result;
-			RubinationConverter.derubinateBlocks(level, pos, RubinationConverter.ALTAR_SCAN_RADIUS, Integer.MAX_VALUE);
-			this.ready = false;
-			level.updateNeighbourForOutputSignal(pos, state.getBlock());
+			if (!this.creativeRitual) {
+				RubinationConverter.derubinateBlocks(level, pos, RubinationConverter.ALTAR_SCAN_RADIUS, Integer.MAX_VALUE);
+				this.ready = false;
+				level.updateNeighbourForOutputSignal(pos, state.getBlock());
+			}
 		}
+		this.creativeRitual = false;
 
 		this.ritualState = RitualState.COMPLETE;
 		this.ritualTicksLeft = 0;
@@ -199,6 +205,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		this.ritualItem = ItemStack.EMPTY;
 		this.ritualState = RitualState.EMPTY;
 		this.ritualTicksLeft = 0;
+		this.creativeRitual = false;
 		this.participants.clear();
 		if (!out.isEmpty()) {
 			Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, out);
@@ -211,6 +218,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		this.ritualState = RitualState.EMPTY;
 		this.ritualItem = ItemStack.EMPTY;
 		this.ritualTicksLeft = 0;
+		this.creativeRitual = false;
 		this.syncToClients();
 	}
 
@@ -306,6 +314,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 				? ItemStack.parse(registries, tag.getCompound("RitualItem")).orElse(ItemStack.EMPTY)
 				: ItemStack.EMPTY;
 		this.ritualTicksLeft = tag.getInt("RitualTicksLeft");
+		this.creativeRitual = tag.getBoolean("CreativeRitual");
 		this.participants.clear();
 		ListTag list = tag.getList("Participants", Tag.TAG_INT_ARRAY);
 		for (int i = 0; i < list.size(); i++) {
@@ -322,6 +331,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 			tag.put("RitualItem", this.ritualItem.save(registries));
 		}
 		tag.putInt("RitualTicksLeft", this.ritualTicksLeft);
+		tag.putBoolean("CreativeRitual", this.creativeRitual);
 		ListTag list = new ListTag();
 		for (UUID id : this.participants) {
 			list.add(NbtUtils.createUUID(id));

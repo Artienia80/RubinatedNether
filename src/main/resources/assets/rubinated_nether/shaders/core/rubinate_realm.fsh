@@ -3,6 +3,7 @@
 uniform sampler2D DepthSampler;
 uniform sampler2D DepthBefore;
 uniform float Pass;
+uniform float Chaos;
 uniform float GameTime;
 uniform vec2 ScreenSize;
 uniform mat4 ProjMat;
@@ -82,6 +83,7 @@ const float PI = 3.14159265359;
 const float TAU = 6.28318530718;
 float OCC;
 float FILL;
+float CHAOS;
 
 float PIX;
 
@@ -354,19 +356,27 @@ float dotVal(vec3 p, int layer) {
 }
 
 bool inAltar(vec3 r, vec4 a) {
-    return a.w > 0.5
-        && abs(r.x - a.x) <= 0.56
-        && abs(r.z - a.z) <= 0.56
-        && r.y >= a.y - 0.06
-        && r.y <= a.y + 0.94;
+    if (a.w <= 0.5) {
+        return false;
+    }
+    float ly = r.y - a.y;
+    float half_ = ly < 0.27 ? 0.395 : 0.515;
+    return abs(r.x - a.x) <= half_
+        && abs(r.z - a.z) <= half_
+        && ly >= 0.02
+        && ly <= 0.94;
 }
 
 bool inRunestone(vec3 r, vec4 a) {
-    return a.w > 0.5
-        && abs(r.x - a.x) <= 0.56
-        && abs(r.z - a.z) <= 0.56
-        && r.y >= a.y - 0.06
-        && r.y <= a.y + 2.06;
+    if (a.w <= 0.5) {
+        return false;
+    }
+    float ly = r.y - a.y;
+    float half_ = (ly > 0.70 && ly < 1.48) ? 0.455 : 0.515;
+    return abs(r.x - a.x) <= half_
+        && abs(r.z - a.z) <= half_
+        && ly >= 0.02
+        && ly <= 2.06;
 }
 
 bool inRunestones(vec3 r, mat4 m) {
@@ -399,12 +409,13 @@ void main() {
     }
     OCC = Params.x;
     FILL = Params.y;
+    CHAOS = Chaos;
     vec3 d = normalize((InvViewMat * vec4(normalize(viewPos), 0.0)).xyz);
     PIX = 2.0 / (ProjMat[1][1] * ScreenSize.y);
 
     float gb = 1.0 / (12.0 * PIX);
     ivec3 bc = ivec3(floor(d * gb));
-    vec3 color = BASE * (0.3 + 0.35 * rnd(pcg(uint(bc.x) + pcg(uint(bc.y) + pcg(uint(bc.z) + BG)))));
+    vec3 color = BASE * (0.3 + 0.35 * rnd(pcg(uint(bc.x) + pcg(uint(bc.y) + pcg(uint(bc.z) + BG))))) * (1.0 - CHAOS);
 
     for (int g = 0; g < 4; g++) {
         float k0 = Fade[g].x;
@@ -413,8 +424,8 @@ void main() {
         for (int j = 0; j < 2; j++) {
             int i = g + 4 * j;
             vec4 sp = Spin[i];
-            float haze = (k0 > 0.0 ? k0 * dotVal(drift(d, i, sp.x, sp.y), i) : 0.0)
-                       + (k1 > 0.0 ? k1 * dotVal(drift(d, i, sp.z, sp.w), i) : 0.0);
+            float haze = (1.0 - CHAOS) * ((k0 > 0.0 ? k0 * dotVal(drift(d, i, sp.x, sp.y), i) : 0.0)
+                       + (k1 > 0.0 ? k1 * dotVal(drift(d, i, sp.z, sp.w), i) : 0.0));
             color += COLORS[i] * max(runeValue(d, i), haze);
         }
     }
