@@ -67,6 +67,7 @@ public class RNItemModels extends ItemModelProvider {
 				RNBlocks.MOLTEN_RUBY_ORE,
 				RNBlocks.RUBINATED_BLACKSTONE,
 				RNBlocks.RUBY_BLOCK,
+				RNBlocks.RUBINATE_ESSENCE,
 				RNBlocks.MOLTEN_RUBY_BLOCK,
 				RNBlocks.BLEEDING_OBSIDIAN,
 				RNBlocks.MOLTEN_RUBY_CAULDRON,

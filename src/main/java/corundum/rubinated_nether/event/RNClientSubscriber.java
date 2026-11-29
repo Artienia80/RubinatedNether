@@ -261,6 +261,18 @@ public class RNClientSubscriber {
     }
 
     @SubscribeEvent
+    public static void registerShaders(RegisterShadersEvent event) throws java.io.IOException {
+        event.registerShader(
+                new net.minecraft.client.renderer.ShaderInstance(
+                        event.getResourceProvider(),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "rubinate_essence"),
+                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
+                ),
+                RNRenderTypes::setRubinateEssenceShader
+        );
+    }
+
+    @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(RNBlockEntities.COFFER.get(), CofferRenderer::new);
         event.registerBlockEntityRenderer(RNBlockEntities.RUBINATED_COFFER.get(), CofferRenderer::new);
@@ -269,6 +281,7 @@ public class RNClientSubscriber {
         event.registerBlockEntityRenderer(RNBlockEntities.BRONZE_HEAD.get(), BronzeHeadRenderer::new);
         event.registerBlockEntityRenderer(RNBlockEntities.BRONZE_VASE.get(), VaseBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(RNBlockEntities.BRONZE_STRONGBOX.get(), StrongboxRenderer::new);
+        event.registerBlockEntityRenderer(RNBlockEntities.RUBINATE_ESSENCE.get(), RubinateEssenceRenderer::new);
         event.registerEntityRenderer(RNEntityCreator.BRONZE_SHOT.get(), BronzeShotProjectileRenderer::new);
         event.<Boat>registerEntityRenderer(RNEntityCreator.PETRIFIED_BOAT.get(), context -> new PetrifiedBoatRenderer(context, false));
         event.<Boat>registerEntityRenderer(RNEntityCreator.PETRIFIED_CHEST_BOAT.get(), context -> new PetrifiedBoatRenderer(context, true));

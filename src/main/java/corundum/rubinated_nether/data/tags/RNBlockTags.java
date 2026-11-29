@@ -119,6 +119,7 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.RUBINATED_BLACKSTONE.get(),
 
 				RNBlocks.RUBY_BLOCK.get(),
+				RNBlocks.RUBINATE_ESSENCE.get(),
 				RNBlocks.MOLTEN_RUBY_BLOCK.get(),
 				RNBlocks.BLEEDING_OBSIDIAN.get(),
 
@@ -314,6 +315,7 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.RUBINATED_BLACKSTONE.get(),
 
 				RNBlocks.RUBY_BLOCK.get(),
+				RNBlocks.RUBINATE_ESSENCE.get(),
 				RNBlocks.MOLTEN_RUBY_BLOCK.get(),
 				RNBlocks.BLEEDING_OBSIDIAN.get(),
 

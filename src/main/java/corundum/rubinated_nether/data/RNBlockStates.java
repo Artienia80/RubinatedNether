@@ -46,6 +46,7 @@ public class RNBlockStates extends BlockStateProvider {
 		this.simpleBlock(RNBlocks.RUBINATED_BLACKSTONE.get());
 
 		this.simpleBlock(RNBlocks.RUBY_BLOCK.get());
+		this.simpleBlock(RNBlocks.RUBINATE_ESSENCE.get());
 		this.axisBlock(RNBlocks.MOLTEN_RUBY_BLOCK.get());
 		this.simpleBlock(RNBlocks.BLEEDING_OBSIDIAN.get());
 

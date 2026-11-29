@@ -6,6 +6,7 @@ import corundum.rubinated_nether.RubinatedNether;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
 
 public class RNRenderTypes extends RenderType {
@@ -21,6 +22,24 @@ public class RNRenderTypes extends RenderType {
 	) {
 		super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setupState, clearState);
 	}
+
+	private static ShaderInstance rubinateEssenceShader;
+
+	public static void setRubinateEssenceShader(ShaderInstance shader) {
+		rubinateEssenceShader = shader;
+	}
+
+	public static final RenderType RUBINATE_ESSENCE = RenderType.create(
+			"rubinated_nether:rubinate_essence",
+			DefaultVertexFormat.POSITION,
+			VertexFormat.Mode.QUADS,
+			SMALL_BUFFER_SIZE,
+			false,
+			false,
+			CompositeState.builder()
+					.setShaderState(new ShaderStateShard(() -> rubinateEssenceShader))
+					.createCompositeState(false)
+	);
 
 	public static final RenderType LASER_BEAM = createRenderType(
 			"laser_beam",
