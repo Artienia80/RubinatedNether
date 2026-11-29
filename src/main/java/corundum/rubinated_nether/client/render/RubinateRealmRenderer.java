@@ -54,7 +54,8 @@ public final class RubinateRealmRenderer {
 	private static final List<BlockPos> RUNESTONES = new ArrayList<>();
 	private static ShaderInstance shader;
 	private static TextureTarget depthCopy;
-	private static long lastRunestoneScan = Long.MIN_VALUE;
+	private static TextureTarget depthBefore;
+	private static long lastRunestoneScan = -1L;
 
 	private RubinateRealmRenderer() {
 	}
@@ -75,13 +76,13 @@ public final class RubinateRealmRenderer {
 	public static void clear() {
 		ACTIVE.clear();
 		RUNESTONES.clear();
-		lastRunestoneScan = Long.MIN_VALUE;
+		lastRunestoneScan = -1L;
 		releaseTarget();
 	}
 
 	private static void refreshRunestones(ClientLevel level, Vec3 camera) {
 		long tick = level.getGameTime();
-		if (tick >= lastRunestoneScan && tick - lastRunestoneScan < RUNESTONE_SCAN_INTERVAL) return;
+		if (lastRunestoneScan >= 0L && tick >= lastRunestoneScan && tick - lastRunestoneScan < RUNESTONE_SCAN_INTERVAL) return;
 		lastRunestoneScan = tick;
 		RUNESTONES.clear();
 
@@ -133,9 +134,44 @@ public final class RubinateRealmRenderer {
 			depthCopy.destroyBuffers();
 			depthCopy = null;
 		}
+		if (depthBefore != null) {
+			depthBefore.destroyBuffers();
+			depthBefore = null;
+		}
+	}
+
+	private static TextureTarget syncTarget(TextureTarget target, RenderTarget main) {
+		if (target == null) {
+			target = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
+			if (main.isStencilEnabled()) {
+				target.enableStencil();
+			}
+		} else if (target.width != main.width || target.height != main.height) {
+			target.resize(main.width, main.height, Minecraft.ON_OSX);
+		}
+		return target;
 	}
 
 	public static void render(RenderLevelStageEvent event) {
+		RenderLevelStageEvent.Stage stage = event.getStage();
+		if (stage == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
+			draw(event, false);
+		} else if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
+			snapshotDepth();
+		} else if (stage == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+			draw(event, true);
+		}
+	}
+
+	private static void snapshotDepth() {
+		if (ACTIVE.isEmpty() || shader == null || ShaderHelper.isShaderPackInUse()) return;
+		RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+		depthBefore = syncTarget(depthBefore, main);
+		depthBefore.copyDepthFrom(main);
+		main.bindWrite(true);
+	}
+
+	private static void draw(RenderLevelStageEvent event, boolean translucentPass) {
 		if (ACTIVE.isEmpty() || shader == null) return;
 
 		Minecraft mc = Minecraft.getInstance();
@@ -166,6 +202,7 @@ public final class RubinateRealmRenderer {
 			releaseTarget();
 		}
 		if (primary == null) return;
+		if (translucentPass && depthBefore == null) return;
 
 		float progress = (float) Mth.clamp((now - primary.start) / primary.duration, 0.0, 1.0);
 		float occupancy;
@@ -179,14 +216,7 @@ public final class RubinateRealmRenderer {
 		}
 
 		RenderTarget main = mc.getMainRenderTarget();
-		if (depthCopy == null) {
-			depthCopy = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
-			if (main.isStencilEnabled()) {
-				depthCopy.enableStencil();
-			}
-		} else if (depthCopy.width != main.width || depthCopy.height != main.height) {
-			depthCopy.resize(main.width, main.height, Minecraft.ON_OSX);
-		}
+		depthCopy = syncTarget(depthCopy, main);
 		depthCopy.copyDepthFrom(main);
 		main.bindWrite(true);
 
@@ -195,6 +225,8 @@ public final class RubinateRealmRenderer {
 		Vec3 camera = event.getCamera().getPosition();
 
 		shader.setSampler("DepthSampler", depthCopy.getDepthTextureId());
+		shader.setSampler("DepthBefore", (translucentPass ? depthBefore : depthCopy).getDepthTextureId());
+		shader.safeGetUniform("Pass").set(translucentPass ? 1.0F : 0.0F);
 		shader.safeGetUniform("InvProjMat").set(invProj);
 		shader.safeGetUniform("InvViewMat").set(invView);
 		shader.safeGetUniform("Params").set(occupancy, fill, RADIUS, OCCLUSION_RADIUS);

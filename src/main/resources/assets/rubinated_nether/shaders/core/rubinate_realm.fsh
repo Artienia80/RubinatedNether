@@ -1,6 +1,8 @@
 #version 150
 
 uniform sampler2D DepthSampler;
+uniform sampler2D DepthBefore;
+uniform float Pass;
 uniform float GameTime;
 uniform vec2 ScreenSize;
 uniform mat4 ProjMat;
@@ -373,6 +375,9 @@ bool inRunestones(vec3 r, mat4 m) {
 
 void main() {
     float depth = texture(DepthSampler, uv).r;
+    if (Pass > 0.5 && depth >= texture(DepthBefore, uv).r) {
+        discard;
+    }
     bool sky = depth >= 1.0;
     vec4 clip = vec4(uv * 2.0 - 1.0, sky ? 1.0 : depth * 2.0 - 1.0, 1.0);
     vec4 vp = InvProjMat * clip;

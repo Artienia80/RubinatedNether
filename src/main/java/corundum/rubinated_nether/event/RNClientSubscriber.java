@@ -346,7 +346,6 @@ public class RNClientSubscriber {
 
     @SubscribeEvent
     public static void onRenderRubinateRealm(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) return;
         RubinateRealmRenderer.render(event);
     }
 
