@@ -3,7 +3,6 @@
 uniform sampler2D DepthSampler;
 uniform sampler2D DepthBefore;
 uniform float Pass;
-uniform float Chaos;
 uniform float GameTime;
 uniform vec2 ScreenSize;
 uniform mat4 ProjMat;
@@ -83,7 +82,6 @@ const float PI = 3.14159265359;
 const float TAU = 6.28318530718;
 float OCC;
 float FILL;
-float CHAOS;
 
 float PIX;
 
@@ -409,13 +407,12 @@ void main() {
     }
     OCC = Params.x;
     FILL = Params.y;
-    CHAOS = Chaos;
     vec3 d = normalize((InvViewMat * vec4(normalize(viewPos), 0.0)).xyz);
     PIX = 2.0 / (ProjMat[1][1] * ScreenSize.y);
 
     float gb = 1.0 / (12.0 * PIX);
     ivec3 bc = ivec3(floor(d * gb));
-    vec3 color = BASE * (0.3 + 0.35 * rnd(pcg(uint(bc.x) + pcg(uint(bc.y) + pcg(uint(bc.z) + BG))))) * (1.0 - CHAOS);
+    vec3 color = BASE * (0.3 + 0.35 * rnd(pcg(uint(bc.x) + pcg(uint(bc.y) + pcg(uint(bc.z) + BG)))));
 
     for (int g = 0; g < 4; g++) {
         float k0 = Fade[g].x;
@@ -424,8 +421,8 @@ void main() {
         for (int j = 0; j < 2; j++) {
             int i = g + 4 * j;
             vec4 sp = Spin[i];
-            float haze = (1.0 - CHAOS) * ((k0 > 0.0 ? k0 * dotVal(drift(d, i, sp.x, sp.y), i) : 0.0)
-                       + (k1 > 0.0 ? k1 * dotVal(drift(d, i, sp.z, sp.w), i) : 0.0));
+            float haze = (k0 > 0.0 ? k0 * dotVal(drift(d, i, sp.x, sp.y), i) : 0.0)
+                       + (k1 > 0.0 ? k1 * dotVal(drift(d, i, sp.z, sp.w), i) : 0.0);
             color += COLORS[i] * max(runeValue(d, i), haze);
         }
     }
