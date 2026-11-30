@@ -104,7 +104,7 @@ public class RNBlockLoot extends BlockLootSubProvider {
 		this.dropSelf(RNBlocks.MOONPHASE_DETECTOR.get());
 
 		this.dropSelf(RNBlocks.RUBY_BLOCK.get());
-		this.add(RNBlocks.PRIMORDIAL_RUBINATE_ESSENCE.get(), noDrop());
+		this.add(RNBlocks.PRIMORDIAL_RUBINATE.get(), noDrop());
 		this.dropSelf(RNBlocks.MOLTEN_RUBY_BLOCK.get());
 		this.dropSelf(RNBlocks.BLEEDING_OBSIDIAN.get());
 

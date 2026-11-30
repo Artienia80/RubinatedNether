@@ -127,8 +127,9 @@ public final class RubinateRealmRenderer {
 	private static final List<BlockPos> IMMUNE_BLOCKS = new ArrayList<>();
 	private static final List<BlockPos> IMMUNE_PENDING = new ArrayList<>();
 	private static ShaderInstance shader;
-	private static ShaderInstance fabulousShader;
+	private static ShaderInstance fabShader;
 	private static ShaderInstance fancyShader;
+	private static ShaderInstance fastShader;
 	private static TextureTarget depthCopy;
 	private static TextureTarget depthBefore;
 	private static long lastRunestoneScan = -1L;
@@ -147,8 +148,8 @@ public final class RubinateRealmRenderer {
 	private RubinateRealmRenderer() {
 	}
 
-	public static void setShader(ShaderInstance instance) {
-		fabulousShader = instance;
+	public static void setFabShader(ShaderInstance instance) {
+		fabShader = instance;
 		shader = null;
 		warmed = false;
 	}
@@ -159,9 +160,19 @@ public final class RubinateRealmRenderer {
 		warmed = false;
 	}
 
+	public static void setFastShader(ShaderInstance instance) {
+		fastShader = instance;
+		shader = null;
+		warmed = false;
+	}
+
 	private static void selectShader() {
-		ShaderInstance wanted = PrimordialRubinateEssenceRenderer.realmUsesFancy() ? fancyShader : fabulousShader;
-		if (wanted == null) wanted = fabulousShader != null ? fabulousShader : fancyShader;
+		ShaderInstance wanted = switch (PrimordialRubinateRenderer.realmMode()) {
+			case FAST -> fastShader;
+			case FANCY -> fancyShader;
+			default -> fabShader;
+		};
+		if (wanted == null) wanted = fabShader != null ? fabShader : (fancyShader != null ? fancyShader : fastShader);
 		if (wanted != shader) {
 			shader = wanted;
 			warmed = false;

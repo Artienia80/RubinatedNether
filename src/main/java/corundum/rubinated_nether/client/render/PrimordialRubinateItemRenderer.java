@@ -23,7 +23,7 @@ public class PrimordialRubinateItemRenderer extends BlockEntityWithoutLevelRende
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack,
                              MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        PrimordialRubinateEssenceRenderer.renderItem(poseStack, bufferSource, displayContext,
+        PrimordialRubinateRenderer.renderItem(poseStack, bufferSource, displayContext,
                 this.endGateway ? RenderType.endGateway() : null);
     }
 }

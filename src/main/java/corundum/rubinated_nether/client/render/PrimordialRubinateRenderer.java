@@ -2,9 +2,10 @@ package corundum.rubinated_nether.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import corundum.rubinated_nether.content.blocks.entities.PrimordialRubinateEssenceBlockEntity;
+import corundum.rubinated_nether.content.blocks.entities.PrimordialRubinateBlockEntity;
 import corundum.rubinated_nether.utils.RNConfig;
-import corundum.rubinated_nether.utils.RNConfig.EssenceRenderMode;
+import corundum.rubinated_nether.utils.RNConfig.PrimordialRenderMode;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -20,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<PrimordialRubinateEssenceBlockEntity> {
+public class PrimordialRubinateRenderer implements BlockEntityRenderer<PrimordialRubinateBlockEntity> {
 	// Quads (all counter-clockwise from outside, so back-face culling can stay on).
 	private static final float[][] FACES = {
 			{0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1},
@@ -38,6 +39,9 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 	private static final float GUI_PIX = 0.006F;
 	private static final BlockPos.MutableBlockPos NEIGHBOR = new BlockPos.MutableBlockPos();
 
+	private static LongOpenHashSet drawnNow = new LongOpenHashSet();
+	private static LongOpenHashSet drawnLast = new LongOpenHashSet();
+
 	private static boolean frameValid;
 	private static boolean frameRealmActive;
 	private static boolean frameCull;
@@ -46,27 +50,27 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 	private static double camY;
 	private static double camZ;
 
-	public PrimordialRubinateEssenceRenderer(BlockEntityRendererProvider.Context context) {
+	public PrimordialRubinateRenderer(BlockEntityRendererProvider.Context context) {
 	}
 
-	private static EssenceRenderMode effectiveMode() {
-		EssenceRenderMode mode = RNConfig.primordialEssenceRendering;
-		if (mode != EssenceRenderMode.AUTO) return mode;
+	private static PrimordialRenderMode effectiveMode() {
+		PrimordialRenderMode mode = RNConfig.primordialRendering;
+		if (mode != PrimordialRenderMode.AUTO) return mode;
 		return switch (Minecraft.getInstance().options.graphicsMode().get()) {
-			case FAST -> EssenceRenderMode.FAST;
-			case FANCY -> EssenceRenderMode.FANCY;
-			default -> EssenceRenderMode.FABULOUS;
+			case FAST -> PrimordialRenderMode.FAST;
+			case FANCY -> PrimordialRenderMode.FANCY;
+			default -> PrimordialRenderMode.FAB;
 		};
 	}
 
-	public static boolean realmUsesFancy() {
-		EssenceRenderMode mode = effectiveMode();
-		return mode == EssenceRenderMode.FAST || mode == EssenceRenderMode.FANCY;
+	public static PrimordialRenderMode realmMode() {
+		return effectiveMode();
 	}
 
 	private static ShaderInstance shaderFor(RenderType type) {
-		if (type == RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE) return RNRenderTypes.getPrimordialRubinateEssenceShader();
-		if (type == RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE_LITE) return RNRenderTypes.getPrimordialRubinateEssenceLiteShader();
+		if (type == RNRenderTypes.PRIMORDIAL_RUBINATE_FAB) return RNRenderTypes.getPrimordialRubinateFabShader();
+		if (type == RNRenderTypes.PRIMORDIAL_RUBINATE_FANCY) return RNRenderTypes.getPrimordialRubinateFancyShader();
+		if (type == RNRenderTypes.PRIMORDIAL_RUBINATE_FAST) return RNRenderTypes.getPrimordialRubinateFastShader();
 		return null;
 	}
 
@@ -82,11 +86,18 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 		camZ = camera.z;
 		frameValid = true;
 
+		LongOpenHashSet recycled = drawnLast;
+		drawnLast = drawnNow;
+		drawnNow = recycled;
+		drawnNow.clear();
+
 		float baseTan = (float) Math.tan(Math.toRadians(minecraft.options.fov().get()) * 0.5);
-		ShaderInstance fabulous = RNRenderTypes.getPrimordialRubinateEssenceShader();
-		if (fabulous != null) fabulous.safeGetUniform("BaseTan").set(baseTan);
-		ShaderInstance fancy = RNRenderTypes.getPrimordialRubinateEssenceLiteShader();
+		ShaderInstance fab = RNRenderTypes.getPrimordialRubinateFabShader();
+		if (fab != null) fab.safeGetUniform("BaseTan").set(baseTan);
+		ShaderInstance fancy = RNRenderTypes.getPrimordialRubinateFancyShader();
 		if (fancy != null) fancy.safeGetUniform("BaseTan").set(baseTan);
+		ShaderInstance fast = RNRenderTypes.getPrimordialRubinateFastShader();
+		if (fast != null) fast.safeGetUniform("BaseTan").set(baseTan);
 	}
 
 	@Override
@@ -96,7 +107,7 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 
 	@Override
 	public void render(
-			PrimordialRubinateEssenceBlockEntity blockEntity,
+			PrimordialRubinateBlockEntity blockEntity,
 			float partialTick,
 			PoseStack poseStack,
 			MultiBufferSource bufferSource,
@@ -107,6 +118,8 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 		BlockPos pos = blockEntity.getBlockPos();
 		boolean realmActive = frameValid ? frameRealmActive : RubinateRealmRenderer.isActive();
 		if (realmActive && level != null && level.getBlockEntity(pos) == blockEntity) return;
+		if (blockEntity.isRemoved()) return;
+		drawnNow.add(pos.asLong());
 		Block self = blockEntity.getBlockState().getBlock();
 
 		Matrix4f pose = poseStack.last().pose();
@@ -115,12 +128,17 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 
 		for (int f = 0; f < FACES.length; f++) {
 			if (cull && isBackFacing(DIRECTIONS[f], pos)) continue;
-			// Faces shared with another essence block are never visible: don't shade them.
-			if (level != null && level.getBlockState(NEIGHBOR.setWithOffset(pos, DIRECTIONS[f])).is(self)) {
+			if (level != null && isDrawnNeighbor(level, NEIGHBOR.setWithOffset(pos, DIRECTIONS[f]), self)) {
 				continue;
 			}
 			addFace(consumer, pose, f);
 		}
+	}
+
+	private static boolean isDrawnNeighbor(Level level, BlockPos neighbor, Block self) {
+		if (!level.getBlockState(neighbor).is(self)) return false;
+		long key = neighbor.asLong();
+		return drawnNow.contains(key) || drawnLast.contains(key);
 	}
 
 	private static boolean cameraInside(BlockPos pos) {
@@ -140,9 +158,9 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 			return RenderType.endPortal();
 		}
 		return switch (effectiveMode()) {
-			case FAST -> RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE_GATEWAY;
-			case FANCY -> RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE_LITE;
-			default -> RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE;
+			case FAST -> RNRenderTypes.PRIMORDIAL_RUBINATE_FAST;
+			case FANCY -> RNRenderTypes.PRIMORDIAL_RUBINATE_FANCY;
+			default -> RNRenderTypes.PRIMORDIAL_RUBINATE_FAB;
 		};
 	}
 

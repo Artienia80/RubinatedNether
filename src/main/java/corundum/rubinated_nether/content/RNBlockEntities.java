@@ -12,7 +12,7 @@ import corundum.rubinated_nether.content.blocks.entities.BronzeHeadBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.FreezerBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.VaseBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.gearbox.GearboxBlockEntity;
-import corundum.rubinated_nether.content.blocks.entities.PrimordialRubinateEssenceBlockEntity;
+import corundum.rubinated_nether.content.blocks.entities.PrimordialRubinateBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RubinatedCofferBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
@@ -39,11 +39,11 @@ public class RNBlockEntities {
             )
 	);
 
-	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PrimordialRubinateEssenceBlockEntity>> PRIMORDIAL_RUBINATE_ESSENCE = BLOCK_ENTITY_TYPES.register(
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PrimordialRubinateBlockEntity>> PRIMORDIAL_RUBINATE = BLOCK_ENTITY_TYPES.register(
 			"primordial_rubinate",
 			() -> BlockEntityType.Builder.of(
-					PrimordialRubinateEssenceBlockEntity::new,
-					RNBlocks.PRIMORDIAL_RUBINATE_ESSENCE.get()
+					PrimordialRubinateBlockEntity::new,
+					RNBlocks.PRIMORDIAL_RUBINATE.get()
 			).build(
 					Util.fetchChoiceType(References.BLOCK_ENTITY, "primordial_rubinate")
 			)

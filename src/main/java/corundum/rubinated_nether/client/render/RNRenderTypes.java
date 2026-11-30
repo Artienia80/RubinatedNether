@@ -7,7 +7,6 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.client.renderer.blockentity.TheEndPortalRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 public class RNRenderTypes extends RenderType {
@@ -24,69 +23,69 @@ public class RNRenderTypes extends RenderType {
 		super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setupState, clearState);
 	}
 
-	private static ShaderInstance rubinateEssenceShader;
+	private static ShaderInstance primordialFabShader;
 
-	public static void setPrimordialRubinateEssenceShader(ShaderInstance shader) {
-		rubinateEssenceShader = shader;
+	public static void setPrimordialRubinateFabShader(ShaderInstance shader) {
+		primordialFabShader = shader;
 	}
 
-	public static ShaderInstance getPrimordialRubinateEssenceShader() {
-		return rubinateEssenceShader;
+	public static ShaderInstance getPrimordialRubinateFabShader() {
+		return primordialFabShader;
 	}
 
-	public static final RenderType PRIMORDIAL_RUBINATE_ESSENCE = RenderType.create(
-			"rubinated_nether:primordial_rubinate_essence",
+	public static final RenderType PRIMORDIAL_RUBINATE_FAB = RenderType.create(
+			"rubinated_nether:primordial_rubinate_fab",
 			DefaultVertexFormat.POSITION,
 			VertexFormat.Mode.QUADS,
 			SMALL_BUFFER_SIZE,
 			false,
 			false,
 			CompositeState.builder()
-					.setShaderState(new ShaderStateShard(() -> rubinateEssenceShader))
+					.setShaderState(new ShaderStateShard(() -> primordialFabShader))
 					.createCompositeState(false)
 	);
 
-	private static ShaderInstance rubinateEssenceLiteShader;
+	private static ShaderInstance primordialFancyShader;
 
-	public static void setPrimordialRubinateEssenceLiteShader(ShaderInstance shader) {
-		rubinateEssenceLiteShader = shader;
+	public static void setPrimordialRubinateFancyShader(ShaderInstance shader) {
+		primordialFancyShader = shader;
 	}
 
-	public static ShaderInstance getPrimordialRubinateEssenceLiteShader() {
-		return rubinateEssenceLiteShader;
+	public static ShaderInstance getPrimordialRubinateFancyShader() {
+		return primordialFancyShader;
 	}
 
-	public static final RenderType PRIMORDIAL_RUBINATE_ESSENCE_LITE = RenderType.create(
-			"rubinated_nether:primordial_rubinate_essence_lite",
+	public static final RenderType PRIMORDIAL_RUBINATE_FANCY = RenderType.create(
+			"rubinated_nether:primordial_rubinate_fancy",
 			DefaultVertexFormat.POSITION,
 			VertexFormat.Mode.QUADS,
 			SMALL_BUFFER_SIZE,
 			false,
 			false,
 			CompositeState.builder()
-					.setShaderState(new ShaderStateShard(() -> rubinateEssenceLiteShader))
+					.setShaderState(new ShaderStateShard(() -> primordialFancyShader))
 					.createCompositeState(false)
 	);
 
-	private static ShaderInstance primordialRubinateEssenceGatewayShader;
+	private static ShaderInstance primordialFastShader;
 
-	public static void setPrimordialRubinateEssenceGatewayShader(ShaderInstance shader) {
-		primordialRubinateEssenceGatewayShader = shader;
+	public static void setPrimordialRubinateFastShader(ShaderInstance shader) {
+		primordialFastShader = shader;
 	}
 
-	public static final RenderType PRIMORDIAL_RUBINATE_ESSENCE_GATEWAY = RenderType.create(
-			"rubinated_nether:primordial_rubinate_essence_gateway",
+	public static ShaderInstance getPrimordialRubinateFastShader() {
+		return primordialFastShader;
+	}
+
+	public static final RenderType PRIMORDIAL_RUBINATE_FAST = RenderType.create(
+			"rubinated_nether:primordial_rubinate_fast",
 			DefaultVertexFormat.POSITION,
 			VertexFormat.Mode.QUADS,
 			SMALL_BUFFER_SIZE,
 			false,
 			false,
 			CompositeState.builder()
-					.setShaderState(new ShaderStateShard(() -> primordialRubinateEssenceGatewayShader))
-					.setTextureState(MultiTextureStateShard.builder()
-							.add(TheEndPortalRenderer.END_SKY_LOCATION, false, false)
-							.add(TheEndPortalRenderer.END_PORTAL_LOCATION, false, false)
-							.build())
+					.setShaderState(new ShaderStateShard(() -> primordialFastShader))
 					.createCompositeState(false)
 	);
 

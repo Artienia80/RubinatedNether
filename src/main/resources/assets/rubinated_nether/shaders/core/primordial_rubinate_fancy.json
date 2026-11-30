@@ -1,6 +1,6 @@
 {
-    "vertex": "rubinated_nether:primordial_rubinate_essence",
-    "fragment": "rubinated_nether:primordial_rubinate_essence_lite",
+    "vertex": "rubinated_nether:primordial_rubinate_fab",
+    "fragment": "rubinated_nether:primordial_rubinate_fancy",
     "samplers": [],
     "uniforms": [
         { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },

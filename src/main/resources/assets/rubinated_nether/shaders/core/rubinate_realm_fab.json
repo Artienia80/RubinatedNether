@@ -1,6 +1,6 @@
 {
-    "vertex": "rubinated_nether:rubinate_realm",
-    "fragment": "rubinated_nether:rubinate_realm",
+    "vertex": "rubinated_nether:rubinate_realm_fab",
+    "fragment": "rubinated_nether:rubinate_realm_fab",
     "samplers": [
         { "name": "DepthSampler" },
         { "name": "DepthBefore" }

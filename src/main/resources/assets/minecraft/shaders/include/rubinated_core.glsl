@@ -357,7 +357,130 @@ vec3 rubinatedBackground(vec3 d) {
     return BASE * (0.3 + 0.35 * rnd(hash3(uint(bc.x), uint(bc.y), uint(bc.z), BG)));
 }
 
-#ifdef LITE
+#if defined(FAST)
+const int[] FAST_HAZE = int[](0, 5, 7);
+const int[] FAST_RUNE = int[](0, 4);
+
+float dotValFast(vec3 p, int layer, float k, float G) {
+    vec3 q = p * G;
+    vec3 c = floor(q);
+    uint ht = hash3(uint(int(c.x)), uint(int(c.y)), uint(int(c.z)), PD[layer]);
+
+    float v = 0.0;
+    if ((ht & 1023u) < 307u) {
+        float u = float((ht >> 10u) & 1023u) * (1.0 / 1024.0);
+        v = 0.004 + 0.116 * u * u;
+    }
+    if (!NO_DOTS && ((ht >> 20u) & 255u) < 7u) {
+        v = max(v, 0.25 + 0.65 * (float(ht >> 28u) + 0.5) * (1.0 / 16.0));
+    }
+    if (v <= 0.0) {
+        return 0.0;
+    }
+    uint hp = pcg(ht);
+    vec3 j = 0.25 + 0.5 * (vec3(uvec3(hp, hp >> 10u, hp >> 20u) & 1023u) + 0.5) * (1.0 / 1024.0);
+    vec3 fj = q - c - j;
+    float rr = 0.25 + 0.25 / k;
+    float rr2 = rr * rr;
+    float dist2 = dot(fj, fj);
+    if (dist2 >= rr2) {
+        return 0.0;
+    }
+    return v * clamp((rr2 - dist2) * (k / rr), 0.0, 1.0);
+}
+
+float runeValueFast(vec3 d, int layer, float occ, uint salt) {
+    if (occ <= 0.0) {
+        return 0.0;
+    }
+    float k = SCALE[layer];
+    float TA = k * PIX;
+
+    vec3 dl = d * FRAME[layer];
+    float sinT = length(dl.xy);
+    float theta = fatan2(sinT, dl.z);
+    float nr = max(8.0, floor(PI / (CELL * TA) + 0.5));
+    float dth = PI / nr;
+    float rowf = theta * (nr * (1.0 / PI));
+    float row = floor(rowf);
+    if (row < 3.0 || row > nr - 4.0) {
+        return 0.0;
+    }
+    float thMid = (row + 0.5) * dth;
+    float sM = sin(thMid);
+    float nCells = max(1.0, floor(TAU * sM / dth + 0.5));
+    float colf = (fatan2(dl.y, dl.x) * (1.0 / TAU) + 0.5) * nCells;
+    float col = min(floor(colf), nCells - 1.0);
+
+    float W = (TAU / nCells) * sinT / TA;
+    float H = dth / TA;
+    vec2 q = vec2((0.5 - (colf - col)) * W, (rowf - row - 0.5) * H);
+    if (abs(q.x) >= 9.3 || abs(q.y) >= 9.3) {
+        return 0.0;
+    }
+
+    uint h0 = hash3(uint(int(col)), uint(int(row)), 0u, PRZ[layer] ^ salt);
+    float len = LENS[int(h0 % 6u)];
+    float a = GameTime * 24000.0 + rnd(pcg(h0 + 7u)) * len;
+    float cidx = floor(a / len);
+    float age = a - cidx * len;
+    float nCyc = 24000.0 / len;
+    float cm = cidx - nCyc * floor(cidx / nCyc);
+    uint hc = pcg(h0 ^ (uint(cm) * 2654435761u));
+    if (rnd(hc) >= occ || age >= mix(0.75, 1.0, FILL) * len) {
+        return 0.0;
+    }
+
+    float phC = ((col + 0.5) / nCells - 0.5) * TAU;
+    vec3 an = FRAME[layer] * vec3(sM * cos(phC), sM * sin(phC), cos(thMid));
+    float dn = dot(d, an);
+    if (dn <= 0.5) {
+        return 0.0;
+    }
+    float l1s = an.x * an.x + an.z * an.z;
+    float ex;
+    float ey;
+    if (l1s > 1e-12) {
+        float il1 = inversesqrt(l1s);
+        ex = (d.z * an.x - d.x * an.z) * il1;
+        ey = (l1s * d.y - an.y * (an.x * d.x + an.z * d.z)) * il1;
+    } else {
+        ex = d.x;
+        ey = d.z * an.y - d.y * an.z;
+    }
+    ivec2 gc = ivec2(floor(vec2(ex, -ey) / (dn * TA) + 4.0));
+    if (gc.x < -1 || gc.x > 8 || gc.y < -1 || gc.y > 8) {
+        return 0.0;
+    }
+
+    uint hg = pcg(hc + 1u);
+    int gi = int(((hg >> 16) * 36u) >> 16);
+    float br = 0.55 + 0.45 * float(hg & 65535u) * (1.0 / 65536.0);
+    float fade = mix(clamp(1.0 - (age - 0.5 * len) / (0.25 * len), 0.0, 1.0), 1.0, FILL);
+    return runeCell(gi, gc.x, gc.y, br, hc) * fade;
+}
+
+vec3 rubinatedLayers(vec3 d, float culled, float broken) {
+    vec3 color = vec3(0.0);
+    if (broken < 7.0) {
+        for (int g = 0; g < 3; g++) {
+            int hi = FAST_HAZE[g];
+            float k = SCALE[hi];
+            vec3 a = AXIS[hi];
+            vec2 r = Rot[g];
+            vec3 p = d * r.x + cross(a, d) * r.y + a * (dot(a, d) * (1.0 - r.x));
+            color += COLORS[hi] * dotValFast(p, hi, k, 1.0 / (2.0 * k * PIX));
+        }
+    }
+    for (int g = 0; g < 2; g++) {
+        int ri = FAST_RUNE[g];
+        if (float((ri * 13) % 32) >= culled) {
+            color += COLORS[ri] * runeValueFast(d, ri, OCC, 0u);
+        }
+    }
+    return color;
+}
+#elif defined(FANCY)
 vec3 rubinatedLayers(vec3 d, float culled, float broken) {
     vec3 color = vec3(0.0);
     for (int g = 0; g < 4; g++) {

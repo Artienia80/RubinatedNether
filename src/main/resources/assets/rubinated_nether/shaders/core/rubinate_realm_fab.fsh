@@ -87,7 +87,7 @@ void main() {
     vec3 color = rubinatedBackground(d);
     color += rubinatedLayers(d, Culled, Broken);
 
-#ifdef LITE
+#ifdef FANCY
     const int RUNE_J_STEP = 2;
 #else
     const int RUNE_J_STEP = 1;

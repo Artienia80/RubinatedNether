@@ -71,7 +71,7 @@ public enum RubinatedNameProvider implements IBlockComponentProvider {
     @Override
     public IElement getIcon(BlockAccessor accessor, IPluginConfig config, IElement currentIcon) {
         if (RubinateRealmRenderer.isActive() && !RealmImmunity.isBlockImmune(accessor.getBlockState())) {
-            return IElementHelper.get().item(RNBlocks.PRIMORDIAL_RUBINATE_ESSENCE.get().asItem().getDefaultInstance());
+            return IElementHelper.get().item(RNBlocks.PRIMORDIAL_RUBINATE.get().asItem().getDefaultInstance());
         }
         if (accessor.getBlockState().is(Blocks.END_GATEWAY)) {
             return IElementHelper.get().item(RNItems.END_GATEWAY.get().getDefaultInstance());
@@ -80,7 +80,7 @@ public enum RubinatedNameProvider implements IBlockComponentProvider {
     }
 
     private static MutableComponent primordialName() {
-        ItemStack stack = RNBlocks.PRIMORDIAL_RUBINATE_ESSENCE.get().asItem().getDefaultInstance();
+        ItemStack stack = RNBlocks.PRIMORDIAL_RUBINATE.get().asItem().getDefaultInstance();
         MutableComponent name = Component.literal(Language.getInstance().getOrDefault(stack.getDescriptionId()));
         if (RubinatedTextRenderer.useRubinatedLang()) {
             name = RubinatedTextRenderer.restyleWithEnglishName(name, stack);

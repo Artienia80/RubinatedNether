@@ -270,42 +270,50 @@ public class RNClientSubscriber {
         event.registerShader(
                 new net.minecraft.client.renderer.ShaderInstance(
                         event.getResourceProvider(),
-                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_rubinate_essence"),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_rubinate_fab"),
                         com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
                 ),
-                RNRenderTypes::setPrimordialRubinateEssenceShader
+                RNRenderTypes::setPrimordialRubinateFabShader
         );
         event.registerShader(
                 new net.minecraft.client.renderer.ShaderInstance(
                         event.getResourceProvider(),
-                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_rubinate_essence_lite"),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_rubinate_fancy"),
                         com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
                 ),
-                RNRenderTypes::setPrimordialRubinateEssenceLiteShader
+                RNRenderTypes::setPrimordialRubinateFancyShader
         );
         event.registerShader(
                 new net.minecraft.client.renderer.ShaderInstance(
                         event.getResourceProvider(),
-                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_rubinate_essence_gateway"),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_rubinate_fast"),
                         com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
                 ),
-                RNRenderTypes::setPrimordialRubinateEssenceGatewayShader
+                RNRenderTypes::setPrimordialRubinateFastShader
         );
         event.registerShader(
                 new net.minecraft.client.renderer.ShaderInstance(
                         event.getResourceProvider(),
-                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "rubinate_realm"),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "rubinate_realm_fab"),
                         com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
                 ),
-                RubinateRealmRenderer::setShader
+                RubinateRealmRenderer::setFabShader
         );
         event.registerShader(
                 new net.minecraft.client.renderer.ShaderInstance(
                         event.getResourceProvider(),
-                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "rubinate_realm_lite"),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "rubinate_realm_fancy"),
                         com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
                 ),
                 RubinateRealmRenderer::setFancyShader
+        );
+        event.registerShader(
+                new net.minecraft.client.renderer.ShaderInstance(
+                        event.getResourceProvider(),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "rubinate_realm_fast"),
+                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
+                ),
+                RubinateRealmRenderer::setFastShader
         );
     }
 
@@ -318,7 +326,7 @@ public class RNClientSubscriber {
         event.registerBlockEntityRenderer(RNBlockEntities.BRONZE_HEAD.get(), BronzeHeadRenderer::new);
         event.registerBlockEntityRenderer(RNBlockEntities.BRONZE_VASE.get(), VaseBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(RNBlockEntities.BRONZE_STRONGBOX.get(), StrongboxRenderer::new);
-        event.registerBlockEntityRenderer(RNBlockEntities.PRIMORDIAL_RUBINATE_ESSENCE.get(), PrimordialRubinateEssenceRenderer::new);
+        event.registerBlockEntityRenderer(RNBlockEntities.PRIMORDIAL_RUBINATE.get(), PrimordialRubinateRenderer::new);
         event.registerBlockEntityRenderer(RNBlockEntities.RUBINATION_ALTAR.get(), RubinationAltarRenderer::new);
         event.registerEntityRenderer(RNEntityCreator.BRONZE_SHOT.get(), BronzeShotProjectileRenderer::new);
         event.<Boat>registerEntityRenderer(RNEntityCreator.PETRIFIED_BOAT.get(), context -> new PetrifiedBoatRenderer(context, false));
@@ -369,7 +377,7 @@ public class RNClientSubscriber {
     @SubscribeEvent
     public static void onRenderRubinateRealm(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
-            corundum.rubinated_nether.client.render.PrimordialRubinateEssenceRenderer.updateFrame();
+            corundum.rubinated_nether.client.render.PrimordialRubinateRenderer.updateFrame();
         }
         RubinateRealmRenderer.render(event);
     }
@@ -512,7 +520,7 @@ public class RNClientSubscriber {
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
                 return corundum.rubinated_nether.client.render.PrimordialRubinateItemRenderer.INSTANCE;
             }
-        }, RNBlocks.PRIMORDIAL_RUBINATE_ESSENCE.get().asItem());
+        }, RNBlocks.PRIMORDIAL_RUBINATE.get().asItem());
 
         event.registerItem(new IClientItemExtensions() {
             @Override

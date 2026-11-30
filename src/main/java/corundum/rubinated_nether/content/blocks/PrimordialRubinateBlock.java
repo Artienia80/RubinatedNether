@@ -1,7 +1,7 @@
 package corundum.rubinated_nether.content.blocks;
 
 import com.mojang.serialization.MapCodec;
-import corundum.rubinated_nether.content.blocks.entities.PrimordialRubinateEssenceBlockEntity;
+import corundum.rubinated_nether.content.blocks.entities.PrimordialRubinateBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
@@ -12,10 +12,10 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class PrimordialRubinateEssenceBlock extends BaseEntityBlock {
-	public static final MapCodec<PrimordialRubinateEssenceBlock> CODEC = simpleCodec(PrimordialRubinateEssenceBlock::new);
+public class PrimordialRubinateBlock extends BaseEntityBlock {
+	public static final MapCodec<PrimordialRubinateBlock> CODEC = simpleCodec(PrimordialRubinateBlock::new);
 
-	public PrimordialRubinateEssenceBlock(Properties properties) {
+	public PrimordialRubinateBlock(Properties properties) {
 		super(properties);
 	}
 
@@ -26,7 +26,7 @@ public class PrimordialRubinateEssenceBlock extends BaseEntityBlock {
 
 	@Override
 	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-		return new PrimordialRubinateEssenceBlockEntity(pos, state);
+		return new PrimordialRubinateBlockEntity(pos, state);
 	}
 
 	@Override

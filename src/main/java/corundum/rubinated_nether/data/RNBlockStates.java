@@ -46,7 +46,7 @@ public class RNBlockStates extends BlockStateProvider {
 		this.simpleBlock(RNBlocks.RUBINATED_BLACKSTONE.get());
 
 		this.simpleBlock(RNBlocks.RUBY_BLOCK.get());
-		this.simpleBlock(RNBlocks.PRIMORDIAL_RUBINATE_ESSENCE.get());
+		this.simpleBlock(RNBlocks.PRIMORDIAL_RUBINATE.get());
 		this.simpleBlock(
 				RNBlocks.RUBINATE_ESSENCE.get(),
 				this.models()

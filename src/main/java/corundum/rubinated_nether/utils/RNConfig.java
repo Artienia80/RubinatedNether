@@ -266,15 +266,15 @@ public class RNConfig extends MidnightConfig {
 	@Entry(category = CLIENT)
 	public static TabDisplay tabDisplay = TabDisplay.BOTH;
 
-	public enum EssenceRenderMode {
+	public enum PrimordialRenderMode {
 		AUTO,
 		FAST,
 		FANCY,
-		FABULOUS
+		FAB
 	}
 
 	@Entry(category = CLIENT)
-	public static EssenceRenderMode primordialEssenceRendering = EssenceRenderMode.AUTO;
+	public static PrimordialRenderMode primordialRendering = PrimordialRenderMode.AUTO;
 
 	@Entry(category = CLIENT)
 	public static boolean rubinatedLanguage = true;

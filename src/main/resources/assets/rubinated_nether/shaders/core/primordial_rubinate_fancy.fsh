@@ -1,6 +1,6 @@
 #version 150
 
-#define LITE
+#define FANCY
 
 uniform float GameTime;
 uniform vec2 ScreenSize;
