@@ -5,16 +5,16 @@ import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNItems;
 import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.content.items.PocketwatchItem;
+import corundum.rubinated_nether.event.PocketwatchSavePayload;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.network.chat.Component;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -28,6 +28,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 
 @EventBusSubscriber(modid = RubinatedNether.MODID, value = Dist.CLIENT)
 public class PocketwatchSaveAnimation {
@@ -37,7 +38,7 @@ public class PocketwatchSaveAnimation {
     private static final int DURATION = 50;
     private static final int FLOAT_IN_END = 7;
     private static final int REWIND_START = 10;
-    private static final int BREAK_TICK = 35;
+    private static final int BREAK_TICK = PocketwatchSavePayload.BREAK_TICK;
     private static final int FADE_START = 46;
     private static final int FULL_FRAME = 0;
     private static final int FRAME_COUNT = 16;
@@ -60,14 +61,16 @@ public class PocketwatchSaveAnimation {
         shownFrame = -1;
         applyFrame(FULL_FRAME);
         age = 0;
-        debug("animation started");
     }
 
-    public static void debug(String message) {
-        RubinatedNether.LOGGER.info("[PW debug] {}", message);
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null) {
-            player.displayClientMessage(Component.literal("[PW debug] " + message), false);
+    public static boolean isRunning() {
+        return age >= 0;
+    }
+
+    @SubscribeEvent
+    public static void onScreenOpening(ScreenEvent.Opening event) {
+        if (age >= 0 && event.getNewScreen() instanceof ReceivingLevelScreen) {
+            event.setCanceled(true);
         }
     }
 
@@ -102,8 +105,7 @@ public class PocketwatchSaveAnimation {
         }
 
         if (age == BREAK_TICK) {
-            debug("break tick reached");
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.GLASS_BREAK, 0.9F, 1.0F));
+            RubinateRealmRenderer.playUi(SoundEvents.GLASS_BREAK, 0.9F, 1.0F);
         }
         if (age > DURATION) {
             age = -1;

@@ -279,6 +279,9 @@ public class RNConfig extends MidnightConfig {
 	public static boolean rubinatedLanguage = true;
 
 	@Entry(category = CLIENT)
+	public static boolean rubinousOmenParticles = false;
+
+	@Entry(category = CLIENT)
 	public static boolean strongboxItemDisplay = true;
 
 	@Entry(category = CLIENT)

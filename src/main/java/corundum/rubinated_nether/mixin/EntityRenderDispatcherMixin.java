@@ -30,6 +30,11 @@ public class EntityRenderDispatcherMixin {
 
     @Inject(method = "renderFlame", at = @At("HEAD"), cancellable = true)
     private void rubinated_nether$onRenderFlame(PoseStack poseStack, MultiBufferSource buffer, Entity entity, Quaternionf quaternion, CallbackInfo ci) {
+        if (RubinateRealmRenderer.isActive()) {
+            ci.cancel();
+            return;
+        }
+
         if (!RNConfig.brazierPowerDisableFireOverlay) {
             return;
         }

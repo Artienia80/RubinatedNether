@@ -173,6 +173,11 @@ public class RNClientSubscriber {
     @SubscribeEvent
     public static void onRenderFireOverlay(RenderBlockScreenEffectEvent event) {
         if (event.getOverlayType() == RenderBlockScreenEffectEvent.OverlayType.FIRE
+                && RubinateRealmRenderer.isActive()) {
+            event.setCanceled(true);
+            return;
+        }
+        if (event.getOverlayType() == RenderBlockScreenEffectEvent.OverlayType.FIRE
                 && RNConfig.brazierPowerDisableFireOverlay
                 && event.getPlayer().hasEffect(RNEffects.BRAZIER_POWER)) {
             event.setCanceled(true);
@@ -339,6 +344,7 @@ public class RNClientSubscriber {
         event.registerSpriteSet(RNParticleTypes.STEAM_COLD_HIGH.get(), sprites -> new SteamParticle.Provider(sprites, SteamParticle.Tint.COLD_HIGH));
         event.registerSpriteSet(RNParticleTypes.RUBY_AURA.get(), RubyAuraParticle.Provider::new);
         event.registerSpriteSet(RNParticleTypes.RUBY_SPIRIT.get(), RubySpiritParticle.Provider::new);
+        event.registerSpriteSet(RNParticleTypes.RUBINOUS_OMEN_SPIRIT.get(), RubinousOmenSpiritParticle.Provider::new);
         event.registerSpriteSet(RNParticleTypes.RUBINATE.get(), RubinationAltarParticle.Provider::new);
         event.registerSpriteSet(RNParticleTypes.BRONZE_SCRAPE.get(), RubinationAltarParticle.Provider::new);
         event.registerSpriteSet(RNParticleTypes.RUBIN_GLYPH.get(), RubinGlyphParticle.Provider::new);
@@ -556,8 +562,8 @@ public class RNClientSubscriber {
             return;
         }
 
-        PocketwatchSaveAnimation.debug("handler reached");
         PocketwatchSaveAnimation.start();
+        RubinateRealmRenderer.startPocketwatch();
         player.playSound(SoundEvents.ENCHANTMENT_TABLE_USE, 1.0F, 1.0F);
     }
 

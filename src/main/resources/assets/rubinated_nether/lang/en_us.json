@@ -971,6 +971,7 @@
   "rubinated_nether.midnightconfig.enum.EssenceRenderMode.FANCY": "Always Fancy",
 
   "rubinated_nether.midnightconfig.rubinatedLanguage": "Obscure Rubinated Items behind Cipher",
+  "rubinated_nether.midnightconfig.rubinousOmenParticles": "Rubinous Omen Particles",
   "rubinated_nether.midnightconfig.strongboxItemDisplay": "Show Items Inside Strongboxes",
   "rubinated_nether.midnightconfig.slabSideTextures": "Quartz and Morion Slab Side Textures (restart required)",
 

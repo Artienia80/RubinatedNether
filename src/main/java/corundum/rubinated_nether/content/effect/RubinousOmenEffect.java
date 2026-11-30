@@ -13,6 +13,6 @@ public class RubinousOmenEffect extends MobEffect {
 
     @Override
     public ParticleOptions createParticleOptions(MobEffectInstance instance) {
-        return RNParticleTypes.RUBY_AURA.get();
+        return RNParticleTypes.RUBINOUS_OMEN_SPIRIT.get();
     }
 }

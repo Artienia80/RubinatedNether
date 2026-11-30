@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import corundum.rubinated_nether.content.blocks.RunestoneBlock;
+import corundum.rubinated_nether.event.PocketwatchSavePayload;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
 import corundum.rubinated_nether.networking.RubinateRealmPayload;
 import net.minecraft.client.Minecraft;
@@ -90,6 +91,9 @@ public final class RubinateRealmRenderer {
 	private static final int INITIAL_SCAN_CHUNKS_PER_FRAME = 64;
 	private static final int IDLE_SCAN_MULTIPLIER = 4;
 	private static final float FAR_DEPTH_SCALE = 0.99999F;
+	private static final int MODE_POCKETWATCH = 3;
+	private static final int POCKETWATCH_BREAKS = 3;
+	private static final float POCKETWATCH_BREAK_SPACING = 8.0F;
 
 	private static final class Event {
 		private final BlockPos altar;
@@ -175,7 +179,26 @@ public final class RubinateRealmRenderer {
 		}
 	}
 
+	public static void startPocketwatch() {
+		ClientLevel level = Minecraft.getInstance().level;
+		if (level == null) return;
+		ACTIVE.removeIf(existing -> existing.mode == MODE_POCKETWATCH);
+		ACTIVE.add(new Event(BlockPos.ZERO, level.dimension(), level.getGameTime(), PocketwatchSavePayload.REALM_TICKS,
+				MODE_POCKETWATCH, HOLD_PROGRESS));
+	}
+
+	private static int breaksOf(Event event) {
+		return event.mode == MODE_POCKETWATCH ? POCKETWATCH_BREAKS : BREAKS;
+	}
+
+	private static float spacingOf(Event event) {
+		return event.mode == MODE_POCKETWATCH ? POCKETWATCH_BREAK_SPACING : BREAK_SPACING;
+	}
+
 	private static float progressOf(Event event, double now) {
+		if (event.mode == MODE_POCKETWATCH) {
+			return (float) Mth.clamp((now - event.start) / PocketwatchSavePayload.BREAK_TICK, 0.0, 1.0);
+		}
 		if (event.mode != RubinateRealmPayload.MODE_RITUAL) return event.fixedProgress;
 		double ramp = event.duration - TAIL_TICKS;
 		if (ramp <= 0.0) return 1.0F;
@@ -189,6 +212,7 @@ public final class RubinateRealmRenderer {
 		Iterator<Event> removal = ACTIVE.iterator();
 		while (removal.hasNext()) {
 			Event existing = removal.next();
+			if (existing.mode == MODE_POCKETWATCH) continue;
 			if (!existing.altar.equals(payload.altar()) || !existing.dimension.equals(payload.dimension())) continue;
 			removal.remove();
 			previous = existing;
@@ -230,12 +254,12 @@ public final class RubinateRealmRenderer {
 		double now = level.getGameTime();
 		ResourceKey<Level> dimension = level.dimension();
 		for (Event event : ACTIVE) {
-			if (!event.dimension.equals(dimension)) continue;
+			if (!event.dimension.equals(dimension) && event.mode != MODE_POCKETWATCH) continue;
 			// A held realm covers everything for as long as the server keeps this player in it, at any distance
 			if (event.mode == RubinateRealmPayload.MODE_HOLD) return true;
 			double ramp = event.mode == RubinateRealmPayload.MODE_COLLAPSE ? 0.0 : event.duration - TAIL_TICKS;
 			double elapsed = now - event.start;
-			if (elapsed >= 0.0 && elapsed < ramp + (BREAKS - 1) * BREAK_SPACING) return true;
+			if (elapsed >= 0.0 && elapsed < ramp + (breaksOf(event) - 1) * spacingOf(event)) return true;
 		}
 		return false;
 	}
@@ -477,26 +501,27 @@ public final class RubinateRealmRenderer {
 			double elapsed = now - active.start;
 			if (elapsed >= active.duration) {
 				iterator.remove();
-				if (active.dimension.equals(dimension)) {
-					while (active.breaks < BREAKS) {
+				if (active.dimension.equals(dimension) || active.mode == MODE_POCKETWATCH) {
+					while (active.breaks < breaksOf(active)) {
 						active.breaks++;
 						playBreak(random);
 					}
 				}
 				continue;
 			}
-			if (!active.dimension.equals(dimension) || elapsed < 0.0) continue;
+			if ((!active.dimension.equals(dimension) && active.mode != MODE_POCKETWATCH) || elapsed < 0.0) continue;
 
 			double rampTicks = active.mode == RubinateRealmPayload.MODE_COLLAPSE ? 0.0 : active.duration - TAIL_TICKS;
 			double chaosStart = rampTicks - CHAOS_TICKS;
 			if (elapsed >= rampTicks) {
-				int due = Math.min(BREAKS, (int) ((elapsed - rampTicks) / BREAK_SPACING) + 1);
+				int due = Math.min(breaksOf(active), (int) ((elapsed - rampTicks) / spacingOf(active)) + 1);
 				while (active.breaks < due) {
 					active.breaks++;
 					playBreak(random);
 				}
 				continue;
 			}
+			if (active.mode == MODE_POCKETWATCH) continue;
 			if (!active.started) {
 				active.started = true;
 				active.nextTickAt = elapsed;
@@ -538,7 +563,7 @@ public final class RubinateRealmRenderer {
 		return SLOW_TICK_INTERVAL * Math.pow(FAST_TICK_INTERVAL / SLOW_TICK_INTERVAL, u);
 	}
 
-	private static void playUi(SoundEvent sound, float pitch, float volume) {
+	static void playUi(SoundEvent sound, float pitch, float volume) {
 		ownSounds++;
 		try {
 			Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
@@ -630,9 +655,9 @@ public final class RubinateRealmRenderer {
 			if ((now - active.start) / active.duration >= 1.0) {
 				continue;
 			}
-			if (!active.dimension.equals(dimension)) continue;
+			if (!active.dimension.equals(dimension) && active.mode != MODE_POCKETWATCH) continue;
 			if (primary == null) primary = active;
-			if (altars.size() < MAX_ALTARS) altars.add(active.altar);
+			if (active.mode != MODE_POCKETWATCH && altars.size() < MAX_ALTARS) altars.add(active.altar);
 		}
 		if (ACTIVE.isEmpty()) {
 			releaseTarget();
@@ -643,9 +668,12 @@ public final class RubinateRealmRenderer {
 		double primaryRamp = primary.mode == RubinateRealmPayload.MODE_COLLAPSE ? 0.0 : primary.duration - TAIL_TICKS;
 		float progress = progressOf(primary, now);
 		double tail = primary.mode == RubinateRealmPayload.MODE_HOLD ? -1.0 : now - primary.start - primaryRamp;
-		int brokenCount = tail < 0.0 ? 0 : Math.min(BREAKS, (int) (tail / BREAK_SPACING) + 1);
-		if (brokenCount >= BREAKS) return;
+		int brokenCount = tail < 0.0 ? 0 : Math.min(breaksOf(primary), (int) (tail / spacingOf(primary)) + 1);
+		if (brokenCount >= breaksOf(primary)) return;
 		float culled = Math.round(Math.min(brokenCount, RUNE_BREAKS) * (double) TOTAL_LAYERS / RUNE_BREAKS);
+		if (primary.mode == MODE_POCKETWATCH && now - primary.start >= PocketwatchSavePayload.BREAK_TICK) {
+			culled = TOTAL_LAYERS;
+		}
 		float occupancy;
 		float fill = 0.0F;
 		double reach = Math.min(progress / OCCUPANCY_FULL_AT, 1.0);
@@ -669,7 +697,11 @@ public final class RubinateRealmRenderer {
 		shader.safeGetUniform("Pass").set(translucentPass ? 1.0F : 0.0F);
 		shader.safeGetUniform("Progress").set(progress);
 		shader.safeGetUniform("Culled").set(culled);
-		shader.safeGetUniform("Broken").set((float) brokenCount);
+		float shaderBroken = brokenCount;
+		if (primary.mode == MODE_POCKETWATCH) {
+			shaderBroken = brokenCount <= 0 ? 0.0F : (brokenCount == 1 ? 6.0F : 7.0F);
+		}
+		shader.safeGetUniform("Broken").set(shaderBroken);
 		shader.safeGetUniform("BaseTan").set((float) Math.tan(Math.toRadians(mc.options.fov().get()) * 0.5));
 		shader.safeGetUniform("InvProjMat").set(invProj);
 		shader.safeGetUniform("InvViewMat").set(invView);
@@ -708,9 +740,7 @@ public final class RubinateRealmRenderer {
 		RenderSystem.enableDepthTest();
 		RenderSystem.enableCull();
 
-		if (!translucentPass) {
-			drawForced(level, event, camera, altars);
-		}
+		drawForced(level, event, camera, altars, translucentPass);
 	}
 
 	private record Forced(BlockState state, BlockPos pos, int light) {
@@ -813,7 +843,7 @@ public final class RubinateRealmRenderer {
 		return builder.build();
 	}
 
-	private static void drawForced(ClientLevel level, RenderLevelStageEvent event, Vec3 camera, List<BlockPos> altars) {
+	private static void drawForced(ClientLevel level, RenderLevelStageEvent event, Vec3 camera, List<BlockPos> altars, boolean translucentPass) {
 		List<Forced> entries = collectForced(level, camera, altars);
 		if (entries.isEmpty()) return;
 
@@ -841,7 +871,7 @@ public final class RubinateRealmRenderer {
 		RenderSystem.enableDepthTest();
 		RenderSystem.depthMask(true);
 
-		MeshData clearMesh = buildForcedBoxes(entries, camera);
+		MeshData clearMesh = translucentPass ? null : buildForcedBoxes(entries, camera);
 		if (clearMesh != null) {
 			RenderSystem.setShader(GameRenderer::getPositionShader);
 			RenderSystem.disableCull();
@@ -860,7 +890,14 @@ public final class RubinateRealmRenderer {
 			RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
 			mc.gameRenderer.lightTexture().turnOnLightLayer();
 			RenderSystem.depthFunc(GL11.GL_LEQUAL);
+			if (translucentPass) {
+				RenderSystem.enablePolygonOffset();
+				RenderSystem.polygonOffset(-1.0F, -1.0F);
+			}
 			BufferUploader.drawWithShader(colorMesh);
+			if (translucentPass) {
+				RenderSystem.disablePolygonOffset();
+			}
 		}
 
 		mc.gameRenderer.lightTexture().turnOffLightLayer();

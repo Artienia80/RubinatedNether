@@ -24,6 +24,11 @@ public final class RNParticleTypes {
 			() -> new SimpleParticleType(false)
 	);
 
+	public static final Supplier<SimpleParticleType> RUBINOUS_OMEN_SPIRIT = PARTICLES.register(
+			"rubinous_omen_spirit",
+			() -> new SimpleParticleType(false)
+	);
+
 	public static final Supplier<SimpleParticleType> RUBINATE = PARTICLES.register(
 			"rubinate",
 			() -> new SimpleParticleType(false)

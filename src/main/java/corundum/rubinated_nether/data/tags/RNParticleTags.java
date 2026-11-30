@@ -27,6 +27,7 @@ public class RNParticleTags extends TagsProvider<ParticleType<?>> {
 		this.tag(RNTags.Particles.REALM_IMMUNE).add(
 				BuiltInRegistries.PARTICLE_TYPE.getResourceKey(RNParticleTypes.RUBY_AURA.get()).orElseThrow(),
 				BuiltInRegistries.PARTICLE_TYPE.getResourceKey(RNParticleTypes.RUBY_SPIRIT.get()).orElseThrow(),
+				BuiltInRegistries.PARTICLE_TYPE.getResourceKey(RNParticleTypes.RUBINOUS_OMEN_SPIRIT.get()).orElseThrow(),
 				BuiltInRegistries.PARTICLE_TYPE.getResourceKey(RNParticleTypes.RUBINATE.get()).orElseThrow(),
 				BuiltInRegistries.PARTICLE_TYPE.getResourceKey(RNParticleTypes.RUBIN_GLYPH.get()).orElseThrow(),
 				BuiltInRegistries.PARTICLE_TYPE.getResourceKey(RNParticleTypes.BRONZE_SCRAPE.get()).orElseThrow()

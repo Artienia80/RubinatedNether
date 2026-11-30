@@ -455,6 +455,9 @@ void main() {
         }
     }
 
+    if (Pass > 0.5) {
+        outDepth = texture(DepthBefore, uv).r;
+    }
     fragColor = vec4(color, 1.0);
     gl_FragDepth = outDepth;
 }
