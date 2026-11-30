@@ -4,6 +4,8 @@ import com.mojang.serialization.MapCodec;
 import corundum.rubinated_nether.content.blocks.entities.PrimordialRubinateBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Equipable;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
@@ -12,7 +14,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class PrimordialRubinateBlock extends BaseEntityBlock {
+public class PrimordialRubinateBlock extends BaseEntityBlock implements Equipable {
 	public static final MapCodec<PrimordialRubinateBlock> CODEC = simpleCodec(PrimordialRubinateBlock::new);
 
 	public PrimordialRubinateBlock(Properties properties) {
@@ -32,6 +34,11 @@ public class PrimordialRubinateBlock extends BaseEntityBlock {
 	@Override
 	protected RenderShape getRenderShape(BlockState state) {
 		return RenderShape.INVISIBLE;
+	}
+
+	@Override
+	public EquipmentSlot getEquipmentSlot() {
+		return EquipmentSlot.HEAD;
 	}
 
 	@Override

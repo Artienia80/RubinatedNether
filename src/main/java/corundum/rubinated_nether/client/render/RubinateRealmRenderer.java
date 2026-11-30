@@ -42,6 +42,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -660,7 +661,11 @@ public final class RubinateRealmRenderer {
 			}
 			updateMute();
 			updateSounds(event);
-			draw(event, false);
+			if (ACTIVE.isEmpty()) {
+				drawWornSky(event);
+			} else {
+				draw(event, false);
+			}
 		} else if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
 			snapshotDepth();
 		} else if (stage == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
@@ -740,6 +745,27 @@ public final class RubinateRealmRenderer {
 			fill = (float) Math.pow(u, FILL_EXPONENT);
 		}
 
+		float shaderBroken = brokenCount;
+		if (primary.mode == MODE_POCKETWATCH) {
+			shaderBroken = brokenCount <= 0 ? 0.0F : (brokenCount == 1 ? 6.0F : 7.0F);
+		}
+		Vec3 camera = event.getCamera().getPosition();
+		drawRealmQuad(event, translucentPass, progress, culled, shaderBroken, occupancy, fill, RADIUS, OCCLUSION_RADIUS, altars, camera);
+		drawForced(level, event, camera, altars, translucentPass);
+	}
+
+	private static void drawWornSky(RenderLevelStageEvent event) {
+		Minecraft mc = Minecraft.getInstance();
+		if (shader == null || mc.level == null || mc.player == null || ShaderHelper.isShaderPackInUse()) return;
+		if (!mc.player.getItemBySlot(EquipmentSlot.HEAD).is(RNBlocks.PRIMORDIAL_RUBINATE.get().asItem())) return;
+		double reach = Math.min(HOLD_PROGRESS / OCCUPANCY_FULL_AT, 1.0);
+		float occupancy = (float) (OCCUPANCY_START * Math.pow(1.0 / OCCUPANCY_START, reach));
+		drawRealmQuad(event, false, HOLD_PROGRESS, 0.0F, 0.0F, occupancy, 0.0F, -1.0F, 1.0E8F, List.of(), event.getCamera().getPosition());
+	}
+
+	private static void drawRealmQuad(RenderLevelStageEvent event, boolean translucentPass, float progress, float culled, float shaderBroken,
+			float occupancy, float fill, float radius, float occlusionRadius, List<BlockPos> altars, Vec3 camera) {
+		Minecraft mc = Minecraft.getInstance();
 		RenderTarget main = mc.getMainRenderTarget();
 		depthCopy = syncTarget(depthCopy, main);
 		depthCopy.copyDepthFrom(main);
@@ -747,22 +773,17 @@ public final class RubinateRealmRenderer {
 
 		Matrix4f invProj = new Matrix4f(event.getProjectionMatrix()).invert();
 		Matrix4f invView = new Matrix4f(event.getModelViewMatrix()).invert();
-		Vec3 camera = event.getCamera().getPosition();
 
 		shader.setSampler("DepthSampler", depthCopy.getDepthTextureId());
 		shader.setSampler("DepthBefore", (translucentPass ? depthBefore : depthCopy).getDepthTextureId());
 		shader.safeGetUniform("Pass").set(translucentPass ? 1.0F : 0.0F);
 		shader.safeGetUniform("Progress").set(progress);
 		shader.safeGetUniform("Culled").set(culled);
-		float shaderBroken = brokenCount;
-		if (primary.mode == MODE_POCKETWATCH) {
-			shaderBroken = brokenCount <= 0 ? 0.0F : (brokenCount == 1 ? 6.0F : 7.0F);
-		}
 		shader.safeGetUniform("Broken").set(shaderBroken);
 		shader.safeGetUniform("BaseTan").set((float) Math.tan(Math.toRadians(mc.options.fov().get()) * 0.5));
 		shader.safeGetUniform("InvProjMat").set(invProj);
 		shader.safeGetUniform("InvViewMat").set(invView);
-		shader.safeGetUniform("Params").set(occupancy, fill, RADIUS, OCCLUSION_RADIUS);
+		shader.safeGetUniform("Params").set(occupancy, fill, radius, occlusionRadius);
 		for (int i = 0; i < MAX_ALTARS; i++) {
 			String name = "Altar" + i;
 			if (i < altars.size()) {
@@ -796,8 +817,6 @@ public final class RubinateRealmRenderer {
 		RenderSystem.depthMask(true);
 		RenderSystem.enableDepthTest();
 		RenderSystem.enableCull();
-
-		drawForced(level, event, camera, altars, translucentPass);
 	}
 
 	private record Forced(BlockState state, BlockPos pos, int light) {
