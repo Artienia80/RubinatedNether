@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:summon_wave",
   "criteria": {
     "key_break": {
       "conditions": {
@@ -33,7 +34,6 @@
       "translate": "advancements.rubinated_nether.key_break.title"
     }
   },
-  "parent": "rubinated_nether:summon_wave",
   "requirements": [
     [
       "key_break"

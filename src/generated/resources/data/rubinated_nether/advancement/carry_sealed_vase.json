@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:carry_sealed_strongbox",
   "criteria": {
     "carry_sealed_vase": {
       "conditions": {
@@ -33,7 +34,6 @@
       "translate": "advancements.rubinated_nether.carry_sealed_vase.title"
     }
   },
-  "parent": "rubinated_nether:carry_sealed_strongbox",
   "requirements": [
     [
       "carry_sealed_vase"

@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:bronze_rod",
   "criteria": {
     "baptised_rod": {
       "conditions": {
@@ -33,7 +34,6 @@
       "translate": "advancements.rubinated_nether.baptise_rod.title"
     }
   },
-  "parent": "rubinated_nether:bronze_rod",
   "requirements": [
     [
       "baptised_rod"

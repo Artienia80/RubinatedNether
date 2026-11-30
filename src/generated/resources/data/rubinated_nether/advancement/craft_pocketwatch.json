@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:construct_gearbox",
   "criteria": {
     "craft_pocketwatch": {
       "conditions": {
@@ -19,7 +20,6 @@
       "translate": "advancements.rubinated_nether.craft_pocketwatch.title"
     }
   },
-  "parent": "rubinated_nether:construct_gearbox",
   "requirements": [
     [
       "craft_pocketwatch"

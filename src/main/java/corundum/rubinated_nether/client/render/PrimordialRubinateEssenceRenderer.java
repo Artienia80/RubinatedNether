@@ -16,6 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -35,6 +36,15 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 	};
 
 	private static final float GUI_PIX = 0.006F;
+	private static final BlockPos.MutableBlockPos NEIGHBOR = new BlockPos.MutableBlockPos();
+
+	private static boolean frameValid;
+	private static boolean frameRealmActive;
+	private static boolean frameCull;
+	private static RenderType frameType;
+	private static double camX;
+	private static double camY;
+	private static double camZ;
 
 	public PrimordialRubinateEssenceRenderer(BlockEntityRendererProvider.Context context) {
 	}
@@ -48,6 +58,17 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 	}
 
 	public static void updateFrame() {
+		Minecraft minecraft = Minecraft.getInstance();
+		boolean shaderPack = ShaderHelper.isShaderPackInUse();
+		frameRealmActive = RubinateRealmRenderer.isActive();
+		frameType = renderType();
+		frameCull = !shaderPack;
+		Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
+		camX = camera.x;
+		camY = camera.y;
+		camZ = camera.z;
+		frameValid = true;
+
 		ShaderInstance shader = RNRenderTypes.getPrimordialRubinateEssenceShader();
 		if (shader == null) return;
 		double fov = Minecraft.getInstance().options.fov().get();
@@ -68,22 +89,36 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 			int packedLight,
 			int packedOverlay
 	) {
-		if (RubinateRealmRenderer.isWorldBlockEntityHidden(blockEntity)) return;
 		Level level = blockEntity.getLevel();
 		BlockPos pos = blockEntity.getBlockPos();
+		boolean realmActive = frameValid ? frameRealmActive : RubinateRealmRenderer.isActive();
+		if (realmActive && level != null && level.getBlockEntity(pos) == blockEntity) return;
 		Block self = blockEntity.getBlockState().getBlock();
-		BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
 
 		Matrix4f pose = poseStack.last().pose();
-		VertexConsumer consumer = bufferSource.getBuffer(renderType());
+		VertexConsumer consumer = bufferSource.getBuffer(frameValid ? frameType : renderType());
+		boolean cull = frameValid && frameCull && !cameraInside(pos);
 
 		for (int f = 0; f < FACES.length; f++) {
+			if (cull && isBackFacing(DIRECTIONS[f], pos)) continue;
 			// Faces shared with another essence block are never visible: don't shade them.
-			if (level != null && level.getBlockState(neighbor.setWithOffset(pos, DIRECTIONS[f])).is(self)) {
+			if (level != null && level.getBlockState(NEIGHBOR.setWithOffset(pos, DIRECTIONS[f])).is(self)) {
 				continue;
 			}
 			addFace(consumer, pose, f);
 		}
+	}
+
+	private static boolean cameraInside(BlockPos pos) {
+		return camX > pos.getX() && camX < pos.getX() + 1
+				&& camY > pos.getY() && camY < pos.getY() + 1
+				&& camZ > pos.getZ() && camZ < pos.getZ() + 1;
+	}
+
+	private static boolean isBackFacing(Direction direction, BlockPos pos) {
+		double cam = direction.getAxis().choose(camX, camY, camZ);
+		int min = direction.getAxis().choose(pos.getX(), pos.getY(), pos.getZ());
+		return direction.getAxisDirection() == Direction.AxisDirection.POSITIVE ? cam <= min + 1 : cam >= min;
 	}
 
 	private static RenderType renderType() {

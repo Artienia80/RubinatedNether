@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:construct_gearbox",
   "criteria": {
     "create_jackhammer": {
       "conditions": {
@@ -19,7 +20,6 @@
       "translate": "advancements.rubinated_nether.create_jackhammer.title"
     }
   },
-  "parent": "rubinated_nether:construct_gearbox",
   "requirements": [
     [
       "create_jackhammer"

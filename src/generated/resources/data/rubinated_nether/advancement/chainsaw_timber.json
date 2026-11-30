@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:create_chainsaw",
   "criteria": {
     "chainsaw_timber": {
       "conditions": {
@@ -29,9 +30,7 @@
       "components": {
         "minecraft:rarity": "rubinated_nether:ruby",
         "rubinated_nether:mechanical_fuel": {
-          "count": 0,
-          "droplets": 1,
-          "item": "minecraft:air"
+          "droplets": 1
         }
       },
       "count": 1,
@@ -41,7 +40,6 @@
       "translate": "advancements.rubinated_nether.chainsaw_timber.title"
     }
   },
-  "parent": "rubinated_nether:create_chainsaw",
   "requirements": [
     [
       "chainsaw_timber"

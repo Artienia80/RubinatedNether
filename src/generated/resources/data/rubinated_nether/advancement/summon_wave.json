@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:construct_gearbox",
   "criteria": {
     "summon_wave": {
       "conditions": {
@@ -33,7 +34,6 @@
       "translate": "advancements.rubinated_nether.summon_wave.title"
     }
   },
-  "parent": "rubinated_nether:construct_gearbox",
   "requirements": [
     [
       "summon_wave"

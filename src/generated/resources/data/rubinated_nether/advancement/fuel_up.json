@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:add_module",
   "criteria": {
     "fuel_up": {
       "conditions": {
@@ -33,7 +34,6 @@
       "translate": "advancements.rubinated_nether.fuel_up.title"
     }
   },
-  "parent": "rubinated_nether:add_module",
   "requirements": [
     [
       "fuel_up"

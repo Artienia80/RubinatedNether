@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:witness",
   "criteria": {
     "bronze_rod": {
       "conditions": {
@@ -23,7 +24,6 @@
       "translate": "advancements.rubinated_nether.bronze_rod.title"
     }
   },
-  "parent": "rubinated_nether:witness",
   "requirements": [
     [
       "bronze_rod"

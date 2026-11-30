@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:runestone",
   "criteria": {
     "place_runestone": {
       "conditions": {
@@ -33,7 +34,6 @@
       "translate": "advancements.rubinated_nether.place_runestone.title"
     }
   },
-  "parent": "rubinated_nether:runestone",
   "requirements": [
     [
       "place_runestone"

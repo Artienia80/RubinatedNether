@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:rubinated_nether",
   "criteria": {
     "runestone": {
       "conditions": {
@@ -33,7 +34,6 @@
       "translate": "advancements.rubinated_nether.runestone.title"
     }
   },
-  "parent": "rubinated_nether:complementary_opposites",
   "requirements": [
     [
       "runestone"

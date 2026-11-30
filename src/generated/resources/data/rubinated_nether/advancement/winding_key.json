@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:witness",
   "criteria": {
     "winding_key": {
       "conditions": {
@@ -23,7 +24,6 @@
       "translate": "advancements.rubinated_nether.winding_key.title"
     }
   },
-  "parent": "rubinated_nether:witness",
   "requirements": [
     [
       "winding_key"

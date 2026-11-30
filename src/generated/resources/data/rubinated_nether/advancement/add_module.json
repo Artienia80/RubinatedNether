@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:chainsaw_timber",
   "criteria": {
     "add_module": {
       "conditions": {
@@ -33,7 +34,6 @@
       "translate": "advancements.rubinated_nether.add_module.title"
     }
   },
-  "parent": "rubinated_nether:chainsaw_timber",
   "requirements": [
     [
       "add_module"

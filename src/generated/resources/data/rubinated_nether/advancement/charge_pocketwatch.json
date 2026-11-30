@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:craft_pocketwatch",
   "criteria": {
     "charge_pocketwatch": {
       "conditions": {
@@ -26,17 +27,16 @@
       "translate": "advancements.rubinated_nether.charge_pocketwatch.description"
     },
     "icon": {
-      "count": 1,
-      "id": "rubinated_nether:pocketwatch",
       "components": {
         "minecraft:custom_model_data": 1
-      }
+      },
+      "count": 1,
+      "id": "rubinated_nether:pocketwatch"
     },
     "title": {
       "translate": "advancements.rubinated_nether.charge_pocketwatch.title"
     }
   },
-  "parent": "rubinated_nether:craft_pocketwatch",
   "requirements": [
     [
       "charge_pocketwatch"

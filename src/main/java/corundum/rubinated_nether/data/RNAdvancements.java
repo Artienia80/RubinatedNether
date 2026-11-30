@@ -20,6 +20,7 @@ import net.minecraft.advancements.critereon.*;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderOwner;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.network.chat.Component;
@@ -46,7 +47,7 @@ public class RNAdvancements extends AdvancementProvider {
 		private static ItemStack glintTool(net.minecraft.world.item.Item item) {
 			ItemStack stack = new ItemStack(item);
 			stack.set(RNDataComponents.MECHANICAL_FUEL.get(), MechanicalFuelData.of(Items.AIR, 0, 1));
-			MechanicalFuel.syncRarity(stack);
+			stack.set(DataComponents.RARITY, RNRarity.RUBINATED_NETHER_RUBY.get());
 			return stack;
 		}
 
@@ -54,24 +55,30 @@ public class RNAdvancements extends AdvancementProvider {
 		@Override
 		public void generate(HolderLookup.Provider provider, Consumer<AdvancementHolder> consumer, ExistingFileHelper existingFileHelper) {
 
+			HolderOwner<Structure> structureOwner = new HolderOwner<>() {
+				@Override
+				public boolean canSerializeIn(HolderOwner<Structure> other) {
+					return true;
+				}
+			};
 			Holder<Structure> rubinationShrine = Holder.Reference.createStandAlone(
-					provider.lookupOrThrow(Registries.STRUCTURE),
+					structureOwner,
 					ResourceKey.create(Registries.STRUCTURE, RubinatedNether.id("rubination_shrine")));
 
-			AdvancementHolder complementaryOpposites = Advancement.Builder.advancement()
+			AdvancementHolder rubinatedNetherRoot = Advancement.Builder.advancement()
 					.display(RNBlocks.RUBINATED_CHISELED_SHRINE_STONE_BRICKS.get(),
-							Component.translatable("advancements.rubinated_nether.complementary_opposites.title"),
-							Component.translatable("advancements.rubinated_nether.complementary_opposites.description"),
+							Component.translatable("advancements.rubinated_nether.rubinated_nether.title"),
+							Component.translatable("advancements.rubinated_nether.rubinated_nether.description"),
 							RubinatedNether.id("textures/block/shrine_stone/shrine_stone_bricks.png"),
 							AdvancementType.TASK, true, false, false)
 					.addCriterion("enter_shrine", PlayerTrigger.TriggerInstance.located(LocationPredicate.Builder.inStructure(rubinationShrine)))
-					.save(consumer, RubinatedNether.id("complementary_opposites"), existingFileHelper);
+					.save(consumer, RubinatedNether.id("rubinated_nether"), existingFileHelper);
 
 			ItemStack naturalGearbox = new ItemStack(RNBlocks.BRONZE_GEARBOX.get());
 			naturalGearbox.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(GearboxBlock.NATURAL, true));
 
 			AdvancementHolder witness = Advancement.Builder.advancement()
-					.parent(complementaryOpposites)
+					.parent(rubinatedNetherRoot)
 					.display(naturalGearbox,
 							Component.translatable("advancements.rubinated_nether.witness.title"),
 							Component.translatable("advancements.rubinated_nether.witness.description"),
@@ -437,7 +444,7 @@ public class RNAdvancements extends AdvancementProvider {
 					.save(consumer, RubinatedNether.id("baptise_rod"), existingFileHelper);
 
 			AdvancementHolder runestone = Advancement.Builder.advancement()
-					.parent(complementaryOpposites)
+					.parent(rubinatedNetherRoot)
 					.display(RNBlocks.RUNESTONE.get(),
 							Component.translatable("advancements.rubinated_nether.runestone.title"),
 							Component.translatable("advancements.rubinated_nether.runestone.description"),
@@ -451,7 +458,7 @@ public class RNAdvancements extends AdvancementProvider {
 					.save(consumer, RubinatedNether.id("runestone"), existingFileHelper);
 
 			AdvancementHolder blankSlate = Advancement.Builder.advancement()
-					.parent(complementaryOpposites)
+					.parent(rubinatedNetherRoot)
 					.display(RNItems.RUNE.get(),
 							Component.translatable("advancements.rubinated_nether.blank_slate.title"),
 							Component.translatable("advancements.rubinated_nether.blank_slate.description"),

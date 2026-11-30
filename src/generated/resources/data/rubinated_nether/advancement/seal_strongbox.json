@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:construct_strongbox",
   "criteria": {
     "seal_strongbox": {
       "conditions": {
@@ -26,17 +27,16 @@
       "translate": "advancements.rubinated_nether.seal_strongbox.description"
     },
     "icon": {
-      "count": 1,
-      "id": "rubinated_nether:bronze_strongbox",
       "components": {
         "rubinated_nether:strongbox_password": "secret"
-      }
+      },
+      "count": 1,
+      "id": "rubinated_nether:bronze_strongbox"
     },
     "title": {
       "translate": "advancements.rubinated_nether.seal_strongbox.title"
     }
   },
-  "parent": "rubinated_nether:construct_strongbox",
   "requirements": [
     [
       "seal_strongbox"

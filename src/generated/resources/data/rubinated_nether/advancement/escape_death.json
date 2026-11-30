@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:overcharge_pocketwatch",
   "criteria": {
     "escape_death": {
       "conditions": {
@@ -26,17 +27,16 @@
       "translate": "advancements.rubinated_nether.escape_death.description"
     },
     "icon": {
-      "count": 1,
-      "id": "rubinated_nether:pocketwatch",
       "components": {
         "minecraft:custom_model_data": 17
-      }
+      },
+      "count": 1,
+      "id": "rubinated_nether:pocketwatch"
     },
     "title": {
       "translate": "advancements.rubinated_nether.escape_death.title"
     }
   },
-  "parent": "rubinated_nether:overcharge_pocketwatch",
   "requirements": [
     [
       "escape_death"

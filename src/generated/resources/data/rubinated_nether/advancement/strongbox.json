@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:winding_key",
   "criteria": {
     "strongbox": {
       "conditions": {
@@ -38,7 +39,6 @@
       "translate": "advancements.rubinated_nether.strongbox.title"
     }
   },
-  "parent": "rubinated_nether:winding_key",
   "requirements": [
     [
       "strongbox"

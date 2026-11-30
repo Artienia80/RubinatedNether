@@ -1,4 +1,5 @@
 {
+  "parent": "rubinated_nether:strongbox",
   "criteria": {
     "cogwheel": {
       "conditions": {
@@ -23,7 +24,6 @@
       "translate": "advancements.rubinated_nether.cogwheel.title"
     }
   },
-  "parent": "rubinated_nether:strongbox",
   "requirements": [
     [
       "cogwheel"
