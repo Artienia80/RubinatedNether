@@ -110,6 +110,7 @@ public final class RubinateRealmRenderer {
 		private boolean started;
 		private int breaks;
 		private boolean tock;
+		private float startProgress;
 
 		private Event(BlockPos altar, ResourceKey<Level> dimension, long start, int duration, int mode, float fixedProgress) {
 			this.altar = altar;
@@ -204,7 +205,8 @@ public final class RubinateRealmRenderer {
 		if (event.mode != RubinateRealmPayload.MODE_RITUAL) return event.fixedProgress;
 		double ramp = event.duration - TAIL_TICKS;
 		if (ramp <= 0.0) return 1.0F;
-		return (float) Mth.clamp((now - event.start) / ramp, 0.0, 1.0);
+		float linear = (float) Mth.clamp((now - event.start) / ramp, 0.0, 1.0);
+		return event.startProgress + (1.0F - event.startProgress) * linear;
 	}
 
 	public static void handle(RubinateRealmPayload payload) {
@@ -222,8 +224,7 @@ public final class RubinateRealmRenderer {
 					&& existing.dimension.equals(level.dimension())
 					&& (level.getGameTime() - existing.start) / (double) existing.duration >= FINISHED_THRESHOLD) {
 				while (existing.breaks < BREAKS) {
-					existing.breaks++;
-					playBreak(level.random);
+					advanceBreak(existing, level.random);
 				}
 			}
 		}
@@ -245,8 +246,34 @@ public final class RubinateRealmRenderer {
 					RubinateRealmPayload.MODE_COLLAPSE, progress));
 			return;
 		}
-		ACTIVE.add(new Event(payload.altar(), payload.dimension(), payload.startTime(), payload.duration(),
-				payload.mode(), HOLD_PROGRESS));
+		Event started = new Event(payload.altar(), payload.dimension(), payload.startTime(), payload.duration(),
+				payload.mode(), HOLD_PROGRESS);
+		if (previous != null && payload.mode() == RubinateRealmPayload.MODE_RITUAL) {
+			if (previous.mode == RubinateRealmPayload.MODE_HOLD) {
+				started.startProgress = previous.fixedProgress;
+			} else if (previous.mode == RubinateRealmPayload.MODE_RITUAL) {
+				started.startProgress = previous.startProgress;
+			}
+		}
+		ACTIVE.add(started);
+	}
+
+	private static void advanceBreak(Event event, RandomSource random) {
+		event.breaks++;
+		playBreak(random);
+		if (event.mode == RubinateRealmPayload.MODE_RITUAL && event.breaks == BREAKS) {
+			spawnCompletionGlyphs(event.altar);
+		}
+	}
+
+	private static void spawnCompletionGlyphs(BlockPos altar) {
+		PocketwatchSaveAnimation.spawnGlyphBurst(new Vec3(altar.getX() + 0.5, altar.getY() + 1.6, altar.getZ() + 0.5));
+	}
+
+	public static boolean isWorldBlockEntityHidden(BlockEntity blockEntity) {
+		if (blockEntity == null || !isActive()) return false;
+		Level level = blockEntity.getLevel();
+		return level != null && level.getBlockEntity(blockEntity.getBlockPos()) == blockEntity;
 	}
 
 	public static boolean isActive() {
@@ -505,8 +532,7 @@ public final class RubinateRealmRenderer {
 				iterator.remove();
 				if (active.dimension.equals(dimension) || active.mode == MODE_POCKETWATCH) {
 					while (active.breaks < breaksOf(active)) {
-						active.breaks++;
-						playBreak(random);
+						advanceBreak(active, random);
 					}
 				}
 				continue;
@@ -518,8 +544,7 @@ public final class RubinateRealmRenderer {
 			if (elapsed >= rampTicks) {
 				int due = Math.min(breaksOf(active), (int) ((elapsed - rampTicks) / spacingOf(active)) + 1);
 				while (active.breaks < due) {
-					active.breaks++;
-					playBreak(random);
+					advanceBreak(active, random);
 				}
 				continue;
 			}

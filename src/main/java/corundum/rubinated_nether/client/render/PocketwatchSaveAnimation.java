@@ -115,14 +115,18 @@ public class PocketwatchSaveAnimation {
 
     /** Rubin script glyphs: start at the player, shoot out to random points on a sphere of radius 3-5. */
     private static void spawnGlyphSphere() {
-        Minecraft minecraft = Minecraft.getInstance();
-        LocalPlayer player = minecraft.player;
-        ClientLevel level = minecraft.level;
-        if (player == null || level == null) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) {
             return;
         }
+        spawnGlyphBurst(player.position().add(0.0, player.getBbHeight() * 0.5, 0.0));
+    }
 
-        Vec3 origin = player.position().add(0.0, player.getBbHeight() * 0.5, 0.0);
+    public static void spawnGlyphBurst(Vec3 origin) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            return;
+        }
 
         for (int i = 0; i < GLYPH_COUNT; i++) {
             double theta = level.getRandom().nextDouble() * Math.PI * 2.0;

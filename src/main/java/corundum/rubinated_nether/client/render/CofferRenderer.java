@@ -61,7 +61,7 @@ public class CofferRenderer implements BlockEntityRenderer<CofferBlockEntity> {
 
     @Override
     public void render(CofferBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource multiBufferSource, int packedLight, int packedOverlay) {
-        if (RubinateRealmRenderer.isActive()) return;
+        if (RubinateRealmRenderer.isWorldBlockEntityHidden(blockEntity)) return;
         Level level = blockEntity.getLevel();
         boolean flag = level != null;
 

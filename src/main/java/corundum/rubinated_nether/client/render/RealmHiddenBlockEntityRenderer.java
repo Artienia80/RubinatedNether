@@ -22,7 +22,7 @@ public class RealmHiddenBlockEntityRenderer<T extends BlockEntity> implements Bl
 
 	@Override
 	public void render(T blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-		if (RubinateRealmRenderer.isActive() && !RealmImmunity.isBlockImmune(blockEntity.getBlockState())) return;
+		if (RubinateRealmRenderer.isWorldBlockEntityHidden(blockEntity) && !RealmImmunity.isBlockImmune(blockEntity.getBlockState())) return;
 		this.delegate.render(blockEntity, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
 	}
 

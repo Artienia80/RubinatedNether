@@ -68,7 +68,7 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 			int packedLight,
 			int packedOverlay
 	) {
-		if (RubinateRealmRenderer.isActive()) return;
+		if (RubinateRealmRenderer.isWorldBlockEntityHidden(blockEntity)) return;
 		Level level = blockEntity.getLevel();
 		BlockPos pos = blockEntity.getBlockPos();
 		Block self = blockEntity.getBlockState().getBlock();
