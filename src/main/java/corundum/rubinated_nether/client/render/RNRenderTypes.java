@@ -30,6 +30,10 @@ public class RNRenderTypes extends RenderType {
 		rubinateEssenceShader = shader;
 	}
 
+	public static ShaderInstance getPrimordialRubinateEssenceShader() {
+		return rubinateEssenceShader;
+	}
+
 	public static final RenderType PRIMORDIAL_RUBINATE_ESSENCE = RenderType.create(
 			"rubinated_nether:primordial_rubinate_essence",
 			DefaultVertexFormat.POSITION,

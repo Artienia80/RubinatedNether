@@ -372,6 +372,7 @@ public class RNCreativeTabs {
 				CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS;
 		@SubscribeEvent
 		public static void onBuildContents(BuildCreativeModeTabContentsEvent event) {
+			injectOperatorUtilities(event);
 			if (RNConfig.tabDisplay == RNConfig.TabDisplay.MODDED_ONLY) return;
 			injectIngredients(event);
 			injectTools(event);
@@ -383,6 +384,11 @@ public class RNCreativeTabs {
 			injectFunctionalBlocks(event);
 			injectRedstoneBlocks(event);
 			injectSpawnEggs(event);
+		}
+		private static void injectOperatorUtilities(BuildCreativeModeTabContentsEvent event) {
+			if (event.getTabKey() != CreativeModeTabs.OP_BLOCKS) return;
+			event.accept(RNBlocks.PRIMORDIAL_RUBINATE_ESSENCE.get().asItem().getDefaultInstance(), BOTH_TABS);
+			event.accept(RNItems.END_GATEWAY.get().getDefaultInstance(), BOTH_TABS);
 		}
 		private static void injectIngredients(BuildCreativeModeTabContentsEvent event) {
 			if (event.getTabKey() != CreativeModeTabs.INGREDIENTS) return;

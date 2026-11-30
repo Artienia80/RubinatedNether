@@ -495,6 +495,13 @@ public class RNClientSubscriber {
             }
         }, RNBlocks.PRIMORDIAL_RUBINATE_ESSENCE.get().asItem());
 
+        event.registerItem(new IClientItemExtensions() {
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return corundum.rubinated_nether.client.render.PrimordialRubinateItemRenderer.END_GATEWAY_INSTANCE;
+            }
+        }, corundum.rubinated_nether.content.RNItems.END_GATEWAY.get());
+
         IClientItemExtensions gearboxExtensions = new IClientItemExtensions() {
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {

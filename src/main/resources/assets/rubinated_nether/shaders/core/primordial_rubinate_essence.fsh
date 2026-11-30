@@ -3,6 +3,7 @@
 uniform float GameTime;
 uniform vec2 ScreenSize;
 uniform mat4 ProjMat;
+uniform float PixOverride;
 
 in vec3 viewDir;
 
@@ -362,7 +363,7 @@ float dotVal(vec3 p, int layer) {
 
 void main() {
     vec3 d = normalize(viewDir);
-    PIX = 2.0 / (ProjMat[1][1] * ScreenSize.y);
+    PIX = PixOverride > 0.0 ? PixOverride : 2.0 / (ProjMat[1][1] * ScreenSize.y);
     float tick = GameTime * 24000.0;
 
     float gb = 1.0 / (12.0 * PIX);

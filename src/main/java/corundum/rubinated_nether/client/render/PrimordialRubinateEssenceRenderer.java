@@ -8,13 +8,16 @@ import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<PrimordialRubinateEssenceBlockEntity> {
 	// Quads (all counter-clockwise from outside, so back-face culling can stay on).
@@ -30,6 +33,8 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 	private static final Direction[] DIRECTIONS = {
 			Direction.SOUTH, Direction.NORTH, Direction.EAST, Direction.WEST, Direction.DOWN, Direction.UP
 	};
+
+	private static final float GUI_PIX = 0.006F;
 
 	public PrimordialRubinateEssenceRenderer(BlockEntityRendererProvider.Context context) {
 	}
@@ -86,11 +91,26 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 		}
 	}
 
-	public static void renderItem(PoseStack poseStack, MultiBufferSource bufferSource) {
+	public static void renderItem(PoseStack poseStack, MultiBufferSource bufferSource, ItemDisplayContext displayContext, RenderType forced) {
 		Matrix4f pose = poseStack.last().pose();
-		VertexConsumer consumer = bufferSource.getBuffer(renderType());
+		RenderType type = forced != null ? forced : renderType();
+		VertexConsumer consumer = bufferSource.getBuffer(type);
 		for (int f = 0; f < FACES.length; f++) {
 			addFace(consumer, pose, f);
+		}
+		if (forced == null
+				&& displayContext == ItemDisplayContext.GUI
+				&& type == RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE
+				&& bufferSource instanceof MultiBufferSource.BufferSource immediate) {
+			ShaderInstance shader = RNRenderTypes.getPrimordialRubinateEssenceShader();
+			if (shader != null) {
+				Vector3f center = pose.transformPosition(0.5F, 0.5F, 0.5F, new Vector3f());
+				shader.safeGetUniform("ViewCenter").set(center.x, center.y, center.z);
+				shader.safeGetUniform("PixOverride").set(GUI_PIX);
+				immediate.endBatch(type);
+				shader.safeGetUniform("ViewCenter").set(0.0F, 0.0F, 0.0F);
+				shader.safeGetUniform("PixOverride").set(0.0F);
+			}
 		}
 	}
 }

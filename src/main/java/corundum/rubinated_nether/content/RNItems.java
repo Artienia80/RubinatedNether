@@ -170,6 +170,11 @@ public class RNItems {
 			() -> Blocks.FROSTED_ICE
 	);
 
+	public static final DeferredItem<BlockItem> END_GATEWAY = ITEMS.registerSimpleBlockItem(
+			"end_gateway",
+			() -> Blocks.END_GATEWAY
+	);
+
 	public static final DeferredItem<BlockItem> POWDER_SNOW = ITEMS.registerSimpleBlockItem(
 			"powder_snow",
 			() -> Blocks.POWDER_SNOW
