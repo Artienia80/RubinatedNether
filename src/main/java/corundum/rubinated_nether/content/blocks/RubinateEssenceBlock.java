@@ -4,24 +4,33 @@ import com.mojang.serialization.MapCodec;
 import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.content.RubinousOmen;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
+import corundum.rubinated_nether.content.items.Hyperrubination;
+import corundum.rubinated_nether.content.items.PocketwatchItem;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.LiquidBlockContainer;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class RubinateEssenceBlock extends Block {
+public class RubinateEssenceBlock extends Block implements LiquidBlockContainer {
     public static final MapCodec<RubinateEssenceBlock> CODEC = simpleCodec(RubinateEssenceBlock::new);
     private static final int CHECK_INTERVAL = 40;
 
@@ -79,18 +88,56 @@ public class RubinateEssenceBlock extends Block {
         }
     }
 
-    /** Right clicking a flame that sits on an altar takes it back and collapses the realm. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+        BlockPos altarPos = pos.below();
+        BlockState altarState = level.getBlockState(altarPos);
+        if (altarState.getBlock() instanceof RubinationAltarBlock altarBlock
+                && !stack.isEmpty()
+                && (PocketwatchItem.isBroken(stack) || Hyperrubination.isEligible(level.registryAccess(), stack))) {
+            return switch (altarBlock.use(altarState, level, altarPos, player, hand)) {
+                case InteractionResult.SUCCESS -> ItemInteractionResult.SUCCESS;
+                case InteractionResult.CONSUME -> ItemInteractionResult.CONSUME;
+                default -> ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            };
+        }
+        return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+    }
+
+    /** Right clicking a flame takes it; one on an altar also collapses the realm. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (!(level.getBlockEntity(pos.below()) instanceof RubinationAltarBlockEntity altar) || !altar.isHoldingEssence()) {
-            return InteractionResult.PASS;
-        }
         if (level.isClientSide) return InteractionResult.SUCCESS;
-        ItemStack essence = altar.removeEssence();
+        ItemStack essence;
+        if (level.getBlockEntity(pos.below()) instanceof RubinationAltarBlockEntity altar && altar.isHoldingEssence()) {
+            essence = altar.removeEssence();
+        } else {
+            essence = new ItemStack(this);
+            level.removeBlock(pos, false);
+        }
         if (!essence.isEmpty()) {
             player.getInventory().placeItemBackInInventory(essence);
         }
         return InteractionResult.CONSUME;
+    }
+
+    @Override
+    public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, Entity entity) {
+        return false;
+    }
+
+    @Override
+    public void onBlockExploded(BlockState state, Level level, BlockPos pos, Explosion explosion) {
+    }
+
+    @Override
+    public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+        return false;
+    }
+
+    @Override
+    public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState) {
+        return false;
     }
 
     @Override
@@ -123,7 +170,7 @@ public class RubinateEssenceBlock extends Block {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (random.nextInt(6) == 0) {
-            level.addParticle(ParticleTypes.FLAME,
+            level.addParticle(RNParticleTypes.RUBY_SPIRIT.get(),
                     pos.getX() + 0.25 + random.nextDouble() * 0.5,
                     pos.getY() + 0.2 + random.nextDouble() * 0.6,
                     pos.getZ() + 0.25 + random.nextDouble() * 0.5,

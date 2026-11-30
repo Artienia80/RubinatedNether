@@ -9,6 +9,7 @@ import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
 import corundum.rubinated_nether.content.items.Hyperrubination;
+import corundum.rubinated_nether.content.items.PocketwatchItem;
 import corundum.rubinated_nether.content.items.Rubination;
 import corundum.rubinated_nether.content.menu.RubinationMenu;
 import net.minecraft.core.BlockPos;
@@ -165,7 +166,8 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 			case ESSENCE:
 				ItemStack inHand = player.getItemInHand(hand);
 				boolean offering = !inHand.isEmpty()
-						&& (inHand.is(RNTags.Items.REALM_INPUT)
+						&& (PocketwatchItem.isBroken(inHand)
+						|| inHand.is(RNTags.Items.REALM_INPUT)
 						|| (level instanceof ServerLevel sl && Hyperrubination.isEligible(sl.registryAccess(), inHand)));
 				if (!offering) {
 					ItemStack essence = altar.removeEssence();
@@ -203,7 +205,7 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 			return InteractionResult.CONSUME;
 		}
 
-		if (Hyperrubination.isEligible(serverLevel.registryAccess(), held)) {
+		if (PocketwatchItem.isBroken(held) || Hyperrubination.isEligible(serverLevel.registryAccess(), held)) {
 			ItemStack single = held.copyWithCount(1);
 			RubinationAltarBlockEntity.BeginResult result = altar.beginHyperrubination(serverPlayer, single);
 			switch (result) {

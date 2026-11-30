@@ -6,6 +6,7 @@ import corundum.rubinated_nether.content.RNBlockStateProperties;
 import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.utils.RNAdvancementAwards;
 import corundum.rubinated_nether.content.RNTags;
+import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
 import corundum.rubinated_nether.content.items.Rubination;
 import corundum.rubinated_nether.content.items.RuneItem;
@@ -147,6 +148,7 @@ public class RunestoneBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+		if (isRitualRunning(level, getCorrectBlockPos(pos, state))) return InteractionResult.CONSUME;
 		if (state.getValue(HAS_RUNE) == Rubination.EMPTY) return InteractionResult.PASS;
 
 		if(level.getBlockEntity(getCorrectBlockPos(pos, state)) instanceof RunestoneBlockEntity runestoneBlockEntity) {
@@ -161,6 +163,7 @@ public class RunestoneBlock extends BaseEntityBlock {
 
 	@Override
 	protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+		if (isRitualRunning(level, getCorrectBlockPos(pos, state))) return ItemInteractionResult.CONSUME;
 		if (state.getValue(HAS_RUNE) != Rubination.EMPTY)
 			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
@@ -254,6 +257,16 @@ public class RunestoneBlock extends BaseEntityBlock {
 
 		return ItemInteractionResult.sidedSuccess(level.isClientSide);
 		//  ItemInteractionResult.CONSUME; // Changed from sidedSuccess
+	}
+
+	private static boolean isRitualRunning(Level level, BlockPos lowerPos) {
+		for (BlockPos offset : RubinationAltarBlock.RUNESTONE_OFFSETS) {
+			if (level.getBlockEntity(lowerPos.subtract(offset)) instanceof RubinationAltarBlockEntity altar
+					&& altar.getRitualState() == RubinationAltarBlockEntity.RitualState.RUNNING) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static boolean isNearAltar(Level level, BlockPos runestonePos) {

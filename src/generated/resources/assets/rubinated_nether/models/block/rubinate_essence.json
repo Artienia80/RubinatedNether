@@ -5,6 +5,10 @@
     {
       "faces": {
         "north": {
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          },
           "texture": "#all",
           "uv": [
             0.0,
@@ -14,6 +18,10 @@
           ]
         },
         "south": {
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          },
           "texture": "#all",
           "uv": [
             0.0,
@@ -38,6 +46,10 @@
     {
       "faces": {
         "east": {
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          },
           "texture": "#all",
           "uv": [
             0.0,
@@ -47,6 +59,10 @@
           ]
         },
         "west": {
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          },
           "texture": "#all",
           "uv": [
             0.0,

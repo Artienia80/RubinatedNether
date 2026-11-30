@@ -186,6 +186,18 @@ public class PocketwatchItem extends Item {
         return (int) Math.max(0, data.storedTicks() - elapsed);
     }
 
+    public static boolean isBroken(ItemStack stack) {
+        return stack.getItem() instanceof PocketwatchItem
+                && stack.getOrDefault(RNDataComponents.POCKETWATCH_DATA, PocketwatchData.EMPTY).broken();
+    }
+
+    public static ItemStack repaired(ItemStack stack) {
+        ItemStack result = stack.copy();
+        result.set(RNDataComponents.POCKETWATCH_DATA, PocketwatchData.EMPTY);
+        result.remove(DataComponents.CUSTOM_MODEL_DATA);
+        return result;
+    }
+
     public static boolean isEffectivelyTicking(PocketwatchData data, long gameTime) {
         return !data.broken() && data.ticking() && getRemainingTicks(data, gameTime) > 0;
     }

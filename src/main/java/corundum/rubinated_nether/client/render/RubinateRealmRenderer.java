@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
+import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.blocks.RunestoneBlock;
 import corundum.rubinated_nether.event.PocketwatchSavePayload;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
@@ -766,6 +767,13 @@ public final class RubinateRealmRenderer {
 		for (BlockPos pos : positions) {
 			if (!RealmImmunity.isBlockImmune(level.getBlockState(pos))) continue;
 			addForced(level, out, pos);
+		}
+		BlockState essence = RNBlocks.RUBINATE_ESSENCE.get().defaultBlockState();
+		for (BlockPos base : RUNESTONES) {
+			BlockPos top = base.above();
+			BlockState state = level.getBlockState(top);
+			if (!(state.getBlock() instanceof RunestoneBlock) || state.getValue(RunestoneBlock.HALF) != DoubleBlockHalf.UPPER) continue;
+			out.add(new Forced(essence, top, LightTexture.FULL_BRIGHT));
 		}
 		return out;
 	}

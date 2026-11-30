@@ -86,6 +86,8 @@ public class RNBlocks {
 			() -> new PrimordialRubinateEssenceBlock(
 					Block.Properties.ofFullCopy(Blocks.CRYING_OBSIDIAN)
 							.mapColor(MapColor.FIRE)
+							.strength(-1.0F, 3600000.0F)
+							.pushReaction(PushReaction.BLOCK)
 							.lightLevel($ -> 12)
 			),
 			RNRarity.RUBINATED_NETHER_RUBY.get()
@@ -98,10 +100,9 @@ public class RNBlocks {
 							.mapColor(MapColor.FIRE)
 							.noCollission()
 							.noOcclusion()
-							.instabreak()
-							.replaceable()
+							.strength(-1.0F, 3600000.0F)
 							.sound(SoundType.EMPTY)
-							.pushReaction(PushReaction.DESTROY)
+							.pushReaction(PushReaction.BLOCK)
 							.lightLevel($ -> 14)
 			),
 			RNRarity.RUBINATED_NETHER_RUBY.get()

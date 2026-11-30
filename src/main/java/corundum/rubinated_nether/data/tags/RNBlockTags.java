@@ -27,7 +27,8 @@ public class RNBlockTags extends BlockTagsProvider {
 	@Override
 	protected void addTags(Provider provider) {
 		// Mining tags 
-		this.tag(BlockTags.DRAGON_IMMUNE).add(RNBlocks.BLEEDING_OBSIDIAN.get());
+		this.tag(BlockTags.DRAGON_IMMUNE).add(RNBlocks.BLEEDING_OBSIDIAN.get(), RNBlocks.RUBINATE_ESSENCE.get(), RNBlocks.PRIMORDIAL_RUBINATE_ESSENCE.get());
+		this.tag(BlockTags.WITHER_IMMUNE).add(RNBlocks.RUBINATE_ESSENCE.get(), RNBlocks.PRIMORDIAL_RUBINATE_ESSENCE.get());
 		this.tag(BlockTags.MINEABLE_WITH_SHOVEL).add(RNBlocks.CINDER.get(), RNBlocks.SOUL_STARVED_SAND.get(), RNBlocks.SUSPICIOUS_CINDER.get());
 		this.tag(BlockTags.SOUL_SPEED_BLOCKS).add(RNBlocks.SOUL_STARVED_SAND.get());
 
@@ -496,7 +497,6 @@ public class RNBlockTags extends BlockTagsProvider {
 
 		this.tag(RNTags.Blocks.REALM_IMMUNE).add(
 				RNBlocks.RUBINATION_ALTAR.get(),
-				RNBlocks.RUNESTONE.get(),
 				RNBlocks.BRAZIER.get(),
 				RNBlocks.RUBINATE_ESSENCE.get()
 		);
