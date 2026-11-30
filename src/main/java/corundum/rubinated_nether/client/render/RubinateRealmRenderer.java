@@ -127,6 +127,8 @@ public final class RubinateRealmRenderer {
 	private static final List<BlockPos> IMMUNE_BLOCKS = new ArrayList<>();
 	private static final List<BlockPos> IMMUNE_PENDING = new ArrayList<>();
 	private static ShaderInstance shader;
+	private static ShaderInstance fabulousShader;
+	private static ShaderInstance fancyShader;
 	private static TextureTarget depthCopy;
 	private static TextureTarget depthBefore;
 	private static long lastRunestoneScan = -1L;
@@ -146,8 +148,24 @@ public final class RubinateRealmRenderer {
 	}
 
 	public static void setShader(ShaderInstance instance) {
-		shader = instance;
+		fabulousShader = instance;
+		shader = null;
 		warmed = false;
+	}
+
+	public static void setFancyShader(ShaderInstance instance) {
+		fancyShader = instance;
+		shader = null;
+		warmed = false;
+	}
+
+	private static void selectShader() {
+		ShaderInstance wanted = PrimordialRubinateEssenceRenderer.realmUsesFancy() ? fancyShader : fabulousShader;
+		if (wanted == null) wanted = fabulousShader != null ? fabulousShader : fancyShader;
+		if (wanted != shader) {
+			shader = wanted;
+			warmed = false;
+		}
 	}
 
 	private static void warmUp() {
@@ -621,6 +639,7 @@ public final class RubinateRealmRenderer {
 
 	public static void render(RenderLevelStageEvent event) {
 		RenderLevelStageEvent.Stage stage = event.getStage();
+		selectShader();
 		if (stage == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
 			warmUp();
 			RealmHiddenBlockEntityRenderer.refresh();

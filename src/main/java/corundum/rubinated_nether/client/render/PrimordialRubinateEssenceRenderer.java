@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import corundum.rubinated_nether.content.blocks.entities.PrimordialRubinateEssenceBlockEntity;
 import corundum.rubinated_nether.utils.RNConfig;
-import net.minecraft.client.GraphicsStatus;
+import corundum.rubinated_nether.utils.RNConfig.EssenceRenderMode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -49,12 +49,25 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 	public PrimordialRubinateEssenceRenderer(BlockEntityRendererProvider.Context context) {
 	}
 
-	private static boolean useFastRendering() {
-		return switch (RNConfig.primordialEssenceRendering) {
-			case FAST -> true;
-			case FANCY -> false;
-			default -> Minecraft.getInstance().options.graphicsMode().get() == GraphicsStatus.FAST;
+	private static EssenceRenderMode effectiveMode() {
+		EssenceRenderMode mode = RNConfig.primordialEssenceRendering;
+		if (mode != EssenceRenderMode.AUTO) return mode;
+		return switch (Minecraft.getInstance().options.graphicsMode().get()) {
+			case FAST -> EssenceRenderMode.FAST;
+			case FANCY -> EssenceRenderMode.FANCY;
+			default -> EssenceRenderMode.FABULOUS;
 		};
+	}
+
+	public static boolean realmUsesFancy() {
+		EssenceRenderMode mode = effectiveMode();
+		return mode == EssenceRenderMode.FAST || mode == EssenceRenderMode.FANCY;
+	}
+
+	private static ShaderInstance shaderFor(RenderType type) {
+		if (type == RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE) return RNRenderTypes.getPrimordialRubinateEssenceShader();
+		if (type == RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE_LITE) return RNRenderTypes.getPrimordialRubinateEssenceLiteShader();
+		return null;
 	}
 
 	public static void updateFrame() {
@@ -69,10 +82,11 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 		camZ = camera.z;
 		frameValid = true;
 
-		ShaderInstance shader = RNRenderTypes.getPrimordialRubinateEssenceShader();
-		if (shader == null) return;
-		double fov = Minecraft.getInstance().options.fov().get();
-		shader.safeGetUniform("BaseTan").set((float) Math.tan(Math.toRadians(fov) * 0.5));
+		float baseTan = (float) Math.tan(Math.toRadians(minecraft.options.fov().get()) * 0.5);
+		ShaderInstance fabulous = RNRenderTypes.getPrimordialRubinateEssenceShader();
+		if (fabulous != null) fabulous.safeGetUniform("BaseTan").set(baseTan);
+		ShaderInstance fancy = RNRenderTypes.getPrimordialRubinateEssenceLiteShader();
+		if (fancy != null) fancy.safeGetUniform("BaseTan").set(baseTan);
 	}
 
 	@Override
@@ -125,10 +139,11 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 		if (ShaderHelper.isShaderPackInUse()) {
 			return RenderType.endPortal();
 		}
-		if (useFastRendering()) {
-			return RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE_GATEWAY;
-		}
-		return RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE;
+		return switch (effectiveMode()) {
+			case FAST -> RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE_GATEWAY;
+			case FANCY -> RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE_LITE;
+			default -> RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE;
+		};
 	}
 
 	private static void addFace(VertexConsumer consumer, Matrix4f pose, int face) {
@@ -147,9 +162,8 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 		}
 		if (forced == null
 				&& displayContext == ItemDisplayContext.GUI
-				&& type == RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE
 				&& bufferSource instanceof MultiBufferSource.BufferSource immediate) {
-			ShaderInstance shader = RNRenderTypes.getPrimordialRubinateEssenceShader();
+			ShaderInstance shader = shaderFor(type);
 			if (shader != null) {
 				Vector3f center = pose.transformPosition(0.5F, 0.5F, 0.5F, new Vector3f());
 				shader.safeGetUniform("ViewCenter").set(center.x, center.y, center.z);

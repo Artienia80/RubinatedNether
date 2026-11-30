@@ -46,6 +46,28 @@ public class RNRenderTypes extends RenderType {
 					.createCompositeState(false)
 	);
 
+	private static ShaderInstance rubinateEssenceLiteShader;
+
+	public static void setPrimordialRubinateEssenceLiteShader(ShaderInstance shader) {
+		rubinateEssenceLiteShader = shader;
+	}
+
+	public static ShaderInstance getPrimordialRubinateEssenceLiteShader() {
+		return rubinateEssenceLiteShader;
+	}
+
+	public static final RenderType PRIMORDIAL_RUBINATE_ESSENCE_LITE = RenderType.create(
+			"rubinated_nether:primordial_rubinate_essence_lite",
+			DefaultVertexFormat.POSITION,
+			VertexFormat.Mode.QUADS,
+			SMALL_BUFFER_SIZE,
+			false,
+			false,
+			CompositeState.builder()
+					.setShaderState(new ShaderStateShard(() -> rubinateEssenceLiteShader))
+					.createCompositeState(false)
+	);
+
 	private static ShaderInstance primordialRubinateEssenceGatewayShader;
 
 	public static void setPrimordialRubinateEssenceGatewayShader(ShaderInstance shader) {

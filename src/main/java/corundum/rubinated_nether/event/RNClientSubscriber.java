@@ -278,6 +278,14 @@ public class RNClientSubscriber {
         event.registerShader(
                 new net.minecraft.client.renderer.ShaderInstance(
                         event.getResourceProvider(),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_rubinate_essence_lite"),
+                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
+                ),
+                RNRenderTypes::setPrimordialRubinateEssenceLiteShader
+        );
+        event.registerShader(
+                new net.minecraft.client.renderer.ShaderInstance(
+                        event.getResourceProvider(),
                         ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_rubinate_essence_gateway"),
                         com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
                 ),
@@ -290,6 +298,14 @@ public class RNClientSubscriber {
                         com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
                 ),
                 RubinateRealmRenderer::setShader
+        );
+        event.registerShader(
+                new net.minecraft.client.renderer.ShaderInstance(
+                        event.getResourceProvider(),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "rubinate_realm_lite"),
+                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
+                ),
+                RubinateRealmRenderer::setFancyShader
         );
     }
 

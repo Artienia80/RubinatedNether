@@ -969,6 +969,7 @@
   "rubinated_nether.midnightconfig.enum.EssenceRenderMode.AUTO": "Auto (Follows Graphics Setting)",
   "rubinated_nether.midnightconfig.enum.EssenceRenderMode.FAST": "Always Fast",
   "rubinated_nether.midnightconfig.enum.EssenceRenderMode.FANCY": "Always Fancy",
+  "rubinated_nether.midnightconfig.enum.EssenceRenderMode.FABULOUS": "Always Fabulous",
 
   "rubinated_nether.midnightconfig.rubinatedLanguage": "Obscure Rubinated Items behind Cipher",
   "rubinated_nether.midnightconfig.rubinousOmenParticles": "Rubinous Omen Particles",

@@ -357,6 +357,38 @@ vec3 rubinatedBackground(vec3 d) {
     return BASE * (0.3 + 0.35 * rnd(hash3(uint(bc.x), uint(bc.y), uint(bc.z), BG)));
 }
 
+#ifdef LITE
+vec3 rubinatedLayers(vec3 d, float culled, float broken) {
+    vec3 color = vec3(0.0);
+    for (int g = 0; g < 4; g++) {
+        float k0 = broken >= 7.0 ? 0.0 : Fade[g];
+        float k1 = broken >= 7.0 ? 0.0 : 1.0 - Fade[g];
+        vec4 sp = Spin[g];
+
+        int hi = (g & 1) == 0 ? g : g + 4;
+        float haze = 0.0;
+        if (k0 > 0.0 || k1 > 0.0) {
+            vec3 a = AXIS[hi];
+            vec3 axisCrossD = cross(a, d);
+            vec3 axisProjection = a * dot(a, d);
+            float k = SCALE[hi];
+            float G = 1.0 / (2.0 * k * PIX);
+            if (k0 > 0.0) {
+                haze += k0 * dotVal(d * sp.x + axisCrossD * sp.y + axisProjection * (1.0 - sp.x), hi, k, G);
+            }
+            if (k1 > 0.0) {
+                haze += k1 * dotVal(d * sp.z + axisCrossD * sp.w + axisProjection * (1.0 - sp.z), hi, k, G);
+            }
+        }
+        color += COLORS[hi] * haze;
+
+        int ri = g * 2;
+        float rv = float((ri * 13) % 32) < culled ? 0.0 : runeValue(d, ri, OCC);
+        color += COLORS[ri] * rv;
+    }
+    return color;
+}
+#else
 vec3 rubinatedLayers(vec3 d, float culled, float broken) {
     vec3 color = vec3(0.0);
     for (int g = 0; g < 4; g++) {
@@ -386,3 +418,4 @@ vec3 rubinatedLayers(vec3 d, float culled, float broken) {
     }
     return color;
 }
+#endif

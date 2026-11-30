@@ -87,10 +87,15 @@ void main() {
     vec3 color = rubinatedBackground(d);
     color += rubinatedLayers(d, Culled, Broken);
 
+#ifdef LITE
+    const int RUNE_J_STEP = 2;
+#else
+    const int RUNE_J_STEP = 1;
+#endif
     for (int grp = 1; grp < 4; grp++) {
         vec3 rotated = runeGroupRotation(grp) * d;
         uint salt = 2654435769u * uint(grp);
-        for (int j = 0; j < 8; j++) {
+        for (int j = 0; j < 8; j += RUNE_J_STEP) {
             int i = grp * 8 + j;
             float s = EXTRA_START + float(i - 8) * EXTRA_STEP;
             float reach = clamp((Progress - s) / (1.0 - s), 0.0, 1.0);

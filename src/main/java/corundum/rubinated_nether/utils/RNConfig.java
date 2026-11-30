@@ -269,7 +269,8 @@ public class RNConfig extends MidnightConfig {
 	public enum EssenceRenderMode {
 		AUTO,
 		FAST,
-		FANCY
+		FANCY,
+		FABULOUS
 	}
 
 	@Entry(category = CLIENT)
