@@ -1,8 +1,5 @@
 {
   "parent": "minecraft:builtin/entity",
-  "textures": {
-    "particle": "rubinated_nether:block/primordial_rubinate"
-  },
   "display": {
     "firstperson_lefthand": {
       "rotation": [
@@ -36,15 +33,15 @@
       ]
     },
     "ground": {
-      "translation": [
-        0,
-        3,
-        0
-      ],
       "scale": [
         0.25,
         0.25,
         0.25
+      ],
+      "translation": [
+        0,
+        3,
+        0
       ]
     },
     "gui": {
@@ -65,15 +62,15 @@
         45,
         0
       ],
-      "translation": [
-        0,
-        2.5,
-        0
-      ],
       "scale": [
         0.375,
         0.375,
         0.375
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
       ]
     },
     "thirdperson_righthand": {
@@ -82,16 +79,19 @@
         45,
         0
       ],
-      "translation": [
-        0,
-        2.5,
-        0
-      ],
       "scale": [
         0.375,
         0.375,
         0.375
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
       ]
     }
+  },
+  "textures": {
+    "particle": "rubinated_nether:block/primordial_rubinate"
   }
 }
