@@ -5,6 +5,7 @@ uniform sampler2D DepthBefore;
 uniform float Pass;
 uniform float Progress;
 uniform float Culled;
+uniform float Broken;
 uniform float BaseTan;
 uniform float GameTime;
 uniform vec2 ScreenSize;
@@ -85,6 +86,7 @@ const float PI = 3.14159265359;
 const float TAU = 6.28318530718;
 float OCC;
 float FILL;
+bool NO_DOTS;
 
 float PIX;
 
@@ -354,7 +356,7 @@ float dotVal(vec3 p, int layer) {
     if (rnd(ht) < 0.30) {
         v = min(0.004 - log(1.0 - rnd(pcg(ht + 1u))) * 0.045, 0.12);
     }
-    if (rnd(pcg(ht + 3u)) < 0.026) {
+    if (!NO_DOTS && rnd(pcg(ht + 3u)) < 0.026) {
         v = max(v, 0.25 + 0.65 * rnd(pcg(ht + 4u)));
     }
     if (v <= 0.0) {
@@ -426,6 +428,7 @@ void main() {
     }
     OCC = Params.x;
     FILL = Params.y;
+    NO_DOTS = Broken >= 6.0;
     vec4 rayClip = InvProjMat * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
     vec3 d = normalize((InvViewMat * vec4(normalize(rayClip.xyz / rayClip.w), 0.0)).xyz);
     PIX = 2.0 * BaseTan / ScreenSize.y;
@@ -435,8 +438,8 @@ void main() {
     vec3 color = BASE * (0.3 + 0.35 * rnd(pcg(uint(bc.x) + pcg(uint(bc.y) + pcg(uint(bc.z) + BG)))));
 
     for (int g = 0; g < 4; g++) {
-        float k0 = Fade[g].x;
-        float k1 = Fade[g].y;
+        float k0 = Broken >= 7.0 ? 0.0 : Fade[g].x;
+        float k1 = Broken >= 7.0 ? 0.0 : Fade[g].y;
 
         for (int j = 0; j < 2; j++) {
             int i = g + 4 * j;

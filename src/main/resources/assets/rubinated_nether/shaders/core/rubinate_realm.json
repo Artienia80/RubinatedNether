@@ -19,6 +19,7 @@
         { "name": "Pass", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "Progress", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "Culled", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Broken", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "BaseTan", "type": "float", "count": 1, "values": [ 0.5774 ] },
         { "name": "Runes0", "type": "matrix4x4", "count": 16, "values": [ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 ] },
         { "name": "Runes1", "type": "matrix4x4", "count": 16, "values": [ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 ] },

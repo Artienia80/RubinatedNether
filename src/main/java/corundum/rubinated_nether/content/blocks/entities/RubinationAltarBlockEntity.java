@@ -14,6 +14,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -36,6 +37,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Set;
 import java.util.UUID;
 
@@ -47,8 +50,32 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		COMPLETE
 	}
 
-	public static final int RITUAL_TICKS = 520;
+	public static final int RITUAL_TICKS = 530;
 	public static final double PARTICIPANT_RANGE = 16.0;
+
+	private static final int REALM_UNLOCK_TICKS = 4;
+	private static final int REALM_LOCK_GRACE = 3;
+	private static final Map<UUID, RealmLock> REALM_LOCKS = new ConcurrentHashMap<>();
+
+	private record RealmLock(ResourceKey<Level> dimension, long until) {
+	}
+
+	public static boolean isRealmLocked(Player player) {
+		RealmLock lock = REALM_LOCKS.get(player.getUUID());
+		if (lock == null) return false;
+		Level level = player.level();
+		if (level.getGameTime() > lock.until() || !level.dimension().equals(lock.dimension())) {
+			if (level.getGameTime() > lock.until()) REALM_LOCKS.remove(player.getUUID(), lock);
+			return false;
+		}
+		return true;
+	}
+
+	private void releaseRealmLocks() {
+		for (UUID id : this.participants) {
+			REALM_LOCKS.remove(id);
+		}
+	}
 
 	private static final int CHECK_INTERVAL = 40;
 	private static final double SERVER_PLAYER_RANGE = 48.0;
@@ -127,6 +154,14 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 			return;
 		}
 		this.ritualTicksLeft--;
+		if (this.ritualTicksLeft > REALM_UNLOCK_TICKS) {
+			RealmLock lock = new RealmLock(level.dimension(), level.getGameTime() + REALM_LOCK_GRACE);
+			for (UUID id : this.participants) {
+				REALM_LOCKS.put(id, lock);
+			}
+		} else {
+			this.releaseRealmLocks();
+		}
 		if (this.ritualTicksLeft <= 0) {
 			this.completeRitual(level, pos, state);
 		} else if (this.ritualTicksLeft % 20 == 0) {
@@ -182,6 +217,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		this.ritualState = RitualState.COMPLETE;
 		this.ritualTicksLeft = 0;
 		this.sendToParticipants(level, RubinateRealmPayload.cancel(pos, level.dimension()));
+		this.releaseRealmLocks();
 		this.participants.clear();
 		level.playSound(null, pos, success ? SoundEvents.AMETHYST_BLOCK_RESONATE : SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.5F, success ? 0.7F : 1.0F);
 		this.syncToClients();
@@ -206,6 +242,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		this.ritualState = RitualState.EMPTY;
 		this.ritualTicksLeft = 0;
 		this.creativeRitual = false;
+		this.releaseRealmLocks();
 		this.participants.clear();
 		if (!out.isEmpty()) {
 			Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, out);
@@ -214,6 +251,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 
 	private void resetRitual(ServerLevel level, BlockPos pos, BlockState state) {
 		this.sendToParticipants(level, RubinateRealmPayload.cancel(pos, level.dimension()));
+		this.releaseRealmLocks();
 		this.participants.clear();
 		this.ritualState = RitualState.EMPTY;
 		this.ritualItem = ItemStack.EMPTY;

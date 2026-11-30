@@ -350,6 +350,36 @@ public class RNClientSubscriber {
     }
 
     @SubscribeEvent
+    public static void onRubinateRealmSound(net.neoforged.neoforge.client.event.sound.PlaySoundEvent event) {
+        if (event.getSound() != null && RubinateRealmRenderer.shouldMute(event.getSound())) {
+            event.setSound(null);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRubinateRealmLeftClick(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock event) {
+        if (event.getLevel().isClientSide() && RubinateRealmRenderer.isActive()) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRubinateRealmRightClick(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        if (event.getLevel().isClientSide() && RubinateRealmRenderer.isActive()) {
+            event.setUseItem(net.neoforged.neoforge.common.util.TriState.FALSE);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRubinateRealmRightClickItem(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
+        if (event.getLevel().isClientSide()
+                && event.getItemStack().getItem() instanceof net.minecraft.world.item.BlockItem
+                && RubinateRealmRenderer.isActive()) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
     public static void onRubinateRealmLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
         RubinateRealmRenderer.clear();
     }

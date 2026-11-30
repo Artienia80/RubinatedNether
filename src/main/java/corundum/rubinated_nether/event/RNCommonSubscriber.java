@@ -51,7 +51,10 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -77,6 +80,43 @@ public class RNCommonSubscriber {
         if (tarnishStage != TarnishStage.CRYSTALLIZED) return;
 
         entity.addEffect(new MobEffectInstance(RNEffects.BRONZE_DISEASED, 72000, 0));
+    }
+
+    @SubscribeEvent
+    public static void onRealmBreak(BlockEvent.BreakEvent event) {
+        if (corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity.isRealmLocked(event.getPlayer())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRealmPlace(BlockEvent.EntityPlaceEvent event) {
+        if (event.getEntity() instanceof net.minecraft.world.entity.player.Player player
+                && corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity.isRealmLocked(player)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRealmLeftClick(PlayerInteractEvent.LeftClickBlock event) {
+        if (corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity.isRealmLocked(event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRealmRightClick(PlayerInteractEvent.RightClickBlock event) {
+        if (corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity.isRealmLocked(event.getEntity())) {
+            event.setUseItem(TriState.FALSE);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRealmRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        if (event.getItemStack().getItem() instanceof net.minecraft.world.item.BlockItem
+                && corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity.isRealmLocked(event.getEntity())) {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent

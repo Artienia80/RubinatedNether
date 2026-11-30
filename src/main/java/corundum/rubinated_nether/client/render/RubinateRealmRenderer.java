@@ -6,25 +6,42 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexSorting;
+import corundum.rubinated_nether.content.blocks.RubinationAltarBlock;
 import corundum.rubinated_nether.content.blocks.RunestoneBlock;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
 import corundum.rubinated_nether.networking.RubinateRealmPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -33,12 +50,15 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fStack;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
 public final class RubinateRealmRenderer {
 	private static final float RADIUS = 25.0F;
@@ -55,11 +75,16 @@ public final class RubinateRealmRenderer {
 	private static final float CHAOS_TICKS = 100.0F;
 	private static final double SLOW_TICK_INTERVAL = 60.0;
 	private static final double FAST_TICK_INTERVAL = 5.0;
-	private static final float TAIL_TICKS = 20.0F;
-	private static final int BREAKS = 5;
+	private static final float TAIL_TICKS = 30.0F;
+	private static final int RUNE_BREAKS = 5;
+	private static final int BREAKS = 8;
 	private static final float BREAK_SPACING = 3.75F;
 	private static final int TOTAL_LAYERS = 32;
 	private static final double FINISHED_THRESHOLD = 0.9;
+	private static final int FORCED_MIN_BLOCK_LIGHT = 12;
+	private static final int SCAN_CHUNKS_PER_FRAME = 6;
+	private static final int DEFER_FRAMES = 3;
+	private static final float FAR_DEPTH_SCALE = 0.99999F;
 
 	private static final class Event {
 		private final BlockPos altar;
@@ -87,12 +112,57 @@ public final class RubinateRealmRenderer {
 	private static TextureTarget depthCopy;
 	private static TextureTarget depthBefore;
 	private static long lastRunestoneScan = -1L;
+	private static boolean muteApplied;
+	private static int ownSounds;
+	private static boolean warmed;
+	private static int deferredFrames;
+	private static boolean hasScanned;
+	private static int scanIndex = -1;
+	private static final List<ChunkPos> SCAN_QUEUE = new ArrayList<>();
+	private static final List<BlockPos> SCAN_PENDING = new ArrayList<>();
+	private static final List<BlockPos> NEARBY = new ArrayList<>();
+	private static final float[][] RUNE_DATA = new float[4][16];
+	private static final Matrix4f[] RUNE_MATRICES = {new Matrix4f(), new Matrix4f(), new Matrix4f(), new Matrix4f()};
+	private static final Map<BlockState, CachedQuads> QUAD_CACHE = new HashMap<>();
 
 	private RubinateRealmRenderer() {
 	}
 
 	public static void setShader(ShaderInstance instance) {
 		shader = instance;
+		warmed = false;
+	}
+
+	private static void warmUp() {
+		if (warmed || shader == null || ShaderHelper.isShaderPackInUse()) return;
+		warmed = true;
+		Minecraft mc = Minecraft.getInstance();
+		RenderTarget main = mc.getMainRenderTarget();
+		TextureTarget scratch = new TextureTarget(1, 1, true, Minecraft.ON_OSX);
+		try {
+			scratch.bindWrite(true);
+			shader.setSampler("DepthSampler", main.getDepthTextureId());
+			shader.setSampler("DepthBefore", main.getDepthTextureId());
+			RenderSystem.disableCull();
+			RenderSystem.disableBlend();
+			RenderSystem.enableDepthTest();
+			RenderSystem.depthFunc(GL11.GL_ALWAYS);
+			RenderSystem.depthMask(true);
+			RenderSystem.setShader(() -> shader);
+			BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+			builder.addVertex(-1.0F, -1.0F, 0.0F);
+			builder.addVertex(1.0F, -1.0F, 0.0F);
+			builder.addVertex(1.0F, 1.0F, 0.0F);
+			builder.addVertex(-1.0F, 1.0F, 0.0F);
+			BufferUploader.drawWithShader(builder.buildOrThrow());
+		} finally {
+			scratch.destroyBuffers();
+			main.bindWrite(true);
+			RenderSystem.depthFunc(GL11.GL_LEQUAL);
+			RenderSystem.depthMask(true);
+			RenderSystem.enableDepthTest();
+			RenderSystem.enableCull();
+		}
 	}
 
 	public static void handle(RubinateRealmPayload payload) {
@@ -118,51 +188,126 @@ public final class RubinateRealmRenderer {
 		}
 	}
 
+	public static boolean isActive() {
+		if (ACTIVE.isEmpty()) return false;
+		ClientLevel level = Minecraft.getInstance().level;
+		if (level == null) return false;
+		double now = level.getGameTime();
+		ResourceKey<Level> dimension = level.dimension();
+		for (Event event : ACTIVE) {
+			if (!event.dimension.equals(dimension)) continue;
+			double elapsed = now - event.start;
+			if (elapsed >= 0.0 && elapsed < event.duration - TAIL_TICKS + (BREAKS - 1) * BREAK_SPACING) return true;
+		}
+		return false;
+	}
+
+	public static boolean shouldMute(SoundInstance sound) {
+		if (ownSounds > 0 || !isActive()) return false;
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player != null
+				&& sound.getSource() == SoundSource.PLAYERS
+				&& sound.getLocation().getPath().endsWith(".step")
+				&& player.distanceToSqr(sound.getX(), sound.getY(), sound.getZ()) <= 4.0) {
+			return false;
+		}
+		return true;
+	}
+
+	private static void updateMute() {
+		boolean active = isActive();
+		if (active && !muteApplied) {
+			Minecraft.getInstance().getSoundManager().stop();
+		}
+		muteApplied = active;
+	}
+
+	private static void clearFabulousTargets(boolean translucent) {
+		if (shader == null || !isActive() || ShaderHelper.isShaderPackInUse()) return;
+		Minecraft mc = Minecraft.getInstance();
+		RenderTarget target = translucent ? mc.levelRenderer.getTranslucentTarget() : mc.levelRenderer.getWeatherTarget();
+		if (target == null) return;
+		target.clear(Minecraft.ON_OSX);
+		mc.getMainRenderTarget().bindWrite(true);
+	}
+
 	public static void clear() {
 		ACTIVE.clear();
+		muteApplied = false;
+		QUAD_CACHE.clear();
+		hasScanned = false;
+		scanIndex = -1;
 		RUNESTONES.clear();
 		lastRunestoneScan = -1L;
 		releaseTarget();
 	}
 
-	private static void refreshRunestones(ClientLevel level, Vec3 camera) {
-		long tick = level.getGameTime();
-		if (lastRunestoneScan >= 0L && tick >= lastRunestoneScan && tick - lastRunestoneScan < RUNESTONE_SCAN_INTERVAL) return;
-		lastRunestoneScan = tick;
-		RUNESTONES.clear();
-
-		int reach = (int) Math.ceil(OCCLUSION_RADIUS) + RUNESTONE_SCAN_MARGIN;
-		double reachSq = (double) reach * reach;
-		int minChunkX = Mth.floor(camera.x - reach) >> 4;
-		int maxChunkX = Mth.floor(camera.x + reach) >> 4;
-		int minChunkZ = Mth.floor(camera.z - reach) >> 4;
-		int maxChunkZ = Mth.floor(camera.z + reach) >> 4;
-		for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
-			for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
-				if (!(level.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false) instanceof LevelChunk chunk)) continue;
-				for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
-					if (!(blockEntity instanceof RunestoneBlockEntity)) continue;
-					BlockState state = blockEntity.getBlockState();
-					if (state.hasProperty(RunestoneBlock.HALF) && state.getValue(RunestoneBlock.HALF) != DoubleBlockHalf.LOWER) continue;
-					BlockPos pos = blockEntity.getBlockPos();
-					if (pos.distToCenterSqr(camera) <= reachSq) {
-						RUNESTONES.add(pos);
-					}
-				}
+	private static void scanChunk(ClientLevel level, ChunkPos chunkPos, Vec3 camera, double reachSq) {
+		if (!(level.getChunk(chunkPos.x, chunkPos.z, ChunkStatus.FULL, false) instanceof LevelChunk chunk)) return;
+		for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
+			if (!(blockEntity instanceof RunestoneBlockEntity)) continue;
+			BlockState state = blockEntity.getBlockState();
+			if (state.hasProperty(RunestoneBlock.HALF) && state.getValue(RunestoneBlock.HALF) != DoubleBlockHalf.LOWER) continue;
+			BlockPos pos = blockEntity.getBlockPos();
+			if (pos.distToCenterSqr(camera) <= reachSq) {
+				SCAN_PENDING.add(pos);
 			}
 		}
 	}
 
-	private static void uploadRunestones(Vec3 camera) {
-		List<BlockPos> nearby = new ArrayList<>(RUNESTONES);
-		if (nearby.size() > MAX_RUNESTONES) {
-			nearby.sort(Comparator.comparingDouble(pos -> pos.distToCenterSqr(camera)));
+	private static void refreshRunestones(ClientLevel level, Vec3 camera) {
+		int reach = (int) Math.ceil(OCCLUSION_RADIUS) + RUNESTONE_SCAN_MARGIN;
+		double reachSq = (double) reach * reach;
+		if (scanIndex < 0) {
+			long tick = level.getGameTime();
+			if (lastRunestoneScan >= 0L && tick >= lastRunestoneScan && tick - lastRunestoneScan < RUNESTONE_SCAN_INTERVAL) return;
+			lastRunestoneScan = tick;
+			SCAN_QUEUE.clear();
+			SCAN_PENDING.clear();
+			int minChunkX = Mth.floor(camera.x - reach) >> 4;
+			int maxChunkX = Mth.floor(camera.x + reach) >> 4;
+			int minChunkZ = Mth.floor(camera.z - reach) >> 4;
+			int maxChunkZ = Mth.floor(camera.z + reach) >> 4;
+			for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
+				for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
+					SCAN_QUEUE.add(new ChunkPos(chunkX, chunkZ));
+				}
+			}
+			SCAN_QUEUE.sort(Comparator.comparingDouble(chunkPos -> {
+				double dx = chunkPos.getMiddleBlockX() - camera.x;
+				double dz = chunkPos.getMiddleBlockZ() - camera.z;
+				return dx * dx + dz * dz;
+			}));
+			scanIndex = 0;
 		}
-		float[][] data = new float[RUNESTONE_MATRICES][16];
-		int count = Math.min(nearby.size(), MAX_RUNESTONES);
+		int end = Math.min(SCAN_QUEUE.size(), scanIndex + SCAN_CHUNKS_PER_FRAME);
+		while (scanIndex < end) {
+			scanChunk(level, SCAN_QUEUE.get(scanIndex++), camera, reachSq);
+		}
+		boolean done = scanIndex >= SCAN_QUEUE.size();
+		if (done || !hasScanned) {
+			RUNESTONES.clear();
+			RUNESTONES.addAll(SCAN_PENDING);
+		}
+		if (done) {
+			scanIndex = -1;
+			hasScanned = true;
+		}
+	}
+
+	private static void uploadRunestones(Vec3 camera) {
+		NEARBY.clear();
+		NEARBY.addAll(RUNESTONES);
+		if (NEARBY.size() > MAX_RUNESTONES) {
+			NEARBY.sort(Comparator.comparingDouble(pos -> pos.distToCenterSqr(camera)));
+		}
+		for (float[] row : RUNE_DATA) {
+			java.util.Arrays.fill(row, 0.0F);
+		}
+		int count = Math.min(NEARBY.size(), MAX_RUNESTONES);
 		for (int i = 0; i < count; i++) {
-			BlockPos pos = nearby.get(i);
-			float[] matrix = data[i / 4];
+			BlockPos pos = NEARBY.get(i);
+			float[] matrix = RUNE_DATA[i / 4];
 			int offset = (i % 4) * 4;
 			matrix[offset] = (float) (pos.getX() + 0.5 - camera.x);
 			matrix[offset + 1] = (float) (pos.getY() - camera.y);
@@ -170,7 +315,7 @@ public final class RubinateRealmRenderer {
 			matrix[offset + 3] = 1.0F;
 		}
 		for (int i = 0; i < RUNESTONE_MATRICES; i++) {
-			shader.safeGetUniform("Runes" + i).set(new Matrix4f().set(data[i]));
+			shader.safeGetUniform("Runes" + i).set(RUNE_MATRICES[i].set(RUNE_DATA[i]));
 		}
 	}
 
@@ -183,6 +328,7 @@ public final class RubinateRealmRenderer {
 			depthBefore.destroyBuffers();
 			depthBefore = null;
 		}
+		deferredFrames = 0;
 	}
 
 	private static TextureTarget syncTarget(TextureTarget target, RenderTarget main) {
@@ -276,7 +422,12 @@ public final class RubinateRealmRenderer {
 	}
 
 	private static void playUi(SoundEvent sound, float pitch, float volume) {
-		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
+		ownSounds++;
+		try {
+			Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
+		} finally {
+			ownSounds--;
+		}
 	}
 
 	private static void playTick(boolean tock) {
@@ -302,12 +453,17 @@ public final class RubinateRealmRenderer {
 	public static void render(RenderLevelStageEvent event) {
 		RenderLevelStageEvent.Stage stage = event.getStage();
 		if (stage == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
+			warmUp();
+			updateMute();
 			updateSounds(event);
 			draw(event, false);
 		} else if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
 			snapshotDepth();
 		} else if (stage == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+			clearFabulousTargets(true);
 			draw(event, true);
+		} else if (stage == RenderLevelStageEvent.Stage.AFTER_TRIPWIRE_BLOCKS) {
+			clearFabulousTargets(false);
 		}
 	}
 
@@ -320,6 +476,7 @@ public final class RubinateRealmRenderer {
 		buffers.endBatch(RenderType.glintTranslucent());
 		buffers.endBatch(RenderType.entityGlint());
 		buffers.endBatch(RenderType.entityGlintDirect());
+		if (depthBefore == null && deferredFrames++ < DEFER_FRAMES) return;
 		RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
 		depthBefore = syncTarget(depthBefore, main);
 		depthBefore.copyDepthFrom(main);
@@ -362,7 +519,8 @@ public final class RubinateRealmRenderer {
 		float progress = (float) Mth.clamp((now - primary.start) / primaryRamp, 0.0, 1.0);
 		double tail = now - primary.start - primaryRamp;
 		int brokenCount = tail < 0.0 ? 0 : Math.min(BREAKS, (int) (tail / BREAK_SPACING) + 1);
-		float culled = Math.round(brokenCount * (double) TOTAL_LAYERS / BREAKS);
+		if (brokenCount >= BREAKS) return;
+		float culled = Math.round(Math.min(brokenCount, RUNE_BREAKS) * (double) TOTAL_LAYERS / RUNE_BREAKS);
 		float occupancy;
 		float fill = 0.0F;
 		double reach = Math.min(progress / OCCUPANCY_FULL_AT, 1.0);
@@ -386,6 +544,7 @@ public final class RubinateRealmRenderer {
 		shader.safeGetUniform("Pass").set(translucentPass ? 1.0F : 0.0F);
 		shader.safeGetUniform("Progress").set(progress);
 		shader.safeGetUniform("Culled").set(culled);
+		shader.safeGetUniform("Broken").set((float) brokenCount);
 		shader.safeGetUniform("BaseTan").set((float) Math.tan(Math.toRadians(mc.options.fov().get()) * 0.5));
 		shader.safeGetUniform("InvProjMat").set(invProj);
 		shader.safeGetUniform("InvViewMat").set(invView);
@@ -421,6 +580,176 @@ public final class RubinateRealmRenderer {
 		builder.addVertex(-1.0F, 1.0F, 0.0F);
 		BufferUploader.drawWithShader(builder.buildOrThrow());
 
+		RenderSystem.depthFunc(GL11.GL_LEQUAL);
+		RenderSystem.depthMask(true);
+		RenderSystem.enableDepthTest();
+		RenderSystem.enableCull();
+
+		if (!translucentPass) {
+			drawForced(level, event, camera, altars);
+		}
+	}
+
+	private record Forced(BlockState state, BlockPos pos, int light) {
+	}
+
+	private static void addForced(ClientLevel level, List<Forced> out, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		if (state.getRenderShape() != RenderShape.MODEL) return;
+		int light = LevelRenderer.getLightColor(level, pos.above());
+		light = LightTexture.pack(Math.max(LightTexture.block(light), FORCED_MIN_BLOCK_LIGHT), LightTexture.sky(light));
+		out.add(new Forced(state, pos, light));
+	}
+
+	private static List<Forced> collectForced(ClientLevel level, Vec3 camera, List<BlockPos> altars) {
+		List<Forced> out = new ArrayList<>();
+		double limitSq = (double) RADIUS * RADIUS;
+		for (BlockPos altar : altars) {
+			if (altar.distToCenterSqr(camera) > limitSq) continue;
+			if (!(level.getBlockState(altar).getBlock() instanceof RubinationAltarBlock)) continue;
+			addForced(level, out, altar);
+		}
+		for (BlockPos stone : RUNESTONES) {
+			if (stone.distToCenterSqr(camera) > limitSq) continue;
+			if (!(level.getBlockState(stone).getBlock() instanceof RunestoneBlock)) continue;
+			addForced(level, out, stone);
+			BlockPos upper = stone.above();
+			if (level.getBlockState(upper).getBlock() instanceof RunestoneBlock) {
+				addForced(level, out, upper);
+			}
+		}
+		return out;
+	}
+
+	private record CachedQuads(BakedModel model, List<BakedQuad> quads) {
+	}
+
+	private static List<BakedQuad> quadsFor(BlockState state) {
+		BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+		CachedQuads cached = QUAD_CACHE.get(state);
+		if (cached != null && cached.model() == model) return cached.quads();
+		List<BakedQuad> quads = new ArrayList<>();
+		RandomSource random = RandomSource.create(42L);
+		Direction[] sides = Direction.values();
+		for (int i = 0; i <= sides.length; i++) {
+			random.setSeed(42L);
+			quads.addAll(model.getQuads(state, i == sides.length ? null : sides[i], random));
+		}
+		QUAD_CACHE.put(state, new CachedQuads(model, quads));
+		return quads;
+	}
+
+	private static MeshData buildForced(ClientLevel level, List<Forced> entries, Vec3 camera) {
+		BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+		PoseStack stack = new PoseStack();
+		for (Forced forced : entries) {
+			stack.pushPose();
+			stack.translate(
+					forced.pos().getX() - camera.x,
+					forced.pos().getY() - camera.y,
+					forced.pos().getZ() - camera.z
+			);
+			for (BakedQuad quad : quadsFor(forced.state())) {
+				float shade = level.getShade(quad.getDirection(), quad.isShade());
+				builder.putBulkData(stack.last(), quad, shade, shade, shade, 1.0F, forced.light(), OverlayTexture.NO_OVERLAY);
+			}
+			stack.popPose();
+		}
+		return builder.build();
+	}
+
+	private static MeshData buildForcedBoxes(List<Forced> entries, Vec3 camera) {
+		BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+		for (Forced forced : entries) {
+			float x0 = (float) (forced.pos().getX() - camera.x);
+			float y0 = (float) (forced.pos().getY() - camera.y);
+			float z0 = (float) (forced.pos().getZ() - camera.z);
+			float x1 = x0 + 1.0F;
+			float y1 = y0 + 1.0F;
+			float z1 = z0 + 1.0F;
+			builder.addVertex(x0, y0, z0);
+			builder.addVertex(x1, y0, z0);
+			builder.addVertex(x1, y1, z0);
+			builder.addVertex(x0, y1, z0);
+			builder.addVertex(x0, y0, z1);
+			builder.addVertex(x1, y0, z1);
+			builder.addVertex(x1, y1, z1);
+			builder.addVertex(x0, y1, z1);
+			builder.addVertex(x0, y0, z0);
+			builder.addVertex(x0, y0, z1);
+			builder.addVertex(x0, y1, z1);
+			builder.addVertex(x0, y1, z0);
+			builder.addVertex(x1, y0, z0);
+			builder.addVertex(x1, y0, z1);
+			builder.addVertex(x1, y1, z1);
+			builder.addVertex(x1, y1, z0);
+			builder.addVertex(x0, y0, z0);
+			builder.addVertex(x1, y0, z0);
+			builder.addVertex(x1, y0, z1);
+			builder.addVertex(x0, y0, z1);
+			builder.addVertex(x0, y1, z0);
+			builder.addVertex(x1, y1, z0);
+			builder.addVertex(x1, y1, z1);
+			builder.addVertex(x0, y1, z1);
+		}
+		return builder.build();
+	}
+
+	private static void drawForced(ClientLevel level, RenderLevelStageEvent event, Vec3 camera, List<BlockPos> altars) {
+		List<Forced> entries = collectForced(level, camera, altars);
+		if (entries.isEmpty()) return;
+
+		Minecraft mc = Minecraft.getInstance();
+		Matrix4f savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
+		VertexSorting savedSorting = RenderSystem.getVertexSorting();
+		float savedFogStart = RenderSystem.getShaderFogStart();
+		float savedFogEnd = RenderSystem.getShaderFogEnd();
+
+		Matrix4f farProjection = new Matrix4f(savedProjection);
+		farProjection.m02(farProjection.m03() * FAR_DEPTH_SCALE);
+		farProjection.m12(farProjection.m13() * FAR_DEPTH_SCALE);
+		farProjection.m22(farProjection.m23() * FAR_DEPTH_SCALE);
+		farProjection.m32(farProjection.m33() * FAR_DEPTH_SCALE);
+
+		Matrix4fStack modelView = RenderSystem.getModelViewStack();
+		modelView.pushMatrix();
+		modelView.set(event.getModelViewMatrix());
+		RenderSystem.applyModelViewMatrix();
+
+		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+		RenderSystem.setShaderFogStart(Float.MAX_VALUE);
+		RenderSystem.setShaderFogEnd(Float.MAX_VALUE);
+		RenderSystem.disableBlend();
+		RenderSystem.enableDepthTest();
+		RenderSystem.depthMask(true);
+
+		MeshData clearMesh = buildForcedBoxes(entries, camera);
+		if (clearMesh != null) {
+			RenderSystem.setShader(GameRenderer::getPositionShader);
+			RenderSystem.disableCull();
+			RenderSystem.setProjectionMatrix(farProjection, savedSorting);
+			RenderSystem.depthFunc(GL11.GL_ALWAYS);
+			RenderSystem.colorMask(false, false, false, false);
+			BufferUploader.drawWithShader(clearMesh);
+			RenderSystem.colorMask(true, true, true, true);
+			RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
+			RenderSystem.enableCull();
+		}
+
+		MeshData colorMesh = buildForced(level, entries, camera);
+		if (colorMesh != null) {
+			RenderSystem.setShader(GameRenderer::getRendertypeCutoutShader);
+			RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
+			mc.gameRenderer.lightTexture().turnOnLightLayer();
+			RenderSystem.depthFunc(GL11.GL_LEQUAL);
+			BufferUploader.drawWithShader(colorMesh);
+		}
+
+		mc.gameRenderer.lightTexture().turnOffLightLayer();
+		RenderSystem.setShaderFogStart(savedFogStart);
+		RenderSystem.setShaderFogEnd(savedFogEnd);
+		modelView.popMatrix();
+		RenderSystem.applyModelViewMatrix();
 		RenderSystem.depthFunc(GL11.GL_LEQUAL);
 		RenderSystem.depthMask(true);
 		RenderSystem.enableDepthTest();
