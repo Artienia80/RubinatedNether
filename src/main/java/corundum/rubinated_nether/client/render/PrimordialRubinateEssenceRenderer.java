@@ -47,6 +47,18 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 		};
 	}
 
+	public static void updateFrame() {
+		ShaderInstance shader = RNRenderTypes.getPrimordialRubinateEssenceShader();
+		if (shader == null) return;
+		double fov = Minecraft.getInstance().options.fov().get();
+		shader.safeGetUniform("BaseTan").set((float) Math.tan(Math.toRadians(fov) * 0.5));
+	}
+
+	@Override
+	public int getViewDistance() {
+		return 256;
+	}
+
 	@Override
 	public void render(
 			PrimordialRubinateEssenceBlockEntity blockEntity,

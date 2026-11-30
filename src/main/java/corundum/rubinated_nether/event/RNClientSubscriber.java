@@ -352,6 +352,9 @@ public class RNClientSubscriber {
 
     @SubscribeEvent
     public static void onRenderRubinateRealm(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+            corundum.rubinated_nether.client.render.PrimordialRubinateEssenceRenderer.updateFrame();
+        }
         RubinateRealmRenderer.render(event);
     }
 

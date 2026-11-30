@@ -29,6 +29,7 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
@@ -783,6 +784,7 @@ public final class RubinateRealmRenderer {
 			random.setSeed(42L);
 			quads.addAll(model.getQuads(state, i == sides.length ? null : sides[i], random));
 		}
+		quads.removeIf(quad -> quad.getSprite().contents().name().equals(MissingTextureAtlasSprite.getLocation()));
 		QUAD_CACHE.put(state, new CachedQuads(model, quads));
 		return quads;
 	}
