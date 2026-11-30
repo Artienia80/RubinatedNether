@@ -1,8 +1,8 @@
 package corundum.rubinated_nether.content.items;
 
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNDataComponents;
-import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.items.PocketwatchData;
 import corundum.rubinated_nether.content.items.PocketwatchItem;
 import net.minecraft.core.component.DataComponents;
@@ -25,7 +25,7 @@ public class PocketwatchRepairHandler {
         ItemStack left = event.getLeft();
         ItemStack right = event.getRight();
 
-        if (!(left.getItem() instanceof PocketwatchItem) || !right.is(RNTags.Items.GEARBOXES)) {
+        if (!(left.getItem() instanceof PocketwatchItem) || !right.is(RNBlocks.RUBINATE_ESSENCE.get().asItem())) {
             return;
         }
 
@@ -51,7 +51,7 @@ public class PocketwatchRepairHandler {
     @SubscribeEvent
     public static void onAnvilRepair(AnvilRepairEvent event) {
         ItemStack left = event.getLeft();
-        if (!(left.getItem() instanceof PocketwatchItem) || !event.getRight().is(RNTags.Items.GEARBOXES)) {
+        if (!(left.getItem() instanceof PocketwatchItem) || !event.getRight().is(RNBlocks.RUBINATE_ESSENCE.get().asItem())) {
             return;
         }
         if (!left.getOrDefault(RNDataComponents.POCKETWATCH_DATA, PocketwatchData.EMPTY).broken()) {

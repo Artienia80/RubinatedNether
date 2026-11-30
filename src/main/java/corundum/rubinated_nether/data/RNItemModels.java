@@ -62,13 +62,24 @@ public class RNItemModels extends ItemModelProvider {
 		// Block items
 		for (var block : RNBlocks.STAINED_FROSTED_GLASS.values())
 			simpleBlockItem(block.get());
-		withExistingParent("rubinate_essence", modLoc("block/rubinate_essence"));
+		primordialRubinateItem();
+		withExistingParent("rubinate_essence", mcLoc("block/block"))
+				.renderType("minecraft:cutout")
+				.texture("all", modLoc("block/rubinate_essence"))
+				.texture("particle", modLoc("block/rubinate_essence"))
+				.element().from(0, 0, 8).to(16, 16, 8).shade(false)
+				.face(Direction.NORTH).uvs(0, 0, 16, 16).texture("#all").emissivity(15, 15).end()
+				.face(Direction.SOUTH).uvs(0, 0, 16, 16).texture("#all").emissivity(15, 15).end()
+				.end()
+				.element().from(8, 0, 0).to(8, 16, 16).shade(false)
+				.face(Direction.WEST).uvs(0, 0, 16, 16).texture("#all").emissivity(15, 15).end()
+				.face(Direction.EAST).uvs(0, 0, 16, 16).texture("#all").emissivity(15, 15).end()
+				.end();
 		simpleBlockItems(
 				RNBlocks.NETHER_RUBY_ORE,
 				RNBlocks.MOLTEN_RUBY_ORE,
 				RNBlocks.RUBINATED_BLACKSTONE,
 				RNBlocks.RUBY_BLOCK,
-				RNBlocks.PRIMORDIAL_RUBINATE_ESSENCE,
 				RNBlocks.MOLTEN_RUBY_BLOCK,
 				RNBlocks.BLEEDING_OBSIDIAN,
 				RNBlocks.MOLTEN_RUBY_CAULDRON,
@@ -455,6 +466,28 @@ public class RNItemModels extends ItemModelProvider {
 				RNItems.WAXED_TARNISHED_BRONZE_SPAWN_EGG,
 				RNItems.WAXED_CRYSTALLIZED_BRONZE_SPAWN_EGG
 		);
+	}
+
+	private void primordialRubinateItem() {
+		ItemModelBuilder wrapper = getBuilder("primordial_rubinate")
+				.parent(new ModelFile.UncheckedModelFile(mcLoc("builtin/entity")))
+				.texture("particle", modLoc("block/primordial_rubinate"));
+
+		wrapper.transforms()
+				.transform(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND)
+				.rotation(75, 45, 0).translation(0, 2.5f, 0).scale(0.375f, 0.375f, 0.375f).end()
+				.transform(ItemDisplayContext.THIRD_PERSON_LEFT_HAND)
+				.rotation(75, 45, 0).translation(0, 2.5f, 0).scale(0.375f, 0.375f, 0.375f).end()
+				.transform(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND)
+				.rotation(0, 45, 0).scale(0.4f, 0.4f, 0.4f).end()
+				.transform(ItemDisplayContext.FIRST_PERSON_LEFT_HAND)
+				.rotation(0, 225, 0).scale(0.4f, 0.4f, 0.4f).end()
+				.transform(ItemDisplayContext.GROUND)
+				.translation(0, 3, 0).scale(0.25f, 0.25f, 0.25f).end()
+				.transform(ItemDisplayContext.GUI)
+				.rotation(30, 225, 0).scale(0.625f, 0.625f, 0.625f).end()
+				.transform(ItemDisplayContext.FIXED)
+				.scale(0.5f, 0.5f, 0.5f).end();
 	}
 
 	private void carvedRuneItem() {

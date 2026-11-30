@@ -488,6 +488,13 @@ public class RNClientSubscriber {
         event.registerItem(headExtensions, BuiltInRegistries.ITEM.get(RubinatedNether.id(WaxableBlockItem.getWaxableItem(RNBlocks.TARNISHED_BRONZE_HEAD.get().asItem()))));
         event.registerItem(headExtensions, BuiltInRegistries.ITEM.get(RubinatedNether.id(WaxableBlockItem.getWaxableItem(RNBlocks.CRYSTALLIZED_BRONZE_HEAD.get().asItem()))));
 
+        event.registerItem(new IClientItemExtensions() {
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return corundum.rubinated_nether.client.render.PrimordialRubinateItemRenderer.INSTANCE;
+            }
+        }, RNBlocks.PRIMORDIAL_RUBINATE_ESSENCE.get().asItem());
+
         IClientItemExtensions gearboxExtensions = new IClientItemExtensions() {
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {

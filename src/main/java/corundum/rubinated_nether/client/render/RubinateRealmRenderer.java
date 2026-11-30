@@ -251,7 +251,7 @@ public final class RubinateRealmRenderer {
 		if (ACTIVE.isEmpty()) return false;
 		ClientLevel level = Minecraft.getInstance().level;
 		if (level == null) return false;
-		double now = level.getGameTime();
+		double now = level.getGameTime() + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
 		ResourceKey<Level> dimension = level.dimension();
 		for (Event event : ACTIVE) {
 			if (!event.dimension.equals(dimension) && event.mode != MODE_POCKETWATCH) continue;
@@ -259,7 +259,7 @@ public final class RubinateRealmRenderer {
 			if (event.mode == RubinateRealmPayload.MODE_HOLD) return true;
 			double ramp = event.mode == RubinateRealmPayload.MODE_COLLAPSE ? 0.0 : event.duration - TAIL_TICKS;
 			double elapsed = now - event.start;
-			if (elapsed >= 0.0 && elapsed < ramp + (breaksOf(event) - 1) * spacingOf(event)) return true;
+			if (elapsed < ramp + (breaksOf(event) - 1) * spacingOf(event)) return true;
 		}
 		return false;
 	}

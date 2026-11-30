@@ -127,7 +127,7 @@ public class RNJeiPlugin implements IModPlugin {
 						.toList()
 		);
 
-		// Grindstone: shrine stone in one slot -> blank rune, in both slots -> runestone (rules live in RuneGrindstoneHandler)
+		// Grindstone: shrine stone in one slot -> blank rune, shrine stone plus rubinate essence -> runestone (rules live in RuneGrindstoneHandler)
 		ItemStack shrineStone = new ItemStack(RNBlocks.SHRINE_STONE.get());
 		registration.addRecipes(
 				RuneGrindstoneCategory.RECIPE_TYPE,

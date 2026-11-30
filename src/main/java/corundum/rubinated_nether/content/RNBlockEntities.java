@@ -40,12 +40,12 @@ public class RNBlockEntities {
 	);
 
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PrimordialRubinateEssenceBlockEntity>> PRIMORDIAL_RUBINATE_ESSENCE = BLOCK_ENTITY_TYPES.register(
-			"primordial_rubinate_essence",
+			"primordial_rubinate",
 			() -> BlockEntityType.Builder.of(
 					PrimordialRubinateEssenceBlockEntity::new,
 					RNBlocks.PRIMORDIAL_RUBINATE_ESSENCE.get()
 			).build(
-					Util.fetchChoiceType(References.BLOCK_ENTITY, "primordial_rubinate_essence")
+					Util.fetchChoiceType(References.BLOCK_ENTITY, "primordial_rubinate")
 			)
 	);
 

@@ -19,6 +19,7 @@ public class RNJadePlugin implements IWailaPlugin {
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(RubinatedNameProvider.INSTANCE, Block.class);
+        registration.registerBlockIcon(RubinatedNameProvider.INSTANCE, Block.class);
         registration.registerItemStorageClient(RunestoneStorageClientProvider.INSTANCE);
     }
 }

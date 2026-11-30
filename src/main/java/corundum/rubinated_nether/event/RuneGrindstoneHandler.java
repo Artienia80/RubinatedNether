@@ -12,7 +12,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.GrindstoneEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
-/** Grindstone: one shrine stone in either slot becomes a blank rune; one in EACH slot becomes a runestone. */
+/** Grindstone: one shrine stone in either slot becomes a blank rune; a shrine stone plus a rubinate essence (either slot) becomes a runestone. */
 @EventBusSubscriber(modid = RubinatedNether.MODID)
 public class RuneGrindstoneHandler {
 
@@ -20,10 +20,14 @@ public class RuneGrindstoneHandler {
         return stack.is(RNBlocks.SHRINE_STONE.get().asItem());
     }
 
+    private static boolean isEssence(ItemStack stack) {
+        return stack.is(RNBlocks.RUBINATE_ESSENCE.get().asItem());
+    }
+
     public static ItemStack result(ItemStack top, ItemStack bottom) {
         boolean topStone = isShrineStone(top);
         boolean bottomStone = isShrineStone(bottom);
-        if (topStone && bottomStone) {
+        if ((topStone && isEssence(bottom)) || (bottomStone && isEssence(top))) {
             return new ItemStack(RNBlocks.RUNESTONE.get());
         }
         if ((topStone && bottom.isEmpty()) || (bottomStone && top.isEmpty())) {

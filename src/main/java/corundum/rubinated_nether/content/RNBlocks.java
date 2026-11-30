@@ -81,16 +81,17 @@ public class RNBlocks {
 			)
 	);
 
-	public static final DeferredBlock<Block> PRIMORDIAL_RUBINATE_ESSENCE = registerBlockAndItem(
-			"primordial_rubinate_essence",
+	public static final DeferredBlock<Block> PRIMORDIAL_RUBINATE_ESSENCE = registerBlockAndItemWithRarity(
+			"primordial_rubinate",
 			() -> new PrimordialRubinateEssenceBlock(
 					Block.Properties.ofFullCopy(Blocks.CRYING_OBSIDIAN)
 							.mapColor(MapColor.FIRE)
 							.lightLevel($ -> 12)
-			)
+			),
+			RNRarity.RUBINATED_NETHER_RUBY.get()
 	);
 
-	public static final DeferredBlock<Block> RUBINATE_ESSENCE = registerBlockAndItem(
+	public static final DeferredBlock<Block> RUBINATE_ESSENCE = registerBlockAndItemWithRarity(
 			"rubinate_essence",
 			() -> new RubinateEssenceBlock(
 					Block.Properties.of()
@@ -102,7 +103,8 @@ public class RNBlocks {
 							.sound(SoundType.EMPTY)
 							.pushReaction(PushReaction.DESTROY)
 							.lightLevel($ -> 14)
-			)
+			),
+			RNRarity.RUBINATED_NETHER_RUBY.get()
 	);
 
 	public static final DeferredBlock<RotatedPillarBlock> MOLTEN_RUBY_BLOCK = registerBlockAndItem(
@@ -479,14 +481,15 @@ public class RNBlocks {
 			() -> new HangingSignItem(PETRIFIED_HANGING_SIGN.get(), PETRIFIED_WALL_HANGING_SIGN.get(), new Item.Properties().stacksTo(16))
 	);
 
-	public static final DeferredBlock<Block> RUNESTONE = registerBlockAndItem(
+	public static final DeferredBlock<Block> RUNESTONE = registerBlockAndItemWithRarity(
 			"runestone",
 			() -> new RunestoneBlock(
 					Block.Properties
 							.ofFullCopy(Blocks.BASALT)
 							.lightLevel($ -> 2)
 							.noOcclusion()
-			)
+			),
+			RNRarity.RUBINATED_NETHER_RUBY.get()
 	);
 
 	public static final DeferredBlock<Block> SHRINE_STONE = registerShrineStoneBlockAndItem(
@@ -1924,13 +1927,14 @@ public class RNBlocks {
 
 	public static final Map<DyeColor, DeferredBlock<FrostedGlassBlock>> STAINED_FROSTED_GLASS = registerStainedFrostedGlass();
 
-	public static final DeferredBlock<Block> RUBINATION_ALTAR = registerBlockAndItem(
+	public static final DeferredBlock<Block> RUBINATION_ALTAR = registerBlockAndItemWithRarity(
 			"rubination_altar",
 			() -> new RubinationAltarBlock(
 					BlockBehaviour.Properties
 							.ofFullCopy(Blocks.OBSIDIAN)
 							.mapColor(MapColor.NETHER)
-			)
+			),
+			RNRarity.RUBINATED_NETHER_RUBY.get()
 	);
 
 	public static final DeferredBlock<Block> BRAZIER = registerBlockAndItem(

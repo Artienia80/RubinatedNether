@@ -58,25 +58,39 @@ public class PrimordialRubinateEssenceRenderer implements BlockEntityRenderer<Pr
 		BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
 
 		Matrix4f pose = poseStack.last().pose();
-		RenderType type;
-		if (ShaderHelper.isShaderPackInUse()) {
-			type = RenderType.endPortal();
-		} else if (useFastRendering()) {
-			type = RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE_GATEWAY;
-		} else {
-			type = RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE;
-		}
-		VertexConsumer consumer = bufferSource.getBuffer(type);
+		VertexConsumer consumer = bufferSource.getBuffer(renderType());
 
 		for (int f = 0; f < FACES.length; f++) {
 			// Faces shared with another essence block are never visible: don't shade them.
 			if (level != null && level.getBlockState(neighbor.setWithOffset(pos, DIRECTIONS[f])).is(self)) {
 				continue;
 			}
-			float[] face = FACES[f];
-			for (int i = 0; i < 12; i += 3) {
-				consumer.addVertex(pose, face[i], face[i + 1], face[i + 2]);
-			}
+			addFace(consumer, pose, f);
+		}
+	}
+
+	private static RenderType renderType() {
+		if (ShaderHelper.isShaderPackInUse()) {
+			return RenderType.endPortal();
+		}
+		if (useFastRendering()) {
+			return RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE_GATEWAY;
+		}
+		return RNRenderTypes.PRIMORDIAL_RUBINATE_ESSENCE;
+	}
+
+	private static void addFace(VertexConsumer consumer, Matrix4f pose, int face) {
+		float[] vertices = FACES[face];
+		for (int i = 0; i < 12; i += 3) {
+			consumer.addVertex(pose, vertices[i], vertices[i + 1], vertices[i + 2]);
+		}
+	}
+
+	public static void renderItem(PoseStack poseStack, MultiBufferSource bufferSource) {
+		Matrix4f pose = poseStack.last().pose();
+		VertexConsumer consumer = bufferSource.getBuffer(renderType());
+		for (int f = 0; f < FACES.length; f++) {
+			addFace(consumer, pose, f);
 		}
 	}
 }

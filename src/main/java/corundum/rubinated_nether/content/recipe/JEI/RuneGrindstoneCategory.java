@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.content.recipe.JEI;
 
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.content.RNBlocks;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -18,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Shrine stone in one grindstone slot -> blank rune; in both slots -> runestone. */
+/** Shrine stone in one grindstone slot -> blank rune; shrine stone plus rubinate essence -> runestone. */
 public class RuneGrindstoneCategory implements IRecipeCategory<RuneGrindstoneRecipe> {
     public static final ResourceLocation UID = RubinatedNether.id("rune_grindstone");
     public static final RecipeType<RuneGrindstoneRecipe> RECIPE_TYPE = new RecipeType<>(UID, RuneGrindstoneRecipe.class);
@@ -65,7 +66,7 @@ public class RuneGrindstoneCategory implements IRecipeCategory<RuneGrindstoneRec
             builder.addSlot(RecipeIngredientRole.INPUT, INPUT_X + 1, TOP_Y + 1)
                     .addItemStack(recipe.stone());
             builder.addSlot(RecipeIngredientRole.INPUT, INPUT_X + 1, BOTTOM_Y + 1)
-                    .addItemStack(recipe.stone());
+                    .addItemStack(new ItemStack(RNBlocks.RUBINATE_ESSENCE.get()));
         }
         builder.addSlot(RecipeIngredientRole.OUTPUT, OUTPUT_X + 1, OUTPUT_Y + 1)
                 .addItemStack(recipe.output());

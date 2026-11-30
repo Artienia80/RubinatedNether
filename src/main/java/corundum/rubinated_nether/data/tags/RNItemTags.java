@@ -206,7 +206,7 @@ public class RNItemTags extends ItemTagsProvider {
 				RNBlocks.CRYSTALLIZED_BRONZE_GEARBOX.asItem()
 		)
 		// Waxed variants are standalone items registered by registerGearbox, so they must be listed too;
-		// a waxed gearbox is functionally identical, so it should satisfy every gearbox recipe and the pocketwatch repair.
+		// a waxed gearbox is functionally identical, so it should satisfy every gearbox recipe.
 		.addOptional(RubinatedNether.id("waxed_bronze_gearbox"))
 		.addOptional(RubinatedNether.id("waxed_discolored_bronze_gearbox"))
 		.addOptional(RubinatedNether.id("waxed_corroded_bronze_gearbox"))

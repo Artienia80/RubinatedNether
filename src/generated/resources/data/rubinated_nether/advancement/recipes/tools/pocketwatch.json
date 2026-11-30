@@ -21,11 +21,11 @@
       },
       "trigger": "minecraft:inventory_changed"
     },
-    "has_ruby": {
+    "has_rubinate_essence": {
       "conditions": {
         "items": [
           {
-            "items": "rubinated_nether:ruby"
+            "items": "rubinated_nether:rubinate_essence"
           }
         ]
       },
@@ -43,7 +43,7 @@
       "has_the_recipe",
       "has_bronze_scrap",
       "has_gearbox",
-      "has_ruby"
+      "has_rubinate_essence"
     ]
   ],
   "rewards": {
