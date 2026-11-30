@@ -428,6 +428,8 @@ public class RNItemTags extends ItemTagsProvider {
 		this.tag(ItemTags.BOATS).add(RNItems.PETRIFIED_BOAT.get());
 		this.tag(ItemTags.CHEST_BOATS).add(RNItems.PETRIFIED_CHEST_BOAT.get());
 
+		this.tag(RNTags.Items.REALM_INPUT).add(RNBlocks.RUBINATE_ESSENCE.get().asItem());
+
 		this.tag(RNTags.Items.DOWSING_RODS).add(
 				Items.BLAZE_ROD,
 				Items.BREEZE_ROD

@@ -3,6 +3,8 @@ package corundum.rubinated_nether.content.blocks.entities;
 import corundum.rubinated_nether.content.RNBlockEntities;
 import corundum.rubinated_nether.content.RNBlockStateProperties;
 import corundum.rubinated_nether.content.RNBlocks;
+import corundum.rubinated_nether.content.RNTags;
+import corundum.rubinated_nether.content.blocks.RubinateEssenceBlock;
 import corundum.rubinated_nether.content.blocks.RubinationAltarBlock;
 import corundum.rubinated_nether.content.items.Rubination;
 import corundum.rubinated_nether.content.RNParticleTypes;
@@ -35,6 +37,7 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.Nameable;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -286,6 +289,10 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	}
 
 	/** Returns the translation key explaining why the essence cannot be placed, or null when it can. */
+	public boolean isOmenRefusal(String refusal) {
+		return KEY_NEEDS_OMEN.equals(refusal);
+	}
+
 	@Nullable
 	public String essenceRefusal(@Nullable Player giver) {
 		if (this.level == null || this.ritualState != RitualState.EMPTY || !this.ritualItem.isEmpty()) return KEY_NOT_READY;
@@ -336,13 +343,16 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 
 	/** Right click with the essence item: places the flame above the altar. Returns a refusal key, or null on success. */
 	@Nullable
-	public String giveEssence(Player giver) {
+	public String giveEssence(Player giver, ItemStack input) {
 		String refusal = this.essenceRefusal(giver);
 		if (refusal != null) return refusal;
+		if (!input.is(RNTags.Items.REALM_INPUT) || !(input.getItem() instanceof BlockItem blockItem)) return KEY_NOT_READY;
+		BlockState inputState = blockItem.getBlock().defaultBlockState();
+		if (!inputState.is(RNTags.Blocks.REALM_INPUT)) return KEY_NOT_READY;
 		BlockPos above = this.worldPosition.above();
 		BlockState aboveState = this.level.getBlockState(above);
 		if (!aboveState.isAir() && !aboveState.canBeReplaced()) return KEY_NOT_READY;
-		this.level.setBlock(above, RNBlocks.RUBINATE_ESSENCE.get().defaultBlockState(), Block.UPDATE_ALL);
+		this.level.setBlock(above, inputState, Block.UPDATE_ALL);
 		return this.acceptEssence(giver) ? null : KEY_NOT_READY;
 	}
 
@@ -352,9 +362,10 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		this.stopHold(level, this.worldPosition, true);
 		this.ritualState = RitualState.EMPTY;
 		this.creativeRitual = false;
+		ItemStack returned = new ItemStack(level.getBlockState(this.worldPosition.above()).getBlock());
 		level.removeBlock(this.worldPosition.above(), false);
 		this.syncToClients();
-		return new ItemStack(RNBlocks.RUBINATE_ESSENCE.get());
+		return returned;
 	}
 
 	public boolean isHoldingEssence() {
@@ -365,7 +376,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		long time = level.getGameTime();
 		BlockPos above = pos.above();
 
-		if (!level.getBlockState(above).is(RNBlocks.RUBINATE_ESSENCE.get())) {
+		if (!level.getBlockState(above).is(RNTags.Blocks.REALM_INPUT)) {
 			// The flame was destroyed some other way
 			this.stopHold(level, pos, true);
 			this.ritualState = RitualState.EMPTY;
@@ -383,12 +394,10 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 			this.essenceChecked = true;
 			if (!this.hasOmenPlayerAround(level) && this.anyPlayerAround(level)) {
 				// The omen ran out: the flame burns away and the realm collapses
-				level.sendParticles(RNParticleTypes.RUBY_SPIRIT.get(), cx, pos.getY() + 1.4, cz, 10, 0.25, 0.3, 0.25, 0.02);
-				level.sendParticles(RNParticleTypes.RUBY_AURA.get(), cx, pos.getY() + 1.3, cz, 8, 0.25, 0.2, 0.25, 0.0);
 				this.stopHold(level, pos, true);
 				this.ritualState = RitualState.EMPTY;
 				this.creativeRitual = false;
-				level.removeBlock(above, false);
+				RubinateEssenceBlock.dissipate(level, above);
 				this.syncToClients();
 				return;
 			}
@@ -412,7 +421,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 				}
 			} else if (this.viewers.remove(id)) {
 				REALM_LOCKS.remove(id);
-				PacketDistributor.sendToPlayer(player, RubinateRealmPayload.cancel(pos, level.dimension()));
+				PacketDistributor.sendToPlayer(player, RubinateRealmPayload.collapse(pos, level.dimension(), time));
 			}
 		}
 		this.viewers.removeIf(id -> {
@@ -439,7 +448,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	public BeginResult beginHyperrubination(ServerPlayer initiator, ItemStack single) {
 		if (!(this.level instanceof ServerLevel level)) return BeginResult.INVALID;
 		if (this.ritualState != RitualState.ESSENCE
-				|| !level.getBlockState(this.worldPosition.above()).is(RNBlocks.RUBINATE_ESSENCE.get())) return BeginResult.NO_ESSENCE;
+				|| !level.getBlockState(this.worldPosition.above()).is(RNTags.Blocks.REALM_INPUT)) return BeginResult.NO_ESSENCE;
 		if (single.isEmpty() || !Hyperrubination.isEligible(level.registryAccess(), single)) return BeginResult.INVALID;
 
 		boolean creative = initiator.getAbilities().instabuild;
@@ -485,7 +494,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		this.holdActive = false;
 
 		// The flame is replaced by the item
-		level.removeBlock(this.worldPosition.above(), false);
+		RubinateEssenceBlock.dissipate(level, this.worldPosition.above());
 
 		this.sendToParticipants(level, new RubinateRealmPayload(this.worldPosition, level.dimension(), level.getGameTime(), RITUAL_TICKS));
 		level.playSound(null, this.worldPosition, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, 0.6F);
@@ -540,8 +549,9 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 			}
 		}
 		if (hadEssence) {
+			ItemStack input = new ItemStack(level.getBlockState(pos.above()).getBlock());
 			level.removeBlock(pos.above(), false);
-			Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, new ItemStack(RNBlocks.RUBINATE_ESSENCE.get()));
+			Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, input);
 		}
 		this.activeRune = Rubination.EMPTY;
 		this.activeRunestone = null;

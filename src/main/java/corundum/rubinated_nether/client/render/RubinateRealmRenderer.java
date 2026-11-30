@@ -11,15 +11,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
-import corundum.rubinated_nether.content.RNBlockEntities;
-import corundum.rubinated_nether.content.blocks.RubinationAltarBlock;
 import corundum.rubinated_nether.content.blocks.RunestoneBlock;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
 import corundum.rubinated_nether.networking.RubinateRealmPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -47,6 +45,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -58,8 +57,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public final class RubinateRealmRenderer {
 	private static final float RADIUS = 25.0F;
@@ -69,6 +70,7 @@ public final class RubinateRealmRenderer {
 	private static final int MAX_RUNESTONES = RUNESTONE_MATRICES * 4;
 	private static final int RUNESTONE_SCAN_INTERVAL = 10;
 	private static final int RUNESTONE_SCAN_MARGIN = 16;
+	private static final int MAX_IMMUNE_BLOCKS = 4096;
 	private static final float STAGE_B_START = 0.6F;
 	private static final float HOLD_PROGRESS = 0.5F;
 	private static final float OCCUPANCY_START = 0.01F;
@@ -115,8 +117,8 @@ public final class RubinateRealmRenderer {
 
 	private static final List<Event> ACTIVE = new ArrayList<>();
 	private static final List<BlockPos> RUNESTONES = new ArrayList<>();
-	private static final List<BlockPos> BRAZIERS = new ArrayList<>();
-	private static final List<BlockPos> BRAZIER_PENDING = new ArrayList<>();
+	private static final List<BlockPos> IMMUNE_BLOCKS = new ArrayList<>();
+	private static final List<BlockPos> IMMUNE_PENDING = new ArrayList<>();
 	private static ShaderInstance shader;
 	private static TextureTarget depthCopy;
 	private static TextureTarget depthBefore;
@@ -238,36 +240,28 @@ public final class RubinateRealmRenderer {
 		return false;
 	}
 
-	public static boolean keepsParticle(net.minecraft.client.particle.Particle particle) {
-		return particle instanceof corundum.rubinated_nether.client.particles.RubinGlyphParticle
-				|| particle instanceof corundum.rubinated_nether.client.particles.RubinationAltarParticle
-				|| particle instanceof corundum.rubinated_nether.client.particles.RubySpiritParticle
-				|| particle instanceof corundum.rubinated_nether.client.particles.RubyAuraParticle;
-	}
-
 	public static void purgeParticles() {
+		RealmImmunity.trackParticles(Minecraft.getInstance().particleEngine);
 		if (!isActive()) return;
 		for (java.util.Queue<net.minecraft.client.particle.Particle> queue : Minecraft.getInstance().particleEngine.particles.values()) {
-			queue.removeIf(particle -> !keepsParticle(particle));
+			queue.removeIf(particle -> !RealmImmunity.isParticleImmune(particle));
 		}
 	}
 
 	public static boolean shouldMute(SoundInstance sound) {
 		if (ownSounds > 0 || !isActive()) return false;
-		LocalPlayer player = Minecraft.getInstance().player;
-		if (player != null
-				&& sound.getSource() == SoundSource.PLAYERS
-				&& sound.getLocation().getPath().endsWith(".step")
-				&& player.distanceToSqr(sound.getX(), sound.getY(), sound.getZ()) <= 4.0) {
-			return false;
-		}
-		return true;
+		return !RealmImmunity.isSoundImmune(sound);
 	}
 
 	private static void updateMute() {
 		boolean active = isActive();
 		if (active && !muteApplied) {
-			Minecraft.getInstance().getSoundManager().stop();
+			SoundManager manager = Minecraft.getInstance().getSoundManager();
+			for (SoundInstance instance : new ArrayList<>(manager.soundEngine.instanceToChannel.keySet())) {
+				if (!RealmImmunity.isSoundImmune(instance)) {
+					manager.stop(instance);
+				}
+			}
 		}
 		muteApplied = active;
 	}
@@ -332,7 +326,7 @@ public final class RubinateRealmRenderer {
 		hasScanned = false;
 		scanIndex = -1;
 		RUNESTONES.clear();
-		BRAZIERS.clear();
+		IMMUNE_BLOCKS.clear();
 		lastRunestoneScan = -1L;
 		releaseTarget();
 	}
@@ -340,19 +334,30 @@ public final class RubinateRealmRenderer {
 	private static void scanChunk(ClientLevel level, ChunkPos chunkPos, Vec3 camera, double reachSq) {
 		if (!(level.getChunk(chunkPos.x, chunkPos.z, ChunkStatus.FULL, false) instanceof LevelChunk chunk)) return;
 		for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
-			if (blockEntity instanceof corundum.rubinated_nether.content.blocks.entities.BrazierBlockEntity) {
-				BlockPos brazierPos = blockEntity.getBlockPos();
-				if (brazierPos.distToCenterSqr(camera) <= reachSq) {
-					BRAZIER_PENDING.add(brazierPos);
-				}
-				continue;
-			}
 			if (!(blockEntity instanceof RunestoneBlockEntity)) continue;
 			BlockState state = blockEntity.getBlockState();
 			if (state.hasProperty(RunestoneBlock.HALF) && state.getValue(RunestoneBlock.HALF) != DoubleBlockHalf.LOWER) continue;
 			BlockPos pos = blockEntity.getBlockPos();
 			if (pos.distToCenterSqr(camera) <= reachSq) {
 				SCAN_PENDING.add(pos);
+			}
+		}
+		LevelChunkSection[] sections = chunk.getSections();
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		for (int index = 0; index < sections.length; index++) {
+			LevelChunkSection section = sections[index];
+			if (section.hasOnlyAir() || !section.maybeHas(RealmImmunity::isBlockImmune)) continue;
+			int baseY = chunk.getSectionYFromSectionIndex(index) << 4;
+			for (int y = 0; y < 16; y++) {
+				for (int z = 0; z < 16; z++) {
+					for (int x = 0; x < 16; x++) {
+						if (!RealmImmunity.isBlockImmune(section.getBlockState(x, y, z))) continue;
+						cursor.set(chunkPos.getMinBlockX() + x, baseY + y, chunkPos.getMinBlockZ() + z);
+						if (IMMUNE_PENDING.size() < MAX_IMMUNE_BLOCKS && cursor.distToCenterSqr(camera) <= reachSq) {
+							IMMUNE_PENDING.add(cursor.immutable());
+						}
+					}
+				}
 			}
 		}
 	}
@@ -373,7 +378,7 @@ public final class RubinateRealmRenderer {
 			lastRunestoneScan = tick;
 			SCAN_QUEUE.clear();
 			SCAN_PENDING.clear();
-			BRAZIER_PENDING.clear();
+			IMMUNE_PENDING.clear();
 			int minChunkX = Mth.floor(camera.x - reach) >> 4;
 			int maxChunkX = Mth.floor(camera.x + reach) >> 4;
 			int minChunkZ = Mth.floor(camera.z - reach) >> 4;
@@ -398,8 +403,8 @@ public final class RubinateRealmRenderer {
 		if (done || !hasScanned) {
 			RUNESTONES.clear();
 			RUNESTONES.addAll(SCAN_PENDING);
-			BRAZIERS.clear();
-			BRAZIERS.addAll(BRAZIER_PENDING);
+			IMMUNE_BLOCKS.clear();
+			IMMUNE_BLOCKS.addAll(IMMUNE_PENDING);
 		}
 		if (done) {
 			scanIndex = -1;
@@ -566,7 +571,7 @@ public final class RubinateRealmRenderer {
 		RenderLevelStageEvent.Stage stage = event.getStage();
 		if (stage == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
 			warmUp();
-			RealmHiddenBlockEntityRenderer.refresh(RNBlockEntities.RUBINATION_ALTAR.get());
+			RealmHiddenBlockEntityRenderer.refresh();
 			ClientLevel scanLevel = Minecraft.getInstance().level;
 			if (scanLevel != null) {
 				refreshRunestones(scanLevel, event.getCamera().getPosition());
@@ -720,26 +725,16 @@ public final class RubinateRealmRenderer {
 	}
 
 	private static List<Forced> collectForced(ClientLevel level, Vec3 camera, List<BlockPos> altars) {
-		List<Forced> out = new ArrayList<>();
+		Set<BlockPos> positions = new LinkedHashSet<>();
 		for (BlockPos altar : altars) {
-			if (!(level.getBlockState(altar).getBlock() instanceof RubinationAltarBlock)) continue;
-			addForced(level, out, altar);
-			BlockPos flame = altar.above();
-			if (level.getBlockState(flame).getBlock() instanceof corundum.rubinated_nether.content.blocks.RubinateEssenceBlock) {
-				addForced(level, out, flame);
-			}
+			positions.add(altar);
+			positions.add(altar.above());
 		}
-		for (BlockPos brazier : BRAZIERS) {
-			if (!(level.getBlockState(brazier).getBlock() instanceof corundum.rubinated_nether.content.blocks.BrazierBlock)) continue;
-			addForced(level, out, brazier);
-		}
-		for (BlockPos stone : RUNESTONES) {
-			if (!(level.getBlockState(stone).getBlock() instanceof RunestoneBlock)) continue;
-			addForced(level, out, stone);
-			BlockPos upper = stone.above();
-			if (level.getBlockState(upper).getBlock() instanceof RunestoneBlock) {
-				addForced(level, out, upper);
-			}
+		positions.addAll(IMMUNE_BLOCKS);
+		List<Forced> out = new ArrayList<>();
+		for (BlockPos pos : positions) {
+			if (!RealmImmunity.isBlockImmune(level.getBlockState(pos))) continue;
+			addForced(level, out, pos);
 		}
 		return out;
 	}

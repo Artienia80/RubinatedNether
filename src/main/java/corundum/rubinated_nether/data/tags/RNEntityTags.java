@@ -29,5 +29,6 @@ public class RNEntityTags extends EntityTypeTagsProvider {
 			EntityType.WITHER_SKELETON,
 			EntityType.WITHER
 		);
+		tag(RNTags.EntityTypes.REALM_IMMUNE).add(EntityType.PLAYER);
 	}
 }

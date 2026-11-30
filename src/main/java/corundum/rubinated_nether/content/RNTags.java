@@ -2,9 +2,11 @@ package corundum.rubinated_nether.content;
 
 import corundum.rubinated_nether.RubinatedNether;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
@@ -76,6 +78,10 @@ public final class RNTags {
 
 		/** Petrified snags and rinds, stripped or not. Deliberately kept out of minecraft:logs; the chainsaw treats these as trunks. */
 		public static final TagKey<Block> PETRIFIED_LOGS = createTag(Registries.BLOCK, "petrified_logs");
+
+		public static final TagKey<Block> REALM_IMMUNE = createTag(Registries.BLOCK, "realm_immune");
+
+		public static final TagKey<Block> REALM_INPUT = createTag(Registries.BLOCK, "realm_input");
 
 
 	}
@@ -161,12 +167,23 @@ public final class RNTags {
 
 		public static final TagKey<Item> DOWSING_RODS = createTag(Registries.ITEM, "dowsing_rods");
 
+		public static final TagKey<Item> REALM_INPUT = createTag(Registries.ITEM, "realm_input");
+
 
 	}
 
 	public static final class EntityTypes {
 		public static final TagKey<EntityType<?>> NOT_AFFECTED_BY_VENTS = createTag(Registries.ENTITY_TYPE, "not_affected_by_vents");
 		public static final TagKey<EntityType<?>> SOUL_STARVED_SAND_IMMUNE = createTag(Registries.ENTITY_TYPE, "soul_starved_sand_immune");
+		public static final TagKey<EntityType<?>> REALM_IMMUNE = createTag(Registries.ENTITY_TYPE, "realm_immune");
+	}
+
+	public static final class Particles {
+		public static final TagKey<ParticleType<?>> REALM_IMMUNE = createTag(Registries.PARTICLE_TYPE, "realm_immune");
+	}
+
+	public static final class Sounds {
+		public static final TagKey<SoundEvent> REALM_IMMUNE = createTag(Registries.SOUND_EVENT, "realm_immune");
 	}
 
 	public static final class Enchantments {

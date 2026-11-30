@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.content.blocks;
 
 import com.mojang.serialization.MapCodec;
+import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.content.RubinousOmen;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import org.jetbrains.annotations.Nullable;
@@ -28,6 +29,18 @@ public class RubinateEssenceBlock extends Block {
         super(properties);
     }
 
+    public static void dissipate(ServerLevel level, BlockPos pos) {
+        burst(level, pos);
+        level.removeBlock(pos, false);
+    }
+
+    public static void burst(ServerLevel level, BlockPos pos) {
+        double x = pos.getX() + 0.5;
+        double z = pos.getZ() + 0.5;
+        level.sendParticles(RNParticleTypes.RUBY_SPIRIT.get(), x, pos.getY() + 0.4, z, 10, 0.25, 0.3, 0.25, 0.02);
+        level.sendParticles(RNParticleTypes.RUBY_AURA.get(), x, pos.getY() + 0.3, z, 8, 0.25, 0.2, 0.25, 0.0);
+    }
+
     @Override
     protected MapCodec<? extends Block> codec() {
         return CODEC;
@@ -40,7 +53,7 @@ public class RubinateEssenceBlock extends Block {
         if (context.getLevel().getBlockEntity(context.getClickedPos().below()) instanceof RubinationAltarBlockEntity altar) {
             Player player = context.getPlayer();
             String refusal = altar.essenceRefusal(player);
-            if (refusal != null) {
+            if (refusal != null && !altar.isOmenRefusal(refusal)) {
                 if (player != null && !context.getLevel().isClientSide) {
                     player.displayClientMessage(Component.translatable(refusal), true);
                 }
@@ -53,11 +66,15 @@ public class RubinateEssenceBlock extends Block {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide) return;
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        if (placer instanceof Player player && !RubinousOmen.hasOmen(player)) {
+            dissipate(serverLevel, pos);
+            return;
+        }
         if (level.getBlockEntity(pos.below()) instanceof RubinationAltarBlockEntity altar) {
             Player giver = placer instanceof Player player ? player : null;
             if (!altar.acceptEssence(giver)) {
-                level.removeBlock(pos, false);
+                dissipate(serverLevel, pos);
             }
         }
     }
@@ -100,8 +117,7 @@ public class RubinateEssenceBlock extends Block {
             level.scheduleTick(pos, this, CHECK_INTERVAL);
             return;
         }
-        level.sendParticles(ParticleTypes.FLAME, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 12, 0.3, 0.3, 0.3, 0.02);
-        level.removeBlock(pos, false);
+        dissipate(level, pos);
     }
 
     @Override

@@ -50,7 +50,7 @@ public class RNBlockStates extends BlockStateProvider {
 		this.simpleBlock(
 				RNBlocks.RUBINATE_ESSENCE.get(),
 				this.models()
-						.getBuilder("rubinate_essence")
+						.withExistingParent("rubinate_essence", this.mcLoc("block/block"))
 						.renderType("minecraft:cutout")
 						.ao(false)
 						.texture("all", this.modLoc("block/rubinate_essence"))

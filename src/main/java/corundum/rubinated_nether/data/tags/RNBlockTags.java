@@ -494,6 +494,15 @@ public class RNBlockTags extends BlockTagsProvider {
 				Blocks.SOUL_WALL_TORCH
 		);
 
+		this.tag(RNTags.Blocks.REALM_IMMUNE).add(
+				RNBlocks.RUBINATION_ALTAR.get(),
+				RNBlocks.RUNESTONE.get(),
+				RNBlocks.BRAZIER.get(),
+				RNBlocks.RUBINATE_ESSENCE.get()
+		);
+
+		this.tag(RNTags.Blocks.REALM_INPUT).add(RNBlocks.RUBINATE_ESSENCE.get());
+
 		this.tag(RNTags.Blocks.CRYSTALLIZED_BLOCKS).add(
 				RNBlocks.CRYSTALLIZED_BRONZE_BLOCK.get(),
 				RNBlocks.CRYSTALLIZED_CHISELED_BRONZE.get(),

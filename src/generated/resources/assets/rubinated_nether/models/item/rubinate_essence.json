@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "rubinated_nether:block/rubinate_essence"
-  }
+  "parent": "rubinated_nether:block/rubinate_essence"
 }

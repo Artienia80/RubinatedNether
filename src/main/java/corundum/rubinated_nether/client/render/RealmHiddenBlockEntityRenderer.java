@@ -22,7 +22,7 @@ public class RealmHiddenBlockEntityRenderer<T extends BlockEntity> implements Bl
 
 	@Override
 	public void render(T blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-		if (RubinateRealmRenderer.isActive()) return;
+		if (RubinateRealmRenderer.isActive() && !RealmImmunity.isBlockImmune(blockEntity.getBlockState())) return;
 		this.delegate.render(blockEntity, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
 	}
 
@@ -38,7 +38,7 @@ public class RealmHiddenBlockEntityRenderer<T extends BlockEntity> implements Bl
 
 	@Override
 	public boolean shouldRender(T blockEntity, Vec3 cameraPos) {
-		return !RubinateRealmRenderer.isActive() && this.delegate.shouldRender(blockEntity, cameraPos);
+		return (!RubinateRealmRenderer.isActive() || RealmImmunity.isBlockImmune(blockEntity.getBlockState())) && this.delegate.shouldRender(blockEntity, cameraPos);
 	}
 
 	public AABB getRenderBoundingBox(T blockEntity) {
@@ -48,14 +48,14 @@ public class RealmHiddenBlockEntityRenderer<T extends BlockEntity> implements Bl
 	private static Map<BlockEntityType<?>, BlockEntityRenderer<?>> handled;
 
 	@SuppressWarnings({"unchecked", "rawtypes"})
-	public static void refresh(BlockEntityType<?> exempt) {
+	public static void refresh() {
 		BlockEntityRenderDispatcher dispatcher = Minecraft.getInstance().getBlockEntityRenderDispatcher();
 		Map<BlockEntityType<?>, BlockEntityRenderer<?>> current = dispatcher.renderers;
 		if (current == handled) return;
 		Map<BlockEntityType<?>, BlockEntityRenderer<?>> wrapped = new HashMap<>();
 		for (Map.Entry<BlockEntityType<?>, BlockEntityRenderer<?>> entry : current.entrySet()) {
 			BlockEntityRenderer<?> renderer = entry.getValue();
-			boolean keep = entry.getKey() == exempt || renderer instanceof RealmHiddenBlockEntityRenderer;
+			boolean keep = renderer instanceof RealmHiddenBlockEntityRenderer;
 			wrapped.put(entry.getKey(), keep ? renderer : new RealmHiddenBlockEntityRenderer(renderer));
 		}
 		dispatcher.renderers = wrapped;

@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import corundum.rubinated_nether.content.RNBlockEntities;
 import corundum.rubinated_nether.content.RNBlockStateProperties;
 import corundum.rubinated_nether.content.RNBlocks;
+import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
@@ -164,7 +165,7 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 			case ESSENCE:
 				ItemStack inHand = player.getItemInHand(hand);
 				boolean offering = !inHand.isEmpty()
-						&& (inHand.is(RNBlocks.RUBINATE_ESSENCE.get().asItem())
+						&& (inHand.is(RNTags.Items.REALM_INPUT)
 						|| (level instanceof ServerLevel sl && Hyperrubination.isEligible(sl.registryAccess(), inHand)));
 				if (!offering) {
 					ItemStack essence = altar.removeEssence();
@@ -183,12 +184,16 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 			return InteractionResult.PASS;
 		}
 
-		if (held.is(RNBlocks.RUBINATE_ESSENCE.get().asItem())) {
+		if (held.is(RNTags.Items.REALM_INPUT)) {
 			if (altar.getRitualState() != RubinationAltarBlockEntity.RitualState.EMPTY) {
 				return InteractionResult.PASS;
 			}
-			String refusal = altar.giveEssence(serverPlayer);
+			String refusal = altar.giveEssence(serverPlayer, held);
 			if (refusal != null) {
+				if (altar.isOmenRefusal(refusal) && !player.getAbilities().instabuild) {
+					held.shrink(1);
+					RubinateEssenceBlock.burst(serverLevel, pos.above());
+				}
 				serverPlayer.displayClientMessage(Component.translatable(refusal), true);
 				return InteractionResult.CONSUME;
 			}

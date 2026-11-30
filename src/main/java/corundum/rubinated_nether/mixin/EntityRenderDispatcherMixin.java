@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import corundum.rubinated_nether.client.render.RealmImmunity;
 import corundum.rubinated_nether.client.render.RubinateRealmRenderer;
 import corundum.rubinated_nether.content.RNEffects;
 import corundum.rubinated_nether.utils.BrazierTracker;
@@ -22,7 +23,7 @@ public class EntityRenderDispatcherMixin {
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void rubinated_nether$hideInRealm(Entity entity, double x, double y, double z, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
-        if (RubinateRealmRenderer.isActive()) {
+        if (RubinateRealmRenderer.isActive() && !RealmImmunity.isEntityImmune(entity)) {
             ci.cancel();
         }
     }

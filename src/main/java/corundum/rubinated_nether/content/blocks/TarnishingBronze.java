@@ -14,10 +14,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.ChangeOverTimeBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -62,8 +61,8 @@ public interface TarnishingBronze extends ChangeOverTimeBlock<TarnishStage> {
 	}
 
 	static boolean isSoulFire(BlockState state) {
-		return state.is(Blocks.SOUL_FIRE)
-				|| (state.is(Blocks.SOUL_CAMPFIRE) && state.getValue(CampfireBlock.LIT));
+		return state.is(RNTags.Blocks.LIT_SOUL_BLOCKS)
+				&& (!state.hasProperty(BlockStateProperties.LIT) || state.getValue(BlockStateProperties.LIT));
 	}
 
 	static boolean isOverSoulFire(LevelReader level, BlockPos pos) {

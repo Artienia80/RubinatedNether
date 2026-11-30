@@ -49,6 +49,8 @@ public class RNData {
 
 		datagen.addProvider(event.includeClient(), new RNFluidTags(output, lookupProvider, fileHelper));
 		datagen.addProvider(event.includeClient(), new RNEntityTags(output, lookupProvider, fileHelper));
+		datagen.addProvider(event.includeClient(), new RNParticleTags(output, lookupProvider, fileHelper));
+		datagen.addProvider(event.includeClient(), new RNSoundTags(output, lookupProvider, fileHelper));
 		datagen.addProvider(event.includeClient(), new RNEnchantmentTags(output, lookupProvider, fileHelper));
 		datagen.addProvider(event.includeClient(), new RNLanguageProvider(output));
 
