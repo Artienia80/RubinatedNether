@@ -50,6 +50,7 @@ public class StrongboxRenderer implements BlockEntityRenderer<BronzeStrongboxBlo
 
     @Override
     public void render(BronzeStrongboxBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+        if (RubinateRealmRenderer.isActive()) return;
         if (!RNConfig.strongboxItemDisplay) {
             return;
         }

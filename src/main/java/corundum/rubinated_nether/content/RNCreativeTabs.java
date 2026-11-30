@@ -39,7 +39,7 @@ public class RNCreativeTabs {
 					.displayItems((parameters, output) -> {
 						boolean showItems = RNConfig.tabDisplay != RNConfig.TabDisplay.VANILLA_ONLY;
 						// Ruby + molten ruby (items keep the VANILLA_ONLY gate)
-						addItems(output, RNBlocks.RUBY_BLOCK, RNBlocks.PRIMORDIAL_RUBINATE_ESSENCE);
+						addItems(output, RNBlocks.RUBY_BLOCK, RNBlocks.PRIMORDIAL_RUBINATE_ESSENCE, RNBlocks.RUBINATE_ESSENCE);
 						if (showItems) addItems(output, RNItems.RUBY, RNItems.RUBY_SHARD);
 						addItems(output, RNBlocks.MOLTEN_RUBY_BLOCK);
 						if (showItems) addItems(output, RNItems.MOLTEN_RUBY, RNItems.MOLTEN_RUBY_NUGGET);

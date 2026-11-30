@@ -26,6 +26,7 @@ public class VaseBlockEntityRenderer implements BlockEntityRenderer<VaseBlockEnt
     @Override
     public void render(VaseBlockEntity blockEntity, float partialTick, PoseStack poseStack,
                        MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+        if (RubinateRealmRenderer.isActive()) return;
         DoubleBlockHalf half = blockEntity.getBlockState().getValue(BlockStateProperties.DOUBLE_BLOCK_HALF);
         if (half != DoubleBlockHalf.LOWER) return;
 

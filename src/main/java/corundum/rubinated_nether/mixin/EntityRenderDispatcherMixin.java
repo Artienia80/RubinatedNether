@@ -5,7 +5,6 @@ import corundum.rubinated_nether.client.render.RubinateRealmRenderer;
 import corundum.rubinated_nether.content.RNEffects;
 import corundum.rubinated_nether.utils.BrazierTracker;
 import corundum.rubinated_nether.utils.RNConfig;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.entity.Entity;
@@ -23,7 +22,7 @@ public class EntityRenderDispatcherMixin {
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void rubinated_nether$hideInRealm(Entity entity, double x, double y, double z, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
-        if (entity != Minecraft.getInstance().player && RubinateRealmRenderer.isActive()) {
+        if (RubinateRealmRenderer.isActive()) {
             ci.cancel();
         }
     }

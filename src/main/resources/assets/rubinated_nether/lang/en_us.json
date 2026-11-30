@@ -17,6 +17,7 @@
 
   "block.rubinated_nether.ruby_block": "Block of Ruby",
   "block.rubinated_nether.primordial_rubinate_essence": "Primordial Rubinate Essence",
+  "block.rubinated_nether.rubinate_essence": "Rubinate Essence",
   "block.rubinated_nether.molten_ruby_block": "Block of Molten Ruby",
   "block.rubinated_nether.bleeding_obsidian": "Bleeding Obsidian",
   "block.rubinated_nether.molten_ruby_cauldron": "Cauldron with Molten Ruby",
@@ -882,6 +883,7 @@
   "effect.rubinated_nether.brazier_power": "Brazier Power",
   "effect.rubinated_nether.reaping": "Reaping",
   "effect.rubinated_nether.soul_starved": "Soul Starved",
+  "effect.rubinated_nether.rubinous_omen": "Rubinous Omen",
 
   "death.attack.chandelier": "%1$s was embraced by a falling chandelier",
   "death.attack.chandelier.player": "%1$s was embraced by a falling chandelier whilst fighting %2$s",

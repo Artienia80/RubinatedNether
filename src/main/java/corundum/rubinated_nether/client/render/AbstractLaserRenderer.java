@@ -45,6 +45,7 @@ public abstract class AbstractLaserRenderer<T extends AbstractLaserBlockEntity> 
 			int packedLight,
 			int packedOverlay
 	) {
+		if (RubinateRealmRenderer.isActive()) return;
 		var player = Minecraft.getInstance().player;
 
 		boolean hasLens = corundum.rubinated_nether.utils.RubyLensHelper.isWearing(player);

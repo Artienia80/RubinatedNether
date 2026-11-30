@@ -47,6 +47,23 @@ public class RNBlockStates extends BlockStateProvider {
 
 		this.simpleBlock(RNBlocks.RUBY_BLOCK.get());
 		this.simpleBlock(RNBlocks.PRIMORDIAL_RUBINATE_ESSENCE.get());
+		this.simpleBlock(
+				RNBlocks.RUBINATE_ESSENCE.get(),
+				this.models()
+						.getBuilder("rubinate_essence")
+						.renderType("minecraft:cutout")
+						.ao(false)
+						.texture("all", this.modLoc("block/rubinate_essence"))
+						.texture("particle", this.modLoc("block/rubinate_essence"))
+						.element().from(3.5f, 0, 8).to(12.5f, 16, 8).shade(false)
+						.face(Direction.NORTH).uvs(0, 0, 16, 16).texture("#all").end()
+						.face(Direction.SOUTH).uvs(0, 0, 16, 16).texture("#all").end()
+						.end()
+						.element().from(8, 0, 3.5f).to(8, 16, 12.5f).shade(false)
+						.face(Direction.WEST).uvs(0, 0, 16, 16).texture("#all").end()
+						.face(Direction.EAST).uvs(0, 0, 16, 16).texture("#all").end()
+						.end()
+		);
 		this.axisBlock(RNBlocks.MOLTEN_RUBY_BLOCK.get());
 		this.simpleBlock(RNBlocks.BLEEDING_OBSIDIAN.get());
 

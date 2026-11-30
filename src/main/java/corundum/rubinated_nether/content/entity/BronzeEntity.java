@@ -918,6 +918,20 @@ public class BronzeEntity extends TarnishingEntity {
         }
     }
     @Override
+    public void die(DamageSource source) {
+        if (this.level() instanceof ServerLevel serverLevel) {
+            java.util.UUID killer = null;
+            if (source.getEntity() instanceof net.minecraft.world.entity.player.Player attacker) {
+                killer = attacker.getUUID();
+            } else if (this.getKillCredit() instanceof net.minecraft.world.entity.player.Player credited) {
+                killer = credited.getUUID();
+            }
+            RubinousOmen.recordBronzeDeath(serverLevel, this, killer);
+        }
+        super.die(source);
+    }
+
+    @Override
     public boolean hurt(DamageSource source, float amount) {
         if (this.getTarnishLevel().equals(TarnishStage.CRYSTALLIZED) &&
                 source.getDirectEntity() instanceof BronzeShotProjectileEntity) {

@@ -62,6 +62,8 @@ public class RNItemModels extends ItemModelProvider {
 		// Block items
 		for (var block : RNBlocks.STAINED_FROSTED_GLASS.values())
 			simpleBlockItem(block.get());
+		withExistingParent("rubinate_essence", "item/generated")
+				.texture("layer0", modLoc("block/rubinate_essence"));
 		simpleBlockItems(
 				RNBlocks.NETHER_RUBY_ORE,
 				RNBlocks.MOLTEN_RUBY_ORE,

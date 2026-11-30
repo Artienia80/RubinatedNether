@@ -2,7 +2,9 @@ package corundum.rubinated_nether.content.blocks.entities.gearbox;
 
 import com.mojang.datafixers.util.Either;
 import corundum.rubinated_nether.content.RNBlockEntities;
+import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNEntityCreator;
+import corundum.rubinated_nether.content.RubinousOmen;
 import corundum.rubinated_nether.content.TarnishStage;
 import corundum.rubinated_nether.content.blocks.GearboxBlock;
 import corundum.rubinated_nether.content.blocks.TarnishingBronze;
@@ -21,6 +23,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BaseSpawner;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.SpawnData;
@@ -51,6 +54,15 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
     private boolean spawnWaxed = false;
 
     private long lastInput = -1L;
+
+    // Rubinous Omen state
+    private static final int OMEN_SYNC_INTERVAL = 40;
+    private long rubinousUntil = 0L;
+    private int rubinousAmplifier = 0;
+    private boolean rubinousRun = false;
+    private int wavesSpawned = 0;
+    private int wavesCleared = 0;
+    private UUID lastKiller = null;
 
     private final BaseSpawner spawner = new BaseSpawner() {
         public void broadcastEvent(Level level, BlockPos blockPos, int id) {
@@ -90,6 +102,31 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
         this.spawning = true;
         this.aliveWaveBronzes.clear();
         this.allSpawnedBronzes.clear();
+        this.wavesSpawned = 0;
+        this.wavesCleared = 0;
+        this.lastKiller = null;
+        this.rubinousRun = isRubinous();
+        this.setChanged();
+    }
+
+    public boolean isRubinous() {
+        return this.level != null && this.level.getGameTime() < this.rubinousUntil;
+    }
+
+    public boolean isRubinousRun() {
+        return this.rubinousRun;
+    }
+
+    public void setRubinousUntil(long until, int amplifier) {
+        if (until > this.rubinousUntil) {
+            this.rubinousUntil = until;
+        }
+        if (amplifier > this.rubinousAmplifier || this.level == null || this.level.getGameTime() >= this.rubinousUntil) {
+            this.rubinousAmplifier = amplifier;
+        }
+        if (this.spawning || this.coolingDown) {
+            this.rubinousRun = true;
+        }
         this.setChanged();
     }
 
@@ -119,7 +156,67 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
         this.waveTimer = 0;
         this.aliveWaveBronzes.clear();
         this.allSpawnedBronzes.clear();
+        this.wavesSpawned = 0;
+        this.wavesCleared = 0;
+        this.lastKiller = null;
+        this.rubinousRun = false;
         this.setChanged();
+    }
+
+    public void onBronzeKilled(UUID bronze, UUID killer) {
+        if (aliveWaveBronzes.contains(bronze) || allSpawnedBronzes.contains(bronze)) {
+            this.lastKiller = killer;
+            this.setChanged();
+        }
+    }
+
+    private void syncOmen(ServerLevel level) {
+        if (!rubinousRun || level.getGameTime() % OMEN_SYNC_INTERVAL != 0) return;
+        long remaining = this.rubinousUntil - level.getGameTime();
+        if (remaining <= 0) return;
+        for (Player player : RubinousOmen.playersNear(level, this.worldPosition)) {
+            RubinousOmen.give(player, (int) remaining, rubinousAmplifier);
+        }
+    }
+
+    private void trackWaveClears(ServerLevel level) {
+        aliveWaveBronzes.removeIf(uuid -> {
+            Entity e = level.getEntity(uuid);
+            return e == null || e.isRemoved();
+        });
+        if (!aliveWaveBronzes.isEmpty() || wavesCleared >= wavesSpawned) return;
+
+        wavesCleared = wavesSpawned;
+        onWaveCleared(level);
+        this.setChanged();
+    }
+
+    private void onWaveCleared(ServerLevel level) {
+        UUID killer = this.lastKiller;
+        this.lastKiller = null;
+        if (killer == null) return;
+        Player player = level.getPlayerByUUID(killer);
+        if (player == null || !RubinousOmen.isEligible(player) || !RubinousOmen.hasOmen(player)) return;
+        if (RubinousOmen.rollEssence(level, player)) {
+            spawnEssence(level);
+        }
+    }
+
+    private void spawnEssence(ServerLevel level) {
+        BlockPos origin = this.worldPosition;
+        BlockState essence = RNBlocks.RUBINATE_ESSENCE.get().defaultBlockState();
+        for (int attempt = 0; attempt < 40; attempt++) {
+            BlockPos target = origin.offset(
+                    level.getRandom().nextInt(5) - 2,
+                    level.getRandom().nextInt(6),
+                    level.getRandom().nextInt(5) - 2
+            );
+            if (target.equals(origin) || !level.getBlockState(target).isAir()) continue;
+            level.setBlock(target, essence, 3);
+            level.sendParticles(ParticleTypes.FLAME, target.getX() + 0.5, target.getY() + 0.5, target.getZ() + 0.5, 20, 0.3, 0.3, 0.3, 0.03);
+            level.playSound(null, target, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1.0F, 1.2F);
+            return;
+        }
     }
 
     @Override
@@ -134,6 +231,8 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
 
         // Cooldown: wait for all spawned bronzes to die or despawn
         if (coolingDown) {
+            trackWaveClears(serverLevel);
+            syncOmen(serverLevel);
             allSpawnedBronzes.removeIf(uuid -> {
                 Entity e = serverLevel.getEntity(uuid);
                 return e == null || e.isRemoved();
@@ -153,6 +252,9 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
 
         BlockState state = serverLevel.getBlockState(this.worldPosition);
         if (!state.getValue(GearboxBlock.LIT)) return;
+
+        trackWaveClears(serverLevel);
+        syncOmen(serverLevel);
 
         long gameTime = serverLevel.getGameTime();
         if (gameTime % GearboxBlock.STEP_TICKS == 0) {
@@ -189,6 +291,7 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
         int toSpawn = Math.min(waveSize, totalBronzes - bronzesSpawned);
         spawnWave(serverLevel, toSpawn);
         bronzesSpawned += toSpawn;
+        wavesSpawned++;
         waveTimer = waveDelayTicks;
         this.setChanged();
     }
@@ -235,8 +338,7 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
 
     private void finishSpawning(ServerLevel level, BlockState state) {
         spawning = false;
-        aliveWaveBronzes.clear();
-        // Don't clear allSpawnedBronzes — cooldown watches those
+        // Don't clear the bronze lists — cooldown watches them to detect the last wave being cleared
         state = state.setValue(GearboxBlock.LIT, false)
                 .setValue(GearboxBlock.COOLING_DOWN, true);
         level.setBlock(this.worldPosition, state, 3);
@@ -257,6 +359,12 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
         this.spawning = tag.getBoolean("Spawning");
         this.coolingDown = tag.getBoolean("CoolingDown");
         this.lastInput = tag.contains("LastInput") ? tag.getLong("LastInput") : -1L;
+        this.rubinousUntil = tag.getLong("RubinousUntil");
+        this.rubinousAmplifier = tag.getInt("RubinousAmplifier");
+        this.rubinousRun = tag.getBoolean("RubinousRun");
+        this.wavesSpawned = tag.getInt("WavesSpawned");
+        this.wavesCleared = tag.getInt("WavesCleared");
+        this.lastKiller = tag.hasUUID("LastKiller") ? tag.getUUID("LastKiller") : null;
 
         this.aliveWaveBronzes.clear();
         if (tag.contains("AliveWaveBronzes")) {
@@ -292,6 +400,12 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
         tag.putBoolean("Spawning", this.spawning);
         tag.putBoolean("CoolingDown", this.coolingDown);
         tag.putLong("LastInput", this.lastInput);
+        tag.putLong("RubinousUntil", this.rubinousUntil);
+        tag.putInt("RubinousAmplifier", this.rubinousAmplifier);
+        tag.putBoolean("RubinousRun", this.rubinousRun);
+        tag.putInt("WavesSpawned", this.wavesSpawned);
+        tag.putInt("WavesCleared", this.wavesCleared);
+        if (this.lastKiller != null) tag.putUUID("LastKiller", this.lastKiller);
 
         tag.putIntArray("AliveWaveBronzes", toIntArray(this.aliveWaveBronzes));
         tag.putIntArray("AllSpawnedBronzes", toIntArray(this.allSpawnedBronzes));

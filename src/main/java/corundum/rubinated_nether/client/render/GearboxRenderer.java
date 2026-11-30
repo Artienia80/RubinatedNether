@@ -100,6 +100,7 @@ public class GearboxRenderer implements BlockEntityRenderer<GearboxBlockEntity> 
 
     @Override
     public void render(GearboxBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource multiBufferSource, int packedLight, int packedOverlay) {
+        if (RubinateRealmRenderer.isActive()) return;
         Level level = blockEntity.getLevel();
         boolean flag = level != null;
 

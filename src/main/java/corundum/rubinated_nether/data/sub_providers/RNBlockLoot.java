@@ -205,6 +205,7 @@ public class RNBlockLoot extends BlockLootSubProvider {
 		this.dropSelf(RNBlocks.SHRINE_STONE_RUBBLE_WALL.get());
 		this.add(RNBlocks.SUSPICIOUS_SHRINE_STONE_RUBBLE.get(), noDrop());
 		this.add(RNBlocks.SUSPICIOUS_CINDER.get(), noDrop());
+		this.add(RNBlocks.RUBINATE_ESSENCE.get(), noDrop());
 
 		this.dropSelf(RNBlocks.SHRINE_STONE_PILLAR.get());
 

@@ -90,6 +90,21 @@ public class RNBlocks {
 			)
 	);
 
+	public static final DeferredBlock<Block> RUBINATE_ESSENCE = registerBlockAndItem(
+			"rubinate_essence",
+			() -> new RubinateEssenceBlock(
+					Block.Properties.of()
+							.mapColor(MapColor.FIRE)
+							.noCollission()
+							.noOcclusion()
+							.instabreak()
+							.replaceable()
+							.sound(SoundType.EMPTY)
+							.pushReaction(PushReaction.DESTROY)
+							.lightLevel($ -> 14)
+			)
+	);
+
 	public static final DeferredBlock<RotatedPillarBlock> MOLTEN_RUBY_BLOCK = registerBlockAndItem(
 			"molten_ruby_block",
 			() -> new MoltenRubyBlock(

@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
+import corundum.rubinated_nether.content.RNBlockEntities;
 import corundum.rubinated_nether.content.blocks.RubinationAltarBlock;
 import corundum.rubinated_nether.content.blocks.RunestoneBlock;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
@@ -83,7 +84,7 @@ public final class RubinateRealmRenderer {
 	private static final double FINISHED_THRESHOLD = 0.9;
 	private static final int FORCED_MIN_BLOCK_LIGHT = 12;
 	private static final int SCAN_CHUNKS_PER_FRAME = 6;
-	private static final int DEFER_FRAMES = 3;
+	private static final int IDLE_SCAN_MULTIPLIER = 4;
 	private static final float FAR_DEPTH_SCALE = 0.99999F;
 
 	private static final class Event {
@@ -115,7 +116,6 @@ public final class RubinateRealmRenderer {
 	private static boolean muteApplied;
 	private static int ownSounds;
 	private static boolean warmed;
-	private static int deferredFrames;
 	private static boolean hasScanned;
 	private static int scanIndex = -1;
 	private static final List<ChunkPos> SCAN_QUEUE = new ArrayList<>();
@@ -202,6 +202,18 @@ public final class RubinateRealmRenderer {
 		return false;
 	}
 
+	public static boolean keepsParticle(net.minecraft.client.particle.Particle particle) {
+		return particle instanceof corundum.rubinated_nether.client.particles.RubinGlyphParticle
+				|| particle instanceof corundum.rubinated_nether.client.particles.RubinationAltarParticle;
+	}
+
+	public static void purgeParticles() {
+		if (!isActive()) return;
+		for (java.util.Queue<net.minecraft.client.particle.Particle> queue : Minecraft.getInstance().particleEngine.particles.values()) {
+			queue.removeIf(particle -> !keepsParticle(particle));
+		}
+	}
+
 	public static boolean shouldMute(SoundInstance sound) {
 		if (ownSounds > 0 || !isActive()) return false;
 		LocalPlayer player = Minecraft.getInstance().player;
@@ -222,13 +234,57 @@ public final class RubinateRealmRenderer {
 		muteApplied = active;
 	}
 
-	private static void clearFabulousTargets(boolean translucent) {
+	private static void clearFabulousTargets(boolean translucent, boolean weather, boolean clouds) {
 		if (shader == null || !isActive() || ShaderHelper.isShaderPackInUse()) return;
 		Minecraft mc = Minecraft.getInstance();
-		RenderTarget target = translucent ? mc.levelRenderer.getTranslucentTarget() : mc.levelRenderer.getWeatherTarget();
-		if (target == null) return;
-		target.clear(Minecraft.ON_OSX);
-		mc.getMainRenderTarget().bindWrite(true);
+		boolean cleared = false;
+		if (translucent && mc.levelRenderer.getTranslucentTarget() != null) {
+			mc.levelRenderer.getTranslucentTarget().clear(Minecraft.ON_OSX);
+			cleared = true;
+		}
+		if (weather && mc.levelRenderer.getWeatherTarget() != null) {
+			mc.levelRenderer.getWeatherTarget().clear(Minecraft.ON_OSX);
+			cleared = true;
+		}
+		if (clouds && mc.levelRenderer.getCloudsTarget() != null) {
+			mc.levelRenderer.getCloudsTarget().clear(Minecraft.ON_OSX);
+			cleared = true;
+		}
+		if (cleared) {
+			mc.getMainRenderTarget().bindWrite(true);
+		}
+	}
+
+	private static void hideLateLayers() {
+		if (shader == null || !isActive() || ShaderHelper.isShaderPackInUse()) return;
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.levelRenderer.getCloudsTarget() != null) return;
+		Matrix4f savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
+		VertexSorting savedSorting = RenderSystem.getVertexSorting();
+		Matrix4fStack modelView = RenderSystem.getModelViewStack();
+		modelView.pushMatrix();
+		modelView.identity();
+		RenderSystem.applyModelViewMatrix();
+		RenderSystem.setProjectionMatrix(new Matrix4f(), VertexSorting.ORTHOGRAPHIC_Z);
+		RenderSystem.setShader(GameRenderer::getPositionShader);
+		RenderSystem.disableCull();
+		RenderSystem.disableBlend();
+		RenderSystem.enableDepthTest();
+		RenderSystem.depthMask(true);
+		RenderSystem.depthFunc(GL11.GL_ALWAYS);
+		RenderSystem.colorMask(false, false, false, false);
+		BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+		builder.addVertex(-1.0F, -1.0F, -1.0F);
+		builder.addVertex(1.0F, -1.0F, -1.0F);
+		builder.addVertex(1.0F, 1.0F, -1.0F);
+		builder.addVertex(-1.0F, 1.0F, -1.0F);
+		BufferUploader.drawWithShader(builder.buildOrThrow());
+		RenderSystem.colorMask(true, true, true, true);
+		RenderSystem.depthFunc(GL11.GL_LEQUAL);
+		RenderSystem.enableCull();
+		RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
+		modelView.popMatrix();
+		RenderSystem.applyModelViewMatrix();
 	}
 
 	public static void clear() {
@@ -260,7 +316,7 @@ public final class RubinateRealmRenderer {
 		double reachSq = (double) reach * reach;
 		if (scanIndex < 0) {
 			long tick = level.getGameTime();
-			if (lastRunestoneScan >= 0L && tick >= lastRunestoneScan && tick - lastRunestoneScan < RUNESTONE_SCAN_INTERVAL) return;
+			if (lastRunestoneScan >= 0L && tick >= lastRunestoneScan && tick - lastRunestoneScan < RUNESTONE_SCAN_INTERVAL * (ACTIVE.isEmpty() ? IDLE_SCAN_MULTIPLIER : 1)) return;
 			lastRunestoneScan = tick;
 			SCAN_QUEUE.clear();
 			SCAN_PENDING.clear();
@@ -328,7 +384,6 @@ public final class RubinateRealmRenderer {
 			depthBefore.destroyBuffers();
 			depthBefore = null;
 		}
-		deferredFrames = 0;
 	}
 
 	private static TextureTarget syncTarget(TextureTarget target, RenderTarget main) {
@@ -454,16 +509,25 @@ public final class RubinateRealmRenderer {
 		RenderLevelStageEvent.Stage stage = event.getStage();
 		if (stage == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
 			warmUp();
+			RealmHiddenBlockEntityRenderer.refresh(RNBlockEntities.RUBINATION_ALTAR.get());
+			ClientLevel scanLevel = Minecraft.getInstance().level;
+			if (scanLevel != null) {
+				refreshRunestones(scanLevel, event.getCamera().getPosition());
+			}
 			updateMute();
 			updateSounds(event);
 			draw(event, false);
 		} else if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
 			snapshotDepth();
 		} else if (stage == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
-			clearFabulousTargets(true);
+			clearFabulousTargets(true, false, false);
 			draw(event, true);
 		} else if (stage == RenderLevelStageEvent.Stage.AFTER_TRIPWIRE_BLOCKS) {
-			clearFabulousTargets(false);
+			clearFabulousTargets(false, true, false);
+		} else if (stage == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+			hideLateLayers();
+		} else if (stage == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
+			clearFabulousTargets(false, true, true);
 		}
 	}
 
@@ -476,7 +540,6 @@ public final class RubinateRealmRenderer {
 		buffers.endBatch(RenderType.glintTranslucent());
 		buffers.endBatch(RenderType.entityGlint());
 		buffers.endBatch(RenderType.entityGlintDirect());
-		if (depthBefore == null && deferredFrames++ < DEFER_FRAMES) return;
 		RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
 		depthBefore = syncTarget(depthBefore, main);
 		depthBefore.copyDepthFrom(main);
@@ -549,7 +612,6 @@ public final class RubinateRealmRenderer {
 		shader.safeGetUniform("InvProjMat").set(invProj);
 		shader.safeGetUniform("InvViewMat").set(invView);
 		shader.safeGetUniform("Params").set(occupancy, fill, RADIUS, OCCLUSION_RADIUS);
-		refreshRunestones(level, camera);
 		uploadRunestones(camera);
 		for (int i = 0; i < MAX_ALTARS; i++) {
 			String name = "Altar" + i;

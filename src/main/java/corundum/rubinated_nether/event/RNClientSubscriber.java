@@ -350,6 +350,18 @@ public class RNClientSubscriber {
     }
 
     @SubscribeEvent
+    public static void onRubinateRealmHighlight(RenderHighlightEvent.Block event) {
+        if (RubinateRealmRenderer.isActive()) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRubinateRealmParticles(ClientTickEvent.Post event) {
+        RubinateRealmRenderer.purgeParticles();
+    }
+
+    @SubscribeEvent
     public static void onRubinateRealmSound(net.neoforged.neoforge.client.event.sound.PlaySoundEvent event) {
         if (event.getSound() != null && RubinateRealmRenderer.shouldMute(event.getSound())) {
             event.setSound(null);

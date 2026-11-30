@@ -56,6 +56,7 @@ public class BronzeHeadRenderer implements BlockEntityRenderer<BronzeHeadBlockEn
 
 	@Override
 	public void render(BronzeHeadBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+		if (RubinateRealmRenderer.isActive()) return;
 		BlockState state = blockEntity.getBlockState();
 		ResourceLocation texture = textureFor(((BronzeHeadBlock) state.getBlock()).getStage());
 

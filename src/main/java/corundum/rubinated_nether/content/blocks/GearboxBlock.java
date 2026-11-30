@@ -3,6 +3,7 @@ package corundum.rubinated_nether.content.blocks;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import corundum.rubinated_nether.content.RNItems;
+import corundum.rubinated_nether.content.RubinousOmen;
 import corundum.rubinated_nether.content.TarnishStage;
 import corundum.rubinated_nether.content.blocks.entities.gearbox.GearboxBlockEntity;
 import corundum.rubinated_nether.utils.RNAdvancementAwards;
@@ -20,7 +21,6 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -243,16 +243,20 @@ public class GearboxBlock extends TarnishingBronzeBlock implements SimpleWaterlo
         List<Player> nearbyPlayers = level.getEntitiesOfClass(Player.class, scanBox);
         int playerCount = Math.max(1, nearbyPlayers.size());
 
-        // Bad omen check — any nearby player with bad omen
-        boolean hasBadOmen = nearbyPlayers.stream()
-                .anyMatch(p -> p.hasEffect(MobEffects.BAD_OMEN));
+        // Rubinous Omen: Bad Omen converts to it, and it spreads to every player this gearbox detects
+        // and to any gearbox within 32 blocks
+        RubinousOmen.Omen omen = RubinousOmen.detectAndConvert(level, pos);
+        if (omen != null) {
+            RubinousOmen.propagate(level, pos, omen);
+        }
+        boolean rubinous = level.getBlockEntity(pos) instanceof GearboxBlockEntity omenBe && omenBe.isRubinous();
 
         // Apply player count multiplier first
         int totalBronzes = baseTotal * playerCount;
         int waveSize = baseWaveSize * playerCount;
 
-        // Apply bad omen bonus to base total only (not multiplied)
-        if (hasBadOmen) {
+        // Apply rubinous omen bonus to base total only (not multiplied)
+        if (rubinous) {
             totalBronzes += baseTotal / 2;
         }
 
