@@ -2,16 +2,14 @@
 
 uniform float GameTime;
 uniform vec2 ScreenSize;
+uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
 uniform float PixOverride;
 uniform float BaseTan;
 
 in vec3 viewDir;
-flat in float UseRay;
-flat in vec4 InvProj[4];
-flat in vec3 ViewRot[3];
-flat in vec4 Fade[4];
-flat in vec4 Spin[8];
+flat in float Fade[4];
+flat in vec4 Spin[4];
 
 out vec4 fragColor;
 
@@ -21,10 +19,10 @@ const float BLOCK_OCC = 0.45;
 
 void main() {
     vec3 d;
-    if (UseRay > 0.5) {
+    if (ProjMat[3][3] < 0.5) {
         vec2 ndc = gl_FragCoord.xy / ScreenSize * 2.0 - 1.0;
-        vec4 rayClip = mat4(InvProj[0], InvProj[1], InvProj[2], InvProj[3]) * vec4(ndc, 1.0, 1.0);
-        d = normalize(mat3(ViewRot[0], ViewRot[1], ViewRot[2]) * normalize(rayClip.xyz / rayClip.w));
+        vec3 viewRay = vec3((ndc.x + ProjMat[2][0]) / ProjMat[0][0], (ndc.y + ProjMat[2][1]) / ProjMat[1][1], -1.0);
+        d = normalize(viewRay * mat3(ModelViewMat));
     } else {
         d = normalize(viewDir);
     }

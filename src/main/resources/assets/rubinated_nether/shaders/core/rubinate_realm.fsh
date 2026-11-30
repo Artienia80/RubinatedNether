@@ -23,8 +23,8 @@ uniform mat4 Runes2;
 uniform mat4 Runes3;
 
 in vec2 uv;
-flat in vec4 Fade[4];
-flat in vec4 Spin[8];
+flat in float Fade[4];
+flat in vec4 Spin[4];
 
 out vec4 fragColor;
 
@@ -87,12 +87,17 @@ void main() {
     vec3 color = rubinatedBackground(d);
     color += rubinatedLayers(d, Culled, Broken);
 
-    for (int i = 8; i < 32; i++) {
-        float s = EXTRA_START + float(i - 8) * EXTRA_STEP;
-        float reach = clamp((Progress - s) / (1.0 - s), 0.0, 1.0);
-        if (reach > 0.0 && float((i * 13) % 32) >= Culled) {
-            float o = (exp2(EXTRA_SPAN * reach) - 1.0) / 99.0;
-            color += COLORS[i & 7] * runeValue(d, i, o);
+    for (int grp = 1; grp < 4; grp++) {
+        vec3 rotated = runeGroupRotation(grp) * d;
+        uint salt = 2654435769u * uint(grp);
+        for (int j = 0; j < 8; j++) {
+            int i = grp * 8 + j;
+            float s = EXTRA_START + float(i - 8) * EXTRA_STEP;
+            float reach = clamp((Progress - s) / (1.0 - s), 0.0, 1.0);
+            if (reach > 0.0 && float((i * 13) % 32) >= Culled) {
+                float o = (exp2(EXTRA_SPAN * reach) - 1.0) / 99.0;
+                color += COLORS[j] * runeValueBase(rotated, j, o, salt);
+            }
         }
     }
 

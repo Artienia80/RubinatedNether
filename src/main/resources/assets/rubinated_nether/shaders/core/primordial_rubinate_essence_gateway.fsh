@@ -1,7 +1,5 @@
 #version 150
 
-#moj_import <matrix.glsl>
-
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 
@@ -29,34 +27,37 @@ const vec3[] COLORS = vec3[](
     vec3(0.080955, 0.314821, 0.661491)
 );
 
-const mat4 SCALE_TRANSLATE = mat4(
-    0.5, 0.0, 0.0, 0.25,
-    0.0, 0.5, 0.0, 0.25,
-    0.0, 0.0, 1.0, 0.0,
-    0.0, 0.0, 0.0, 1.0
+const vec4[] LAYER_PARAMS = vec4[](
+    vec4(0.939692621, 0.342020143, 4.250000, 8.750000000),
+    vec4(0.719339800, 0.694658370, 4.000000, 4.500000000),
+    vec4(0.309016994, 0.951056516, 3.750000, 3.083333333),
+    vec4(-0.241921896, 0.970295726, 3.500000, 2.375000000),
+    vec4(-0.766044443, 0.642787610, 3.250000, 1.950000000),
+    vec4(-1.000000000, 0.000000000, 3.000000, 1.666666667),
+    vec4(-0.719339800, -0.694658370, 2.750000, 1.464285714),
+    vec4(0.034899497, -0.999390827, 2.500000, 1.312500000),
+    vec4(0.809016994, -0.587785252, 2.250000, 1.194444444),
+    vec4(0.939692621, 0.342020143, 2.000000, 1.100000000),
+    vec4(0.173648178, 0.984807753, 1.750000, 1.022727273),
+    vec4(-0.809016994, 0.587785252, 1.500000, 0.958333333),
+    vec4(-0.848048096, -0.529919264, 1.250000, 0.903846154),
+    vec4(0.241921896, -0.970295726, 1.000000, 0.857142857),
+    vec4(1.000000000, -0.000000000, 0.750000, 0.816666667),
+    vec4(0.173648178, 0.984807753, 0.500000, 0.781250000)
 );
-
-mat4 end_portal_layer(float layer) {
-    mat4 translate = mat4(
-        1.0, 0.0, 0.0, 17.0 / layer,
-        0.0, 1.0, 0.0, (2.0 + layer / 1.5) * (GameTime * 1.5),
-        0.0, 0.0, 1.0, 0.0,
-        0.0, 0.0, 0.0, 1.0
-    );
-
-    mat2 rotate = mat2_rotate_z(radians((layer * layer * 4321.0 + layer * 9.0) * 2.0));
-
-    mat2 scale = mat2((4.5 - layer / 4.0) * 2.0);
-
-    return mat4(scale * rotate) * translate * SCALE_TRANSLATE;
-}
 
 out vec4 fragColor;
 
 void main() {
     vec3 color = textureProj(Sampler0, texProj0).rgb * COLORS[0];
     for (int i = 0; i < EndPortalLayers; i++) {
-        color += textureProj(Sampler1, texProj0 * end_portal_layer(float(i + 1))).rgb * COLORS[i];
+        vec4 p = LAYER_PARAMS[i];
+        vec2 rotated = vec2(
+            texProj0.x * p.x + texProj0.y * p.y,
+            texProj0.y * p.x - texProj0.x * p.y
+        );
+        vec2 uv = rotated * p.z + texProj0.w * vec2(p.w, 0.25 + 0.5 * float(i + 4) * GameTime);
+        color += textureProj(Sampler1, vec4(uv, texProj0.z, texProj0.w)).rgb * COLORS[i];
     }
     fragColor = vec4(color.b + 0.5 * color.g, color.r, 0.3 * color.g, 1.0);
 }

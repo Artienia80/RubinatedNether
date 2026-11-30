@@ -5,8 +5,8 @@ uniform float GameTime;
 in vec3 Position;
 
 out vec2 uv;
-flat out vec4 Fade[4];
-flat out vec4 Spin[8];
+flat out float Fade[4];
+flat out vec4 Spin[4];
 
 #moj_import <rubinated_drift.glsl>
 
