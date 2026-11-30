@@ -1,6 +1,10 @@
 package corundum.rubinated_nether.content.blocks.entities;
 
 import corundum.rubinated_nether.content.RNBlockEntities;
+import corundum.rubinated_nether.content.RNBlockStateProperties;
+import corundum.rubinated_nether.content.RNBlocks;
+import corundum.rubinated_nether.content.blocks.RubinationAltarBlock;
+import corundum.rubinated_nether.content.items.Rubination;
 import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.content.RubinationConverter;
 import corundum.rubinated_nether.content.items.Hyperrubination;
@@ -9,6 +13,10 @@ import corundum.rubinated_nether.utils.RNAdvancementAwards;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.Vec3;
+import corundum.rubinated_nether.content.RubinousOmen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -26,6 +34,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.Nameable;
 import net.minecraft.world.entity.player.Player;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -47,7 +56,16 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	public enum RitualState {
 		EMPTY,
 		RUNNING,
-		COMPLETE
+		COMPLETE,
+		ESSENCE
+	}
+
+	public enum BeginResult {
+		STARTED,
+		NO_ESSENCE,
+		NOT_READY,
+		NO_RUNE,
+		INVALID
 	}
 
 	public static final int RITUAL_TICKS = 530;
@@ -55,6 +73,11 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 
 	private static final int REALM_UNLOCK_TICKS = 4;
 	private static final int REALM_LOCK_GRACE = 3;
+	/** Players with the Rubinous Omen within this many blocks are inside the realm and cannot leave it. */
+	public static final double REALM_RADIUS = 256.0;
+	private static final String KEY_NOT_READY = "message.rubinated_nether.hyperrubination_not_ready";
+	private static final String KEY_NEEDS_OMEN = "message.rubinated_nether.hyperrubination_needs_omen";
+	private static final int VALIDATE_INTERVAL = 20;
 	private static final Map<UUID, RealmLock> REALM_LOCKS = new ConcurrentHashMap<>();
 
 	private record RealmLock(ResourceKey<Level> dimension, long until) {
@@ -93,6 +116,13 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	private final Set<UUID> participants = new HashSet<>();
 	private boolean resyncPending;
 	private boolean creativeRitual;
+	private Rubination activeRune = Rubination.EMPTY;
+	private BlockPos activeRunestone;
+
+	// Essence hold state (server only; rebuilt after load)
+	private final Set<UUID> viewers = new HashSet<>();
+	private boolean holdActive;
+	private boolean essenceChecked;
 
 	private final List<BlockPos> emitters = new ArrayList<>();
 	private int scanCooldown;
@@ -117,6 +147,10 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	private void serverTick(Level level, BlockPos pos, BlockState state) {
 		if (this.ritualState == RitualState.RUNNING && level instanceof ServerLevel serverLevel) {
 			this.tickRitual(serverLevel, pos, state);
+			return;
+		}
+		if (this.ritualState == RitualState.ESSENCE && level instanceof ServerLevel serverLevel) {
+			this.tickEssence(serverLevel, pos);
 			return;
 		}
 		if (Math.floorMod(level.getGameTime() + pos.asLong(), (long) CHECK_INTERVAL) != 0L) return;
@@ -154,6 +188,8 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 			return;
 		}
 		this.ritualTicksLeft--;
+		this.keepLoaded(level);
+		this.enforceParticipantWalls(level, pos);
 		if (this.ritualTicksLeft > REALM_UNLOCK_TICKS) {
 			RealmLock lock = new RealmLock(level.dimension(), level.getGameTime() + REALM_LOCK_GRACE);
 			for (UUID id : this.participants) {
@@ -162,6 +198,10 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		} else {
 			this.releaseRealmLocks();
 		}
+		if (this.ritualTicksLeft > 0 && this.ritualTicksLeft % VALIDATE_INTERVAL == 0 && !this.isRitualStillValid(level, pos)) {
+			this.collapseRitual(level, pos);
+			return;
+		}
 		if (this.ritualTicksLeft <= 0) {
 			this.completeRitual(level, pos, state);
 		} else if (this.ritualTicksLeft % 20 == 0) {
@@ -169,13 +209,254 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		}
 	}
 
-	public boolean beginHyperrubination(ServerPlayer initiator, ItemStack single) {
-		if (!(this.level instanceof ServerLevel level)) return false;
-		if (this.ritualState != RitualState.EMPTY || !this.ritualItem.isEmpty()) return false;
-		if (single.isEmpty() || !Hyperrubination.isEligible(level.registryAccess(), single)) return false;
-		boolean creative = initiator.getAbilities().instabuild;
-		if (!creative && !RubinationConverter.hasEnoughRubinatedBlocks(level, this.worldPosition)) return false;
+	private boolean isRitualStillValid(ServerLevel level, BlockPos pos) {
+		if (!this.creativeRitual && !RubinationConverter.hasEnoughRubinatedBlocks(level, pos)) return false;
+		return this.isActiveRunestoneIntact(level);
+	}
 
+	private boolean isActiveRunestoneIntact(Level level) {
+		if (this.activeRunestone == null || this.activeRune == Rubination.EMPTY) return true;
+		BlockState stone = level.getBlockState(this.activeRunestone);
+		return stone.is(RNBlocks.RUNESTONE.get())
+				&& stone.getValue(RNBlockStateProperties.HAS_RUNE) == this.activeRune;
+	}
+
+	@Nullable
+	private static BlockPos findRunestone(Level level, BlockPos altarPos, Rubination rune) {
+		for (BlockPos offset : RubinationAltarBlock.RUNESTONE_OFFSETS) {
+			BlockPos candidate = altarPos.offset(offset);
+			BlockState stone = level.getBlockState(candidate);
+			if (stone.is(RNBlocks.RUNESTONE.get()) && stone.getValue(RNBlockStateProperties.HAS_RUNE) == rune) {
+				return candidate;
+			}
+		}
+		return null;
+	}
+
+	/** Winds the running ritual down with the breaking animation; the unchanged item stays on the altar. */
+	private void collapseRitual(ServerLevel level, BlockPos pos) {
+		this.sendToParticipants(level, RubinateRealmPayload.collapse(pos, level.dimension(), level.getGameTime()));
+		this.releaseRealmLocks();
+		this.participants.clear();
+		this.ritualState = this.ritualItem.isEmpty() ? RitualState.EMPTY : RitualState.COMPLETE;
+		this.ritualTicksLeft = 0;
+		this.creativeRitual = false;
+		this.activeRune = Rubination.EMPTY;
+		this.activeRunestone = null;
+		this.syncToClients();
+	}
+
+	// ---- Rubinate Essence (a flame block sits on top of the altar) ----
+
+	private static boolean isRealmMember(ServerPlayer player, double cx, double cy, double cz) {
+		return !player.isSpectator() && RubinousOmen.hasOmen(player)
+				&& player.distanceToSqr(cx, cy, cz) <= REALM_RADIUS * REALM_RADIUS;
+	}
+
+	/** Keeps the altar's chunk ticking while a realm is up, so the wall and the checks keep working far away. */
+	private void keepLoaded(ServerLevel level) {
+		ChunkPos chunk = new ChunkPos(this.worldPosition);
+		level.getChunkSource().addRegionTicket(TicketType.UNKNOWN, chunk, 2, chunk);
+	}
+
+	/** Invisible wall: realm players cannot get further than REALM_RADIUS from the altar. */
+	private static void enforceWall(ServerPlayer player, double cx, double cy, double cz) {
+		double dx = player.getX() - cx;
+		double dy = player.getY() - cy;
+		double dz = player.getZ() - cz;
+		double distSq = dx * dx + dy * dy + dz * dz;
+		if (distSq <= REALM_RADIUS * REALM_RADIUS) return;
+		double k = (REALM_RADIUS - 0.5) / Math.sqrt(distSq);
+		if (player.isPassenger()) player.stopRiding();
+		player.connection.teleport(cx + dx * k, cy + dy * k, cz + dz * k, player.getYRot(), player.getXRot());
+		player.setDeltaMovement(Vec3.ZERO);
+		player.hurtMarked = true;
+	}
+
+	private void enforceParticipantWalls(ServerLevel level, BlockPos pos) {
+		double cx = pos.getX() + 0.5;
+		double cy = pos.getY() + 0.5;
+		double cz = pos.getZ() + 0.5;
+		for (UUID id : this.participants) {
+			ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
+			if (player != null && player.level() == level) {
+				enforceWall(player, cx, cy, cz);
+			}
+		}
+	}
+
+	/** Returns the translation key explaining why the essence cannot be placed, or null when it can. */
+	@Nullable
+	public String essenceRefusal(@Nullable Player giver) {
+		if (this.level == null || this.ritualState != RitualState.EMPTY || !this.ritualItem.isEmpty()) return KEY_NOT_READY;
+		if (giver != null && !RubinousOmen.hasOmen(giver)) return KEY_NEEDS_OMEN;
+		boolean creative = giver != null && giver.getAbilities().instabuild;
+		if (this.level.isClientSide) {
+			return creative || this.ready ? null : KEY_NOT_READY;
+		}
+		if (giver == null && this.level instanceof ServerLevel serverLevel && !this.hasOmenPlayerAround(serverLevel)) return KEY_NEEDS_OMEN;
+		if (!creative && !RubinationConverter.hasEnoughRubinatedBlocks(this.level, this.worldPosition)) return KEY_NOT_READY;
+		return null;
+	}
+
+	private boolean hasOmenPlayerAround(ServerLevel level) {
+		double cx = this.worldPosition.getX() + 0.5;
+		double cy = this.worldPosition.getY() + 0.5;
+		double cz = this.worldPosition.getZ() + 0.5;
+		for (ServerPlayer player : level.players()) {
+			if (isRealmMember(player, cx, cy, cz)) return true;
+		}
+		return false;
+	}
+
+	private boolean anyPlayerAround(ServerLevel level) {
+		double cx = this.worldPosition.getX() + 0.5;
+		double cy = this.worldPosition.getY() + 0.5;
+		double cz = this.worldPosition.getZ() + 0.5;
+		for (ServerPlayer player : level.players()) {
+			if (!player.isSpectator() && player.distanceToSqr(cx, cy, cz) <= REALM_RADIUS * REALM_RADIUS) return true;
+		}
+		return false;
+	}
+
+	/** The flame block has already been placed above the altar; start tracking it. */
+	public boolean acceptEssence(@Nullable Player giver) {
+		if (!(this.level instanceof ServerLevel level)) return false;
+		if (this.essenceRefusal(giver) != null) return false;
+
+		this.ritualState = RitualState.ESSENCE;
+		this.creativeRitual = giver != null && giver.getAbilities().instabuild;
+		this.viewers.clear();
+		this.holdActive = false;
+		this.essenceChecked = false;
+		level.playSound(null, this.worldPosition, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, 0.6F);
+		this.syncToClients();
+		return true;
+	}
+
+	/** Right click with the essence item: places the flame above the altar. Returns a refusal key, or null on success. */
+	@Nullable
+	public String giveEssence(Player giver) {
+		String refusal = this.essenceRefusal(giver);
+		if (refusal != null) return refusal;
+		BlockPos above = this.worldPosition.above();
+		BlockState aboveState = this.level.getBlockState(above);
+		if (!aboveState.isAir() && !aboveState.canBeReplaced()) return KEY_NOT_READY;
+		this.level.setBlock(above, RNBlocks.RUBINATE_ESSENCE.get().defaultBlockState(), Block.UPDATE_ALL);
+		return this.acceptEssence(giver) ? null : KEY_NOT_READY;
+	}
+
+	/** Takes the flame back (right click) and collapses the realm. */
+	public ItemStack removeEssence() {
+		if (this.ritualState != RitualState.ESSENCE || !(this.level instanceof ServerLevel level)) return ItemStack.EMPTY;
+		this.stopHold(level, this.worldPosition, true);
+		this.ritualState = RitualState.EMPTY;
+		this.creativeRitual = false;
+		level.removeBlock(this.worldPosition.above(), false);
+		this.syncToClients();
+		return new ItemStack(RNBlocks.RUBINATE_ESSENCE.get());
+	}
+
+	public boolean isHoldingEssence() {
+		return this.ritualState == RitualState.ESSENCE;
+	}
+
+	private void tickEssence(ServerLevel level, BlockPos pos) {
+		long time = level.getGameTime();
+		BlockPos above = pos.above();
+
+		if (!level.getBlockState(above).is(RNBlocks.RUBINATE_ESSENCE.get())) {
+			// The flame was destroyed some other way
+			this.stopHold(level, pos, true);
+			this.ritualState = RitualState.EMPTY;
+			this.creativeRitual = false;
+			this.syncToClients();
+			return;
+		}
+
+		this.keepLoaded(level);
+		double cx = pos.getX() + 0.5;
+		double cy = pos.getY() + 0.5;
+		double cz = pos.getZ() + 0.5;
+
+		if (!this.essenceChecked || Math.floorMod(time + pos.asLong(), (long) VALIDATE_INTERVAL) == 0L) {
+			this.essenceChecked = true;
+			if (!this.hasOmenPlayerAround(level) && this.anyPlayerAround(level)) {
+				// The omen ran out: the flame burns away and the realm collapses
+				level.sendParticles(RNParticleTypes.RUBY_SPIRIT.get(), cx, pos.getY() + 1.4, cz, 10, 0.25, 0.3, 0.25, 0.02);
+				level.sendParticles(RNParticleTypes.RUBY_AURA.get(), cx, pos.getY() + 1.3, cz, 8, 0.25, 0.2, 0.25, 0.0);
+				this.stopHold(level, pos, true);
+				this.ritualState = RitualState.EMPTY;
+				this.creativeRitual = false;
+				level.removeBlock(above, false);
+				this.syncToClients();
+				return;
+			}
+			boolean ok = this.creativeRitual || RubinationConverter.hasEnoughRubinatedBlocks(level, pos);
+			if (ok && !this.holdActive) {
+				this.holdActive = true;
+				this.viewers.clear();
+			} else if (!ok && this.holdActive) {
+				this.stopHold(level, pos, true);
+			}
+		}
+		if (!this.holdActive) return;
+
+		for (ServerPlayer player : level.players()) {
+			UUID id = player.getUUID();
+			if (isRealmMember(player, cx, cy, cz)) {
+				REALM_LOCKS.put(id, new RealmLock(level.dimension(), time + REALM_LOCK_GRACE));
+				enforceWall(player, cx, cy, cz);
+				if (this.viewers.add(id)) {
+					PacketDistributor.sendToPlayer(player, RubinateRealmPayload.hold(pos, level.dimension(), time));
+				}
+			} else if (this.viewers.remove(id)) {
+				REALM_LOCKS.remove(id);
+				PacketDistributor.sendToPlayer(player, RubinateRealmPayload.cancel(pos, level.dimension()));
+			}
+		}
+		this.viewers.removeIf(id -> {
+			ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
+			return player == null || player.level() != level;
+		});
+	}
+
+	/** Ends the indefinite realm; with animate the realm players see the breaking animation. */
+	private void stopHold(ServerLevel level, BlockPos pos, boolean animate) {
+		for (UUID id : this.viewers) {
+			REALM_LOCKS.remove(id);
+			ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
+			if (player != null && player.level() == level) {
+				PacketDistributor.sendToPlayer(player, animate
+						? RubinateRealmPayload.collapse(pos, level.dimension(), level.getGameTime())
+						: RubinateRealmPayload.cancel(pos, level.dimension()));
+			}
+		}
+		this.viewers.clear();
+		this.holdActive = false;
+	}
+
+	public BeginResult beginHyperrubination(ServerPlayer initiator, ItemStack single) {
+		if (!(this.level instanceof ServerLevel level)) return BeginResult.INVALID;
+		if (this.ritualState != RitualState.ESSENCE
+				|| !level.getBlockState(this.worldPosition.above()).is(RNBlocks.RUBINATE_ESSENCE.get())) return BeginResult.NO_ESSENCE;
+		if (single.isEmpty() || !Hyperrubination.isEligible(level.registryAccess(), single)) return BeginResult.INVALID;
+
+		boolean creative = initiator.getAbilities().instabuild;
+		if (!creative && !RubinationConverter.hasEnoughRubinatedBlocks(level, this.worldPosition)) return BeginResult.NOT_READY;
+
+		Rubination rune = Rubination.EMPTY;
+		BlockPos runestone = null;
+		if (!creative) {
+			Rubination needed = Hyperrubination.rubinationOf(level.registryAccess(), single);
+			if (needed == null) return BeginResult.INVALID;
+			runestone = findRunestone(level, this.worldPosition, needed);
+			if (runestone == null) return BeginResult.NO_RUNE;
+			rune = needed;
+		}
+
+		this.activeRune = rune;
+		this.activeRunestone = runestone;
 		this.creativeRitual = creative;
 		this.ritualItem = single.copyWithCount(1);
 		this.ritualState = RitualState.RUNNING;
@@ -183,19 +464,33 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		this.resyncPending = false;
 		this.participants.clear();
 
+		// Only players with the Rubinous Omen take part in the ritual
 		double cx = this.worldPosition.getX() + 0.5;
 		double cy = this.worldPosition.getY() + 0.5;
 		double cz = this.worldPosition.getZ() + 0.5;
 		for (ServerPlayer player : level.players()) {
-			if (player == initiator || player.distanceToSqr(cx, cy, cz) <= PARTICIPANT_RANGE * PARTICIPANT_RANGE) {
+			if (isRealmMember(player, cx, cy, cz)) {
 				this.participants.add(player.getUUID());
 			}
 		}
+		for (UUID id : this.viewers) {
+			if (this.participants.contains(id)) continue;
+			REALM_LOCKS.remove(id);
+			ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
+			if (player != null && player.level() == level) {
+				PacketDistributor.sendToPlayer(player, RubinateRealmPayload.cancel(this.worldPosition, level.dimension()));
+			}
+		}
+		this.viewers.clear();
+		this.holdActive = false;
+
+		// The flame is replaced by the item
+		level.removeBlock(this.worldPosition.above(), false);
 
 		this.sendToParticipants(level, new RubinateRealmPayload(this.worldPosition, level.dimension(), level.getGameTime(), RITUAL_TICKS));
 		level.playSound(null, this.worldPosition, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, 0.6F);
 		this.syncToClients();
-		return true;
+		return BeginResult.STARTED;
 	}
 
 	private void completeRitual(ServerLevel level, BlockPos pos, BlockState state) {
@@ -213,6 +508,8 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 			}
 		}
 		this.creativeRitual = false;
+		this.activeRune = Rubination.EMPTY;
+		this.activeRunestone = null;
 
 		this.ritualState = RitualState.COMPLETE;
 		this.ritualTicksLeft = 0;
@@ -234,9 +531,20 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 
 	public void dropRitualItem(Level level, BlockPos pos) {
 		if (level.isClientSide) return;
-		if (this.ritualState == RitualState.RUNNING && level instanceof ServerLevel serverLevel) {
-			this.sendToParticipants(serverLevel, RubinateRealmPayload.cancel(pos, serverLevel.dimension()));
+		boolean hadEssence = this.ritualState == RitualState.ESSENCE;
+		if (level instanceof ServerLevel serverLevel) {
+			if (this.ritualState == RitualState.RUNNING) {
+				this.sendToParticipants(serverLevel, RubinateRealmPayload.collapse(pos, serverLevel.dimension(), serverLevel.getGameTime()));
+			} else if (hadEssence) {
+				this.stopHold(serverLevel, pos, true);
+			}
 		}
+		if (hadEssence) {
+			level.removeBlock(pos.above(), false);
+			Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, new ItemStack(RNBlocks.RUBINATE_ESSENCE.get()));
+		}
+		this.activeRune = Rubination.EMPTY;
+		this.activeRunestone = null;
 		ItemStack out = this.ritualItem;
 		this.ritualItem = ItemStack.EMPTY;
 		this.ritualState = RitualState.EMPTY;
@@ -257,6 +565,8 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		this.ritualItem = ItemStack.EMPTY;
 		this.ritualTicksLeft = 0;
 		this.creativeRitual = false;
+		this.activeRune = Rubination.EMPTY;
+		this.activeRunestone = null;
 		this.syncToClients();
 	}
 
@@ -353,12 +663,14 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 				: ItemStack.EMPTY;
 		this.ritualTicksLeft = tag.getInt("RitualTicksLeft");
 		this.creativeRitual = tag.getBoolean("CreativeRitual");
+		this.activeRune = Rubination.byNameOrEmpty(tag.getString("ActiveRune"));
+		this.activeRunestone = tag.contains("ActiveRunestone") ? BlockPos.of(tag.getLong("ActiveRunestone")) : null;
 		this.participants.clear();
 		ListTag list = tag.getList("Participants", Tag.TAG_INT_ARRAY);
 		for (int i = 0; i < list.size(); i++) {
 			this.participants.add(NbtUtils.loadUUID(list.get(i)));
 		}
-		if (this.ritualItem.isEmpty() && this.ritualState != RitualState.EMPTY) {
+		if (this.ritualItem.isEmpty() && this.ritualState != RitualState.EMPTY && this.ritualState != RitualState.ESSENCE) {
 			this.ritualState = RitualState.EMPTY;
 		}
 	}
@@ -370,6 +682,8 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		}
 		tag.putInt("RitualTicksLeft", this.ritualTicksLeft);
 		tag.putBoolean("CreativeRitual", this.creativeRitual);
+		tag.putString("ActiveRune", this.activeRune.getSerializedName());
+		if (this.activeRunestone != null) tag.putLong("ActiveRunestone", this.activeRunestone.asLong());
 		ListTag list = new ListTag();
 		for (UUID id : this.participants) {
 			list.add(NbtUtils.createUUID(id));

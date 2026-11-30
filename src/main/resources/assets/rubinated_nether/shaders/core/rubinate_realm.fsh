@@ -417,11 +417,6 @@ void main() {
         if (dist > Params.z) {
             discard;
         }
-        vec3 rel = (InvViewMat * vec4(viewPos, 1.0)).xyz;
-        if (inAltar(rel, Altar0) || inAltar(rel, Altar1) || inAltar(rel, Altar2) || inAltar(rel, Altar3)
-            || inRunestones(rel, Runes0) || inRunestones(rel, Runes1) || inRunestones(rel, Runes2) || inRunestones(rel, Runes3)) {
-            discard;
-        }
     } else {
         vec4 shell = ProjMat * vec4(normalize(viewPos) * Params.w, 1.0);
         outDepth = shell.z / shell.w * 0.5 + 0.5;

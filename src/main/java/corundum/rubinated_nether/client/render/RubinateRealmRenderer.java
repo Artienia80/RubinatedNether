@@ -70,6 +70,7 @@ public final class RubinateRealmRenderer {
 	private static final int RUNESTONE_SCAN_INTERVAL = 10;
 	private static final int RUNESTONE_SCAN_MARGIN = 16;
 	private static final float STAGE_B_START = 0.6F;
+	private static final float HOLD_PROGRESS = 0.5F;
 	private static final float OCCUPANCY_START = 0.01F;
 	private static final float OCCUPANCY_FULL_AT = 0.9F;
 	private static final double FILL_EXPONENT = 3.0;
@@ -84,6 +85,7 @@ public final class RubinateRealmRenderer {
 	private static final double FINISHED_THRESHOLD = 0.9;
 	private static final int FORCED_MIN_BLOCK_LIGHT = 12;
 	private static final int SCAN_CHUNKS_PER_FRAME = 6;
+	private static final int INITIAL_SCAN_CHUNKS_PER_FRAME = 64;
 	private static final int IDLE_SCAN_MULTIPLIER = 4;
 	private static final float FAR_DEPTH_SCALE = 0.99999F;
 
@@ -92,6 +94,8 @@ public final class RubinateRealmRenderer {
 		private final ResourceKey<Level> dimension;
 		private final long start;
 		private final int duration;
+		private final int mode;
+		private final float fixedProgress;
 		private double nextTickAt;
 		private double nextChaosAt;
 		private double rampOrigin;
@@ -99,16 +103,20 @@ public final class RubinateRealmRenderer {
 		private int breaks;
 		private boolean tock;
 
-		private Event(BlockPos altar, ResourceKey<Level> dimension, long start, int duration) {
+		private Event(BlockPos altar, ResourceKey<Level> dimension, long start, int duration, int mode, float fixedProgress) {
 			this.altar = altar;
 			this.dimension = dimension;
 			this.start = start;
 			this.duration = duration;
+			this.mode = mode;
+			this.fixedProgress = fixedProgress;
 		}
 	}
 
 	private static final List<Event> ACTIVE = new ArrayList<>();
 	private static final List<BlockPos> RUNESTONES = new ArrayList<>();
+	private static final List<BlockPos> BRAZIERS = new ArrayList<>();
+	private static final List<BlockPos> BRAZIER_PENDING = new ArrayList<>();
 	private static ShaderInstance shader;
 	private static TextureTarget depthCopy;
 	private static TextureTarget depthBefore;
@@ -165,15 +173,25 @@ public final class RubinateRealmRenderer {
 		}
 	}
 
+	private static float progressOf(Event event, double now) {
+		if (event.mode != RubinateRealmPayload.MODE_RITUAL) return event.fixedProgress;
+		double ramp = event.duration - TAIL_TICKS;
+		if (ramp <= 0.0) return 1.0F;
+		return (float) Mth.clamp((now - event.start) / ramp, 0.0, 1.0);
+	}
+
 	public static void handle(RubinateRealmPayload payload) {
 		Minecraft mc = Minecraft.getInstance();
 		ClientLevel level = mc.level;
+		Event previous = null;
 		Iterator<Event> removal = ACTIVE.iterator();
 		while (removal.hasNext()) {
 			Event existing = removal.next();
 			if (!existing.altar.equals(payload.altar()) || !existing.dimension.equals(payload.dimension())) continue;
 			removal.remove();
-			if (payload.isCancel() && level != null && existing.dimension.equals(level.dimension())
+			previous = existing;
+			if (payload.isCancel() && existing.mode == RubinateRealmPayload.MODE_RITUAL && level != null
+					&& existing.dimension.equals(level.dimension())
 					&& (level.getGameTime() - existing.start) / (double) existing.duration >= FINISHED_THRESHOLD) {
 				while (existing.breaks < BREAKS) {
 					existing.breaks++;
@@ -181,11 +199,26 @@ public final class RubinateRealmRenderer {
 				}
 			}
 		}
-		if (!payload.isCancel()) {
-			ACTIVE.add(new Event(payload.altar(), payload.dimension(), payload.startTime(), payload.duration()));
-		} else if (ACTIVE.isEmpty()) {
-			releaseTarget();
+		if (payload.isCancel()) {
+			if (ACTIVE.isEmpty()) releaseTarget();
+			return;
 		}
+		if (payload.mode() == RubinateRealmPayload.MODE_COLLAPSE) {
+			if (previous == null || level == null) {
+				if (ACTIVE.isEmpty()) releaseTarget();
+				return;
+			}
+			if (previous.mode == RubinateRealmPayload.MODE_COLLAPSE) {
+				ACTIVE.add(previous);
+				return;
+			}
+			float progress = progressOf(previous, level.getGameTime());
+			ACTIVE.add(new Event(payload.altar(), payload.dimension(), payload.startTime(), payload.duration(),
+					RubinateRealmPayload.MODE_COLLAPSE, progress));
+			return;
+		}
+		ACTIVE.add(new Event(payload.altar(), payload.dimension(), payload.startTime(), payload.duration(),
+				payload.mode(), HOLD_PROGRESS));
 	}
 
 	public static boolean isActive() {
@@ -196,15 +229,20 @@ public final class RubinateRealmRenderer {
 		ResourceKey<Level> dimension = level.dimension();
 		for (Event event : ACTIVE) {
 			if (!event.dimension.equals(dimension)) continue;
+			// A held realm covers everything for as long as the server keeps this player in it, at any distance
+			if (event.mode == RubinateRealmPayload.MODE_HOLD) return true;
+			double ramp = event.mode == RubinateRealmPayload.MODE_COLLAPSE ? 0.0 : event.duration - TAIL_TICKS;
 			double elapsed = now - event.start;
-			if (elapsed >= 0.0 && elapsed < event.duration - TAIL_TICKS + (BREAKS - 1) * BREAK_SPACING) return true;
+			if (elapsed >= 0.0 && elapsed < ramp + (BREAKS - 1) * BREAK_SPACING) return true;
 		}
 		return false;
 	}
 
 	public static boolean keepsParticle(net.minecraft.client.particle.Particle particle) {
 		return particle instanceof corundum.rubinated_nether.client.particles.RubinGlyphParticle
-				|| particle instanceof corundum.rubinated_nether.client.particles.RubinationAltarParticle;
+				|| particle instanceof corundum.rubinated_nether.client.particles.RubinationAltarParticle
+				|| particle instanceof corundum.rubinated_nether.client.particles.RubySpiritParticle
+				|| particle instanceof corundum.rubinated_nether.client.particles.RubyAuraParticle;
 	}
 
 	public static void purgeParticles() {
@@ -294,6 +332,7 @@ public final class RubinateRealmRenderer {
 		hasScanned = false;
 		scanIndex = -1;
 		RUNESTONES.clear();
+		BRAZIERS.clear();
 		lastRunestoneScan = -1L;
 		releaseTarget();
 	}
@@ -301,6 +340,13 @@ public final class RubinateRealmRenderer {
 	private static void scanChunk(ClientLevel level, ChunkPos chunkPos, Vec3 camera, double reachSq) {
 		if (!(level.getChunk(chunkPos.x, chunkPos.z, ChunkStatus.FULL, false) instanceof LevelChunk chunk)) return;
 		for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
+			if (blockEntity instanceof corundum.rubinated_nether.content.blocks.entities.BrazierBlockEntity) {
+				BlockPos brazierPos = blockEntity.getBlockPos();
+				if (brazierPos.distToCenterSqr(camera) <= reachSq) {
+					BRAZIER_PENDING.add(brazierPos);
+				}
+				continue;
+			}
 			if (!(blockEntity instanceof RunestoneBlockEntity)) continue;
 			BlockState state = blockEntity.getBlockState();
 			if (state.hasProperty(RunestoneBlock.HALF) && state.getValue(RunestoneBlock.HALF) != DoubleBlockHalf.LOWER) continue;
@@ -312,7 +358,14 @@ public final class RubinateRealmRenderer {
 	}
 
 	private static void refreshRunestones(ClientLevel level, Vec3 camera) {
-		int reach = (int) Math.ceil(OCCLUSION_RADIUS) + RUNESTONE_SCAN_MARGIN;
+		if (ACTIVE.isEmpty()) {
+			// Nothing to draw through a realm; rescan quickly from scratch when the next one starts
+			hasScanned = false;
+			scanIndex = -1;
+			return;
+		}
+		// Runestones and braziers stay visible through the realm at any distance the game renders
+		int reach = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 + RUNESTONE_SCAN_MARGIN;
 		double reachSq = (double) reach * reach;
 		if (scanIndex < 0) {
 			long tick = level.getGameTime();
@@ -320,6 +373,7 @@ public final class RubinateRealmRenderer {
 			lastRunestoneScan = tick;
 			SCAN_QUEUE.clear();
 			SCAN_PENDING.clear();
+			BRAZIER_PENDING.clear();
 			int minChunkX = Mth.floor(camera.x - reach) >> 4;
 			int maxChunkX = Mth.floor(camera.x + reach) >> 4;
 			int minChunkZ = Mth.floor(camera.z - reach) >> 4;
@@ -336,7 +390,7 @@ public final class RubinateRealmRenderer {
 			}));
 			scanIndex = 0;
 		}
-		int end = Math.min(SCAN_QUEUE.size(), scanIndex + SCAN_CHUNKS_PER_FRAME);
+		int end = Math.min(SCAN_QUEUE.size(), scanIndex + (hasScanned ? SCAN_CHUNKS_PER_FRAME : INITIAL_SCAN_CHUNKS_PER_FRAME));
 		while (scanIndex < end) {
 			scanChunk(level, SCAN_QUEUE.get(scanIndex++), camera, reachSq);
 		}
@@ -344,6 +398,8 @@ public final class RubinateRealmRenderer {
 		if (done || !hasScanned) {
 			RUNESTONES.clear();
 			RUNESTONES.addAll(SCAN_PENDING);
+			BRAZIERS.clear();
+			BRAZIERS.addAll(BRAZIER_PENDING);
 		}
 		if (done) {
 			scanIndex = -1;
@@ -412,6 +468,7 @@ public final class RubinateRealmRenderer {
 		Iterator<Event> iterator = ACTIVE.iterator();
 		while (iterator.hasNext()) {
 			Event active = iterator.next();
+			if (active.mode == RubinateRealmPayload.MODE_HOLD) continue;
 			double elapsed = now - active.start;
 			if (elapsed >= active.duration) {
 				iterator.remove();
@@ -425,7 +482,7 @@ public final class RubinateRealmRenderer {
 			}
 			if (!active.dimension.equals(dimension) || elapsed < 0.0) continue;
 
-			double rampTicks = active.duration - TAIL_TICKS;
+			double rampTicks = active.mode == RubinateRealmPayload.MODE_COLLAPSE ? 0.0 : active.duration - TAIL_TICKS;
 			double chaosStart = rampTicks - CHAOS_TICKS;
 			if (elapsed >= rampTicks) {
 				int due = Math.min(BREAKS, (int) ((elapsed - rampTicks) / BREAK_SPACING) + 1);
@@ -578,9 +635,9 @@ public final class RubinateRealmRenderer {
 		if (primary == null) return;
 		if (translucentPass && depthBefore == null) return;
 
-		double primaryRamp = primary.duration - TAIL_TICKS;
-		float progress = (float) Mth.clamp((now - primary.start) / primaryRamp, 0.0, 1.0);
-		double tail = now - primary.start - primaryRamp;
+		double primaryRamp = primary.mode == RubinateRealmPayload.MODE_COLLAPSE ? 0.0 : primary.duration - TAIL_TICKS;
+		float progress = progressOf(primary, now);
+		double tail = primary.mode == RubinateRealmPayload.MODE_HOLD ? -1.0 : now - primary.start - primaryRamp;
 		int brokenCount = tail < 0.0 ? 0 : Math.min(BREAKS, (int) (tail / BREAK_SPACING) + 1);
 		if (brokenCount >= BREAKS) return;
 		float culled = Math.round(Math.min(brokenCount, RUNE_BREAKS) * (double) TOTAL_LAYERS / RUNE_BREAKS);
@@ -612,7 +669,6 @@ public final class RubinateRealmRenderer {
 		shader.safeGetUniform("InvProjMat").set(invProj);
 		shader.safeGetUniform("InvViewMat").set(invView);
 		shader.safeGetUniform("Params").set(occupancy, fill, RADIUS, OCCLUSION_RADIUS);
-		uploadRunestones(camera);
 		for (int i = 0; i < MAX_ALTARS; i++) {
 			String name = "Altar" + i;
 			if (i < altars.size()) {
@@ -665,14 +721,19 @@ public final class RubinateRealmRenderer {
 
 	private static List<Forced> collectForced(ClientLevel level, Vec3 camera, List<BlockPos> altars) {
 		List<Forced> out = new ArrayList<>();
-		double limitSq = (double) RADIUS * RADIUS;
 		for (BlockPos altar : altars) {
-			if (altar.distToCenterSqr(camera) > limitSq) continue;
 			if (!(level.getBlockState(altar).getBlock() instanceof RubinationAltarBlock)) continue;
 			addForced(level, out, altar);
+			BlockPos flame = altar.above();
+			if (level.getBlockState(flame).getBlock() instanceof corundum.rubinated_nether.content.blocks.RubinateEssenceBlock) {
+				addForced(level, out, flame);
+			}
+		}
+		for (BlockPos brazier : BRAZIERS) {
+			if (!(level.getBlockState(brazier).getBlock() instanceof corundum.rubinated_nether.content.blocks.BrazierBlock)) continue;
+			addForced(level, out, brazier);
 		}
 		for (BlockPos stone : RUNESTONES) {
-			if (stone.distToCenterSqr(camera) > limitSq) continue;
 			if (!(level.getBlockState(stone).getBlock() instanceof RunestoneBlock)) continue;
 			addForced(level, out, stone);
 			BlockPos upper = stone.above();

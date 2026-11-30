@@ -161,6 +161,19 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 					level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.6F, 1.0F);
 				}
 				return InteractionResult.CONSUME;
+			case ESSENCE:
+				ItemStack inHand = player.getItemInHand(hand);
+				boolean offering = !inHand.isEmpty()
+						&& (inHand.is(RNBlocks.RUBINATE_ESSENCE.get().asItem())
+						|| (level instanceof ServerLevel sl && Hyperrubination.isEligible(sl.registryAccess(), inHand)));
+				if (!offering) {
+					ItemStack essence = altar.removeEssence();
+					if (!essence.isEmpty()) {
+						player.getInventory().placeItemBackInInventory(essence);
+					}
+					return InteractionResult.CONSUME;
+				}
+				break;
 			default:
 				break;
 		}
@@ -170,16 +183,42 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 			return InteractionResult.PASS;
 		}
 
-		if (Hyperrubination.isEligible(serverLevel.registryAccess(), held)) {
-			ItemStack single = held.copyWithCount(1);
-			if (!altar.beginHyperrubination(serverPlayer, single)) {
-				serverPlayer.displayClientMessage(Component.translatable("message.rubinated_nether.hyperrubination_not_ready"), true);
+		if (held.is(RNBlocks.RUBINATE_ESSENCE.get().asItem())) {
+			if (altar.getRitualState() != RubinationAltarBlockEntity.RitualState.EMPTY) {
+				return InteractionResult.PASS;
+			}
+			String refusal = altar.giveEssence(serverPlayer);
+			if (refusal != null) {
+				serverPlayer.displayClientMessage(Component.translatable(refusal), true);
 				return InteractionResult.CONSUME;
 			}
 			if (!player.getAbilities().instabuild) {
 				held.shrink(1);
 			}
 			return InteractionResult.CONSUME;
+		}
+
+		if (Hyperrubination.isEligible(serverLevel.registryAccess(), held)) {
+			ItemStack single = held.copyWithCount(1);
+			RubinationAltarBlockEntity.BeginResult result = altar.beginHyperrubination(serverPlayer, single);
+			switch (result) {
+				case STARTED:
+					if (!player.getAbilities().instabuild) {
+						held.shrink(1);
+					}
+					return InteractionResult.CONSUME;
+				case NO_ESSENCE:
+					serverPlayer.displayClientMessage(Component.translatable("message.rubinated_nether.hyperrubination_needs_essence"), true);
+					return InteractionResult.CONSUME;
+				case NO_RUNE:
+					serverPlayer.displayClientMessage(Component.translatable("message.rubinated_nether.hyperrubination_missing_rune"), true);
+					return InteractionResult.CONSUME;
+				case NOT_READY:
+					serverPlayer.displayClientMessage(Component.translatable("message.rubinated_nether.hyperrubination_not_ready"), true);
+					return InteractionResult.CONSUME;
+				default:
+					return InteractionResult.PASS;
+			}
 		}
 
 		if (Hyperrubination.hasReconstitution(held) && held.isDamaged()) {

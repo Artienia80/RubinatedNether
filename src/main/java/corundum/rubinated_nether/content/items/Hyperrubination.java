@@ -23,7 +23,7 @@ public final class Hyperrubination {
 	private Hyperrubination() {
 	}
 
-	private record Plan(Holder<Enchantment> major, Holder<Enchantment> curse) {
+	private record Plan(Holder<Enchantment> major, Holder<Enchantment> curse, Rubination rubination) {
 	}
 
 	public static boolean isHyperrubinated(ItemStack stack) {
@@ -47,6 +47,12 @@ public final class Hyperrubination {
 				&& !isHyperrubinated(stack)
 				&& RNRarity.RUBINATED_NETHER_RUBY.get().equals(stack.get(DataComponents.RARITY))
 				&& plan(registries, stack) != null;
+	}
+
+	/** The rubination (rune type) this item was carved with, or null when it is not a hyperrubination candidate. */
+	public static Rubination rubinationOf(RegistryAccess registries, ItemStack stack) {
+		Plan plan = plan(registries, stack);
+		return plan == null ? null : plan.rubination();
 	}
 
 	public static ItemStack apply(RegistryAccess registries, ItemStack stack) {
@@ -111,7 +117,7 @@ public final class Hyperrubination {
 			if (enchantments.getLevel(major) <= 0 || enchantments.getLevel(minor) <= 0 || enchantments.getLevel(curse) <= 0) {
 				continue;
 			}
-			return new Plan(major, curse);
+			return new Plan(major, curse, rubination);
 		}
 		return null;
 	}
