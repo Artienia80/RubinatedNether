@@ -1,0 +1,43 @@
+{
+  "parent": "rubinated_nether:rubinous_omen",
+  "criteria": {
+    "fighter": {
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "position": {
+                  "y": {
+                    "max": -250314.0
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:location"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.rubinated_nether.fighter.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "minecraft:netherite_sword"
+    },
+    "title": {
+      "translate": "advancements.rubinated_nether.fighter.title"
+    }
+  },
+  "requirements": [
+    [
+      "fighter"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -141,7 +141,7 @@ public final class RubinousOmen {
     public static void recordBronzeDeath(ServerLevel level, LivingEntity bronze, UUID killer) {
         for (BlockPos pos : nearbyGearboxes(level, bronze.blockPosition(), PLAYER_SCAN_RADIUS)) {
             if (level.getBlockEntity(pos) instanceof GearboxBlockEntity gearbox) {
-                gearbox.onBronzeKilled(bronze.getUUID(), killer);
+                gearbox.onBronzeKilled(bronze.getUUID(), killer, bronze.position());
             }
         }
     }

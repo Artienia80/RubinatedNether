@@ -9,6 +9,7 @@ import corundum.rubinated_nether.content.TarnishStage;
 import corundum.rubinated_nether.content.blocks.GearboxBlock;
 import corundum.rubinated_nether.content.blocks.TarnishingBronze;
 import corundum.rubinated_nether.content.entity.BronzeEntity;
+import corundum.rubinated_nether.utils.RNAdvancementAwards;
 import corundum.rubinated_nether.utils.TickableBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -17,6 +18,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -30,6 +32,8 @@ import net.minecraft.world.level.SpawnData;
 import net.minecraft.world.level.Spawner;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,6 +67,7 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
     private int wavesSpawned = 0;
     private int wavesCleared = 0;
     private UUID lastKiller = null;
+    private Vec3 lastBronzeDeathPos = null;
 
     private final BaseSpawner spawner = new BaseSpawner() {
         public void broadcastEvent(Level level, BlockPos blockPos, int id) {
@@ -105,6 +110,7 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
         this.wavesSpawned = 0;
         this.wavesCleared = 0;
         this.lastKiller = null;
+        this.lastBronzeDeathPos = null;
         this.rubinousRun = isRubinous();
         this.setChanged();
     }
@@ -159,13 +165,15 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
         this.wavesSpawned = 0;
         this.wavesCleared = 0;
         this.lastKiller = null;
+        this.lastBronzeDeathPos = null;
         this.rubinousRun = false;
         this.setChanged();
     }
 
-    public void onBronzeKilled(UUID bronze, UUID killer) {
+    public void onBronzeKilled(UUID bronze, UUID killer, Vec3 deathPos) {
         if (aliveWaveBronzes.contains(bronze) || allSpawnedBronzes.contains(bronze)) {
             this.lastKiller = killer;
+            this.lastBronzeDeathPos = deathPos;
             this.setChanged();
         }
     }
@@ -193,7 +201,22 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
 
     private void onWaveCleared(ServerLevel level) {
         UUID killer = this.lastKiller;
+        Vec3 lastDeathPos = this.lastBronzeDeathPos;
         this.lastKiller = null;
+        this.lastBronzeDeathPos = null;
+
+        if (rubinousRun && bronzesSpawned >= totalBronzes && lastDeathPos != null) {
+            Vec3 gearboxCenter = Vec3.atCenterOf(this.worldPosition);
+            AABB nearbyGearboxPlayers = AABB.ofSize(gearboxCenter, 32.0, 32.0, 32.0);
+            for (Player nearby : level.getEntitiesOfClass(Player.class, nearbyGearboxPlayers)) {
+                if (nearby.distanceToSqr(lastDeathPos) <= 256.0
+                        && nearby.distanceToSqr(gearboxCenter) <= 256.0
+                        && nearby instanceof ServerPlayer serverPlayer) {
+                    RNAdvancementAwards.award(serverPlayer, "fighter", "fighter");
+                }
+            }
+        }
+
         if (killer == null) return;
         Player player = level.getPlayerByUUID(killer);
         if (player == null || !RubinousOmen.isEligible(player) || !RubinousOmen.hasOmen(player)) return;
@@ -297,6 +320,7 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
     }
 
     private void spawnWave(ServerLevel level, int count) {
+        this.lastBronzeDeathPos = null;
         BlockPos pos = this.worldPosition;
         int tarnishId = 0;
         BlockState state = level.getBlockState(pos);
@@ -365,6 +389,9 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
         this.wavesSpawned = tag.getInt("WavesSpawned");
         this.wavesCleared = tag.getInt("WavesCleared");
         this.lastKiller = tag.hasUUID("LastKiller") ? tag.getUUID("LastKiller") : null;
+        this.lastBronzeDeathPos = tag.contains("LastBronzeDeathX")
+                ? new Vec3(tag.getDouble("LastBronzeDeathX"), tag.getDouble("LastBronzeDeathY"), tag.getDouble("LastBronzeDeathZ"))
+                : null;
 
         this.aliveWaveBronzes.clear();
         if (tag.contains("AliveWaveBronzes")) {
@@ -406,6 +433,11 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
         tag.putInt("WavesSpawned", this.wavesSpawned);
         tag.putInt("WavesCleared", this.wavesCleared);
         if (this.lastKiller != null) tag.putUUID("LastKiller", this.lastKiller);
+        if (this.lastBronzeDeathPos != null) {
+            tag.putDouble("LastBronzeDeathX", this.lastBronzeDeathPos.x);
+            tag.putDouble("LastBronzeDeathY", this.lastBronzeDeathPos.y);
+            tag.putDouble("LastBronzeDeathZ", this.lastBronzeDeathPos.z);
+        }
 
         tag.putIntArray("AliveWaveBronzes", toIntArray(this.aliveWaveBronzes));
         tag.putIntArray("AllSpawnedBronzes", toIntArray(this.allSpawnedBronzes));

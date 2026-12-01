@@ -5,6 +5,7 @@ import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNDamageTypes;
 import corundum.rubinated_nether.content.RNEffects;
 import corundum.rubinated_nether.content.TarnishStage;
+import corundum.rubinated_nether.utils.RNAdvancementAwards;
 import corundum.rubinated_nether.content.blocks.ChandelierBlock;
 import corundum.rubinated_nether.content.blocks.entities.FreezerBlockEntity;
 import corundum.rubinated_nether.content.enchantment.RNEnchantments;
@@ -51,6 +52,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -64,6 +66,13 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = RubinatedNether.MODID)
 public class RNCommonSubscriber {
     public static final Logger LOGGER = LogUtils.getLogger();
+
+    @SubscribeEvent
+    public static void onRubinousOmenAdded(MobEffectEvent.Added event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!event.getEffectInstance().getEffect().is(RNEffects.RUBINOUS_OMEN)) return;
+        RNAdvancementAwards.award(player, "rubinous_omen", "rubinous_omen");
+    }
 
     @SubscribeEvent
     public static void onLivingHurt(LivingDamageEvent.Post event) {

@@ -568,6 +568,45 @@ public class RNAdvancements extends AdvancementProvider {
 									LocationPredicate.Builder.location()
 											.setY(MinMaxBounds.Doubles.atMost(-250314))))
 					.save(consumer, RubinatedNether.id("rubinate_item"), existingFileHelper);
+
+			AdvancementHolder rubinousOmen = Advancement.Builder.advancement()
+					.parent(rubinateItem)
+					.display(Items.OMINOUS_BOTTLE,
+							Component.translatable("advancements.rubinated_nether.rubinous_omen.title"),
+							Component.translatable("advancements.rubinated_nether.rubinous_omen.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("rubinous_omen",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("rubinous_omen"), existingFileHelper);
+
+			AdvancementHolder fighter = Advancement.Builder.advancement()
+					.parent(rubinousOmen)
+					.display(Items.NETHERITE_SWORD,
+							Component.translatable("advancements.rubinated_nether.fighter.title"),
+							Component.translatable("advancements.rubinated_nether.fighter.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("fighter",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("fighter"), existingFileHelper);
+
+			Advancement.Builder.advancement()
+					.parent(fighter)
+					.display(RNBlocks.RUBINATE_ESSENCE.get(),
+							Component.translatable("advancements.rubinated_nether.reward.title"),
+							Component.translatable("advancements.rubinated_nether.reward.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("reward", InventoryChangeTrigger.TriggerInstance.hasItems(RNBlocks.RUBINATE_ESSENCE.get()))
+					.save(consumer, RubinatedNether.id("reward"), existingFileHelper);
 		}
 	}
 }
