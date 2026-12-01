@@ -441,8 +441,23 @@ public class RNClientSubscriber {
         if (level == null && event.getPlayer() != null && event.getPlayer().level() instanceof net.minecraft.client.multiplayer.ClientLevel playerLevel) {
             level = playerLevel;
         }
-        RubinateRealmRenderer.enterMenu(level);
+        RubinateRealmRenderer.enterMenu(level, event.getPlayer());
         RubinateRealmRenderer.clear();
+    }
+
+    @SubscribeEvent
+    public static void onRubinateTitleSplash(ScreenEvent.Init.Post event) {
+        if (event.getScreen() instanceof net.minecraft.client.gui.screens.TitleScreen title && RubinateRealmRenderer.menuPanoramaActive()) {
+            net.minecraft.client.gui.components.SplashRenderer splash = RubinateMenuSplash.pick(title);
+            if (splash != null) {
+                title.splash = splash;
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRubyIndicatorTick(ClientTickEvent.Post event) {
+        RubyIndicator.tick();
     }
 
     @SubscribeEvent

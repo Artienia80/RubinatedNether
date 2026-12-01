@@ -972,6 +972,11 @@
   "rubinated_nether.midnightconfig.enum.PrimordialRenderMode.FAB": "Always Fabulous",
 
   "rubinated_nether.midnightconfig.shaderPackRealm": "Draw Realm Under Shader Packs (Experimental)",
+  "rubinated_nether.midnightconfig.rubinatePanorama": "Rubinate Panorama",
+  "rubinated_nether.midnightconfig.enum.RealmPanoramaMode.ALWAYS": "Always",
+  "rubinated_nether.midnightconfig.enum.RealmPanoramaMode.ONLY_DURING": "Only During",
+  "rubinated_nether.midnightconfig.enum.RealmPanoramaMode.NEVER": "Never",
+  "rubinated_nether.midnightconfig.rubyUpdateIndicator": "Ruby Update Indicator",
   "rubinated_nether.midnightconfig.rubinatedLanguage": "Obscure Rubinated Items behind Cipher",
   "rubinated_nether.midnightconfig.rubinousOmenParticles": "Rubinous Omen Particles",
   "rubinated_nether.midnightconfig.strongboxItemDisplay": "Show Items Inside Strongboxes",

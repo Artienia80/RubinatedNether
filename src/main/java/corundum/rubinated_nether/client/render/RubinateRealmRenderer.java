@@ -44,6 +44,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
+import corundum.rubinated_nether.utils.RNConfig;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -784,8 +786,26 @@ public final class RubinateRealmRenderer {
 		return now - event.start < ramp + (breaksOf(event) - 1) * spacingOf(event);
 	}
 
-	public static void enterMenu(ClientLevel level) {
-		if (level == null || ACTIVE.isEmpty() || menuRealm) return;
+	public static boolean isWearingPrimordial(Player player) {
+		return player != null && player.getItemBySlot(EquipmentSlot.HEAD).is(RNBlocks.PRIMORDIAL_RUBINATE.get().asItem());
+	}
+
+	public static boolean menuPanoramaActive() {
+		return switch (RNConfig.rubinatePanorama) {
+			case ALWAYS -> true;
+			case ONLY_DURING -> menuRealm;
+			case NEVER -> false;
+		};
+	}
+
+	public static void enterMenu(ClientLevel level, Player player) {
+		if (level == null || menuRealm) return;
+		if (isWearingPrimordial(player)) {
+			menuRealm = true;
+			menuWallNanos = Util.getNanos();
+			return;
+		}
+		if (ACTIVE.isEmpty()) return;
 		double now = level.getGameTime() + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
 		for (Event event : ACTIVE) {
 			if (!event.dimension.equals(level.dimension()) && event.mode != MODE_POCKETWATCH) continue;
@@ -797,7 +817,7 @@ public final class RubinateRealmRenderer {
 	}
 
 	public static boolean drawMenu() {
-		if (!menuRealm) return false;
+		if (!menuPanoramaActive()) return false;
 		Minecraft mc = Minecraft.getInstance();
 		selectShader();
 		if (shader == null) return false;
@@ -889,7 +909,7 @@ public final class RubinateRealmRenderer {
 	private static void drawWornSky(RenderLevelStageEvent event) {
 		Minecraft mc = Minecraft.getInstance();
 		if (shader == null || mc.level == null || mc.player == null || !ShaderHelper.canDrawRealm()) return;
-		if (!mc.player.getItemBySlot(EquipmentSlot.HEAD).is(RNBlocks.PRIMORDIAL_RUBINATE.get().asItem())) return;
+		if (!isWearingPrimordial(mc.player)) return;
 		double reach = Math.min(HOLD_PROGRESS / OCCUPANCY_FULL_AT, 1.0);
 		float occupancy = (float) (OCCUPANCY_START * Math.pow(1.0 / OCCUPANCY_START, reach));
 		drawRealmQuad(event, false, HOLD_PROGRESS, 0.0F, 0.0F, occupancy, 0.0F, -1.0F, 1.0E8F);

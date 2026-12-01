@@ -276,6 +276,18 @@ public class RNConfig extends MidnightConfig {
 	@Entry(category = CLIENT)
 	public static PrimordialRenderMode primordialRendering = PrimordialRenderMode.AUTO;
 
+	public enum RealmPanoramaMode {
+		ALWAYS,
+		ONLY_DURING,
+		NEVER
+	}
+
+	@Entry(category = CLIENT)
+	public static RealmPanoramaMode rubinatePanorama = RealmPanoramaMode.ONLY_DURING;
+
+	@Entry(category = CLIENT)
+	public static boolean rubyUpdateIndicator = true;
+
 	@Entry(category = CLIENT)
 	public static boolean shaderPackRealm = true;
 
