@@ -131,13 +131,11 @@ public final class RubinateRealmRenderer {
 	private static boolean menuRealm;
 	private static long menuWallNanos;
 	private static TextureTarget menuDepth;
-	// isActive() is asked for by every entity and block entity each frame; its answer only changes with ACTIVE or the clock
 	private static int activeVersion;
 	private static int cachedActiveVersion = -1;
 	private static ClientLevel cachedActiveLevel;
 	private static double cachedActiveNow = Double.NaN;
 	private static boolean cachedActive;
-	// Forced blocks are collected once per frame and reused by the translucent pass
 	private static int scanVersion;
 	private static List<Forced> forcedCache;
 	private static ClientLevel forcedCacheLevel;
@@ -351,13 +349,11 @@ public final class RubinateRealmRenderer {
 		ResourceKey<Level> dimension = level.dimension();
 		for (Event event : ACTIVE) {
 			if (!event.dimension.equals(dimension) && event.mode != MODE_POCKETWATCH) continue;
-			// A held realm covers everything for as long as the server keeps this player in it, at any distance
 			if (runningAt(event, now)) return true;
 		}
 		return false;
 	}
 
-	/** The event whose look the realm shader draws this frame, or null when nothing is drawn. */
 	private static Event drawnPrimary(ClientLevel level, double now) {
 		ResourceKey<Level> dimension = level.dimension();
 		for (Event active : ACTIVE) {
@@ -374,10 +370,6 @@ public final class RubinateRealmRenderer {
 		return tail < 0.0 ? 0 : Math.min(breaksOf(primary), (int) (tail / spacingOf(primary)) + 1);
 	}
 
-	/**
-	 * True while the realm quad covers the whole screen this frame. The sky is painted over completely in that case,
-	 * so the vanilla sky pass can be skipped.
-	 */
 	public static boolean coversSky() {
 		if (ACTIVE.isEmpty() || shader == null || ShaderHelper.isShaderPackInUse()) return false;
 		Minecraft mc = Minecraft.getInstance();
@@ -387,15 +379,10 @@ public final class RubinateRealmRenderer {
 		Event primary = drawnPrimary(level, now);
 		return primary != null && brokenCountOf(primary, now) < breaksOf(primary);
 	}
-
-	/**
-	 * True while clouds and weather are hidden anyway: the late-layer depth quad (or the cleared Fabulous targets)
-	 * already erases them, so drawing them is pure waste.
-	 */
 	public static boolean hidesLateLayers() {
-		return shader != null && !ShaderHelper.isShaderPackInUse() && isActive();
-	}
 
+		return shader != null && isActive();
+	}
 	public static void purgeParticles() {
 		RealmImmunity.trackParticles(Minecraft.getInstance().particleEngine);
 		if (!isActive()) return;
@@ -403,12 +390,10 @@ public final class RubinateRealmRenderer {
 			queue.removeIf(particle -> !RealmImmunity.isParticleImmune(particle));
 		}
 	}
-
 	public static boolean shouldMute(SoundInstance sound) {
 		if (ownSounds > 0 || !isActive()) return false;
 		return !RealmImmunity.isSoundImmune(sound);
 	}
-
 	private static void updateMute() {
 		boolean active = isActive();
 		if (active && !muteApplied) {
@@ -421,7 +406,6 @@ public final class RubinateRealmRenderer {
 		}
 		muteApplied = active;
 	}
-
 	private static void clearFabulousTargets(boolean translucent, boolean weather, boolean clouds) {
 		if (shader == null || !isActive() || ShaderHelper.isShaderPackInUse()) return;
 		Minecraft mc = Minecraft.getInstance();
@@ -442,7 +426,6 @@ public final class RubinateRealmRenderer {
 			mc.getMainRenderTarget().bindWrite(true);
 		}
 	}
-
 	private static void hideLateLayers() {
 		if (shader == null || !isActive() || ShaderHelper.isShaderPackInUse()) return;
 		Minecraft mc = Minecraft.getInstance();
@@ -474,7 +457,6 @@ public final class RubinateRealmRenderer {
 		modelView.popMatrix();
 		RenderSystem.applyModelViewMatrix();
 	}
-
 	public static void clear() {
 		activeVersion++;
 		scanVersion++;
@@ -488,7 +470,6 @@ public final class RubinateRealmRenderer {
 		lastRunestoneScan = -1L;
 		releaseTarget();
 	}
-
 	private static void scanChunk(ClientLevel level, ChunkPos chunkPos, Vec3 camera, double reachSq) {
 		if (!(level.getChunk(chunkPos.x, chunkPos.z, ChunkStatus.FULL, false) instanceof LevelChunk chunk)) return;
 		for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
@@ -519,15 +500,12 @@ public final class RubinateRealmRenderer {
 			}
 		}
 	}
-
 	private static void refreshRunestones(ClientLevel level, Vec3 camera) {
 		if (ACTIVE.isEmpty()) {
-			// Nothing to draw through a realm; rescan quickly from scratch when the next one starts
 			hasScanned = false;
 			scanIndex = -1;
 			return;
 		}
-		// Runestones and braziers stay visible through the realm at any distance the game renders
 		int reach = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 + RUNESTONE_SCAN_MARGIN;
 		double reachSq = (double) reach * reach;
 		if (scanIndex < 0) {
@@ -570,7 +548,6 @@ public final class RubinateRealmRenderer {
 			hasScanned = true;
 		}
 	}
-
 	private static void releaseTarget() {
 		if (depthCopy != null) {
 			depthCopy.destroyBuffers();
@@ -586,7 +563,6 @@ public final class RubinateRealmRenderer {
 		}
 		colorCopyValid = false;
 	}
-
 	private static TextureTarget syncTarget(TextureTarget target, RenderTarget main) {
 		if (target == null) {
 			target = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
@@ -598,7 +574,6 @@ public final class RubinateRealmRenderer {
 		}
 		return target;
 	}
-
 	private static void copyRealmColor(RenderTarget main) {
 		if (colorCopy == null) {
 			colorCopy = new TextureTarget(main.width, main.height, false, Minecraft.ON_OSX);
@@ -612,7 +587,6 @@ public final class RubinateRealmRenderer {
 		main.bindWrite(true);
 		colorCopyValid = true;
 	}
-
 	private static void updateSounds(RenderLevelStageEvent event) {
 		ClientLevel level = Minecraft.getInstance().level;
 		if (level == null) {
@@ -623,7 +597,6 @@ public final class RubinateRealmRenderer {
 		double now = level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
 		ResourceKey<Level> dimension = level.dimension();
 		RandomSource random = level.random;
-
 		Iterator<Event> iterator = ACTIVE.iterator();
 		while (iterator.hasNext()) {
 			Event active = iterator.next();
@@ -640,7 +613,6 @@ public final class RubinateRealmRenderer {
 				continue;
 			}
 			if ((!active.dimension.equals(dimension) && active.mode != MODE_POCKETWATCH) || elapsed < 0.0) continue;
-
 			double rampTicks = active.mode == RubinateRealmPayload.MODE_COLLAPSE ? 0.0 : active.duration - TAIL_TICKS;
 			double chaosStart = rampTicks - CHAOS_TICKS;
 			if (elapsed >= rampTicks) {
@@ -657,7 +629,6 @@ public final class RubinateRealmRenderer {
 				active.rampOrigin = elapsed;
 				active.nextChaosAt = Math.max(elapsed, chaosStart);
 			}
-
 			int guard = 0;
 			while (elapsed >= active.nextTickAt && guard++ < 4) {
 				playTick(active.tock);
@@ -667,7 +638,6 @@ public final class RubinateRealmRenderer {
 			if (active.nextTickAt < elapsed) {
 				active.nextTickAt = elapsed;
 			}
-
 			if (elapsed >= chaosStart) {
 				float chaos = Mth.clamp((float) (elapsed - chaosStart) / CHAOS_TICKS, 0.0F, 1.0F);
 				guard = 0;
@@ -684,14 +654,12 @@ public final class RubinateRealmRenderer {
 			releaseTarget();
 		}
 	}
-
 	private static double tickInterval(double time, double origin, double rampTicks) {
 		double rampEnd = rampTicks - CHAOS_TICKS;
 		if (time >= rampEnd || rampEnd - origin < 1.0) return FAST_TICK_INTERVAL;
 		double u = Mth.clamp((time - origin) / (rampEnd - origin), 0.0, 1.0);
 		return SLOW_TICK_INTERVAL * Math.pow(FAST_TICK_INTERVAL / SLOW_TICK_INTERVAL, u);
 	}
-
 	static void playUi(SoundEvent sound, float pitch, float volume) {
 		ownSounds++;
 		try {
@@ -700,12 +668,10 @@ public final class RubinateRealmRenderer {
 			ownSounds--;
 		}
 	}
-
 	private static void playTick(boolean tock) {
 		playUi(SoundEvents.COMPARATOR_CLICK, tock ? 1.15F : 1.5F, 0.9F);
 		playUi(SoundEvents.STONE_BUTTON_CLICK_ON, tock ? 1.6F : 2.0F, 0.35F);
 	}
-
 	private static void playChaosClick(float chaos, RandomSource random) {
 		float volume = 0.8F * chaos;
 		float pitch = 0.6F + random.nextFloat() * 1.8F;
@@ -716,11 +682,9 @@ public final class RubinateRealmRenderer {
 			default -> playUi(SoundEvents.LEVER_CLICK, pitch, volume);
 		}
 	}
-
 	private static void playBreak(RandomSource random) {
 		playUi(SoundEvents.GLASS_BREAK, 0.8F + random.nextFloat() * 0.4F, 1.0F);
 	}
-
 	public static void render(RenderLevelStageEvent event) {
 		RenderLevelStageEvent.Stage stage = event.getStage();
 		selectShader();
@@ -751,7 +715,6 @@ public final class RubinateRealmRenderer {
 			clearFabulousTargets(false, true, true);
 		}
 	}
-
 	private static void snapshotDepth() {
 		if (ACTIVE.isEmpty() || shader == null || !ShaderHelper.canDrawRealm()) return;
 		MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
@@ -766,10 +729,8 @@ public final class RubinateRealmRenderer {
 		depthBefore.copyDepthFrom(main);
 		main.bindWrite(true);
 	}
-
 	private record RealmState(float progress, float culled, float broken, float occupancy, float fill) {
 	}
-
 	private static RealmState stateOf(Event primary, double now) {
 		float progress = progressOf(primary, now);
 		int brokenCount = brokenCountOf(primary, now);
@@ -791,7 +752,6 @@ public final class RubinateRealmRenderer {
 		}
 		return new RealmState(progress, culled, shaderBroken, occupancy, fill);
 	}
-
 	private static void applyUniforms(float progress, float culled, float shaderBroken, float occupancy, float fill, float radius,
 			float occlusionRadius, Matrix4f invProj, Matrix4f invView, float baseTan) {
 		shader.safeGetUniform("Progress").set(progress);
@@ -802,7 +762,6 @@ public final class RubinateRealmRenderer {
 		shader.safeGetUniform("InvViewMat").set(invView);
 		shader.safeGetUniform("Params").set(occupancy, fill, radius, occlusionRadius);
 	}
-
 	private static boolean runningAt(Event event, double now) {
 		if (event.mode == RubinateRealmPayload.MODE_HOLD) return true;
 		double ramp = event.mode == RubinateRealmPayload.MODE_COLLAPSE ? 0.0 : event.duration - TAIL_TICKS;
@@ -812,7 +771,6 @@ public final class RubinateRealmRenderer {
 	public static boolean isWearingPrimordial(Player player) {
 		return player != null && player.getItemBySlot(EquipmentSlot.HEAD).is(RNBlocks.PRIMORDIAL_RUBINATE.get().asItem());
 	}
-
 	public static boolean menuPanoramaActive() {
 		return switch (RNConfig.rubinatePanorama) {
 			case ALWAYS -> true;
@@ -820,7 +778,6 @@ public final class RubinateRealmRenderer {
 			case NEVER -> false;
 		};
 	}
-
 	public static void enterMenu(ClientLevel level, Player player) {
 		if (level == null || menuRealm) return;
 		if (isWearingPrimordial(player)) {
@@ -838,7 +795,6 @@ public final class RubinateRealmRenderer {
 			return;
 		}
 	}
-
 	public static boolean drawMenu() {
 		if (!menuPanoramaActive()) return false;
 		Minecraft mc = Minecraft.getInstance();
@@ -850,7 +806,6 @@ public final class RubinateRealmRenderer {
 			mc.getMainRenderTarget().bindWrite(true);
 		}
 		mc.renderBuffers().bufferSource().endBatch();
-
 		double seconds = elapsed / 20.0;
 		float aspect = (float) mc.getWindow().getWidth() / (float) Math.max(1, mc.getWindow().getHeight());
 		Matrix4f projection = new Matrix4f().setPerspective(MENU_FOV, aspect, 0.05F, 10.0F);
@@ -858,7 +813,6 @@ public final class RubinateRealmRenderer {
 				.rotateX((float) Math.toRadians(Math.sin(seconds * 0.04) * 5.0 + 25.0))
 				.rotateY((float) Math.toRadians(180.0 - seconds * 4.0));
 		RenderSystem.setShaderGameTime((long) Math.floor(elapsed), (float) (elapsed - Math.floor(elapsed)));
-
 		double reach = Math.min(HOLD_PROGRESS / OCCUPANCY_FULL_AT, 1.0);
 		float occupancy = (float) (OCCUPANCY_START * Math.pow(1.0 / OCCUPANCY_START, reach));
 		shader.setSampler("DepthSampler", menuDepth.getDepthTextureId());
@@ -866,21 +820,18 @@ public final class RubinateRealmRenderer {
 		shader.safeGetUniform("Pass").set(0.0F);
 		applyUniforms(HOLD_PROGRESS, 0.0F, 0.0F, occupancy, 0.0F, RADIUS, OCCLUSION_RADIUS,
 				new Matrix4f(projection).invert(), new Matrix4f(view).invert(), (float) Math.tan(MENU_FOV * 0.5));
-
 		RenderSystem.disableCull();
 		RenderSystem.disableBlend();
 		RenderSystem.enableDepthTest();
 		RenderSystem.depthFunc(GL11.GL_ALWAYS);
 		RenderSystem.depthMask(false);
 		RenderSystem.setShader(() -> shader);
-
 		BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
 		builder.addVertex(-1.0F, -1.0F, 0.0F);
 		builder.addVertex(1.0F, -1.0F, 0.0F);
 		builder.addVertex(1.0F, 1.0F, 0.0F);
 		builder.addVertex(-1.0F, 1.0F, 0.0F);
 		BufferUploader.drawWithShader(builder.buildOrThrow());
-
 		RenderSystem.depthMask(true);
 		RenderSystem.depthFunc(GL11.GL_LEQUAL);
 		RenderSystem.enableDepthTest();
@@ -889,10 +840,8 @@ public final class RubinateRealmRenderer {
 		RenderSystem.enableCull();
 		return true;
 	}
-
 	private static void draw(RenderLevelStageEvent event, boolean translucentPass) {
 		if (ACTIVE.isEmpty() || shader == null) return;
-
 		Minecraft mc = Minecraft.getInstance();
 		ClientLevel level = mc.level;
 		if (level == null) {
@@ -900,7 +849,6 @@ public final class RubinateRealmRenderer {
 			return;
 		}
 		if (!ShaderHelper.canDrawRealm()) return;
-
 		double now = level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
 		ResourceKey<Level> dimension = level.dimension();
 		Event primary = null;
@@ -920,7 +868,6 @@ public final class RubinateRealmRenderer {
 		}
 		if (primary == null) return;
 		if (translucentPass && depthBefore == null) return;
-
 		RealmState state = stateOf(primary, now);
 		if (state == null) return;
 		Vec3 camera = event.getCamera().getPosition();
@@ -934,7 +881,6 @@ public final class RubinateRealmRenderer {
 		drawForced(level, event, camera, altars, translucentPass);
 		ShaderHelper.releasePackTarget(mc.getMainRenderTarget());
 	}
-
 	private static void drawWornSky(RenderLevelStageEvent event) {
 		Minecraft mc = Minecraft.getInstance();
 		if (shader == null || mc.level == null || mc.player == null || !ShaderHelper.canDrawRealm()) return;
@@ -944,41 +890,40 @@ public final class RubinateRealmRenderer {
 		drawRealmQuad(event, false, HOLD_PROGRESS, 0.0F, 0.0F, occupancy, 0.0F, -1.0F, 1.0E8F);
 		ShaderHelper.releasePackTarget(mc.getMainRenderTarget());
 	}
-
 	private static void drawRealmQuad(RenderLevelStageEvent event, boolean translucentPass, float progress, float culled, float shaderBroken,
 			float occupancy, float fill, float radius, float occlusionRadius) {
 		Minecraft mc = Minecraft.getInstance();
 		RenderTarget main = mc.getMainRenderTarget();
 		depthCopy = syncTarget(depthCopy, main);
 		depthCopy.copyDepthFrom(main);
-		if (!ShaderHelper.bindPackTarget(main)) {
+		boolean packBound = ShaderHelper.bindPackTarget(main);
+		if (!packBound) {
 			main.bindWrite(true);
 		}
-
+		RealmDebug.afterBind(packBound, translucentPass, main);
+		if (packBound && !translucentPass) {
+			RealmDebug.clearAuxAttachments();
+		}
 		Matrix4f invProj = INV_PROJ.set(event.getProjectionMatrix()).invert();
 		Matrix4f invView = INV_VIEW.set(event.getModelViewMatrix()).invert();
-
 		shader.setSampler("DepthSampler", depthCopy.getDepthTextureId());
 		shader.setSampler("DepthBefore", (translucentPass ? depthBefore : depthCopy).getDepthTextureId());
 		shader.setSampler("ColorSampler", (colorCopy != null ? colorCopy : depthCopy).getColorTextureId());
 		shader.safeGetUniform("Pass").set(translucentPass ? (colorCopyValid ? 2.0F : 1.0F) : 0.0F);
 		applyUniforms(progress, culled, shaderBroken, occupancy, fill, radius, occlusionRadius, invProj, invView,
 				(float) Math.tan(Math.toRadians(mc.options.fov().get()) * 0.5));
-
 		RenderSystem.disableCull();
 		RenderSystem.disableBlend();
 		RenderSystem.enableDepthTest();
 		RenderSystem.depthFunc(GL11.GL_ALWAYS);
 		RenderSystem.depthMask(true);
 		RenderSystem.setShader(() -> shader);
-
 		BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
 		builder.addVertex(-1.0F, -1.0F, 0.0F);
 		builder.addVertex(1.0F, -1.0F, 0.0F);
 		builder.addVertex(1.0F, 1.0F, 0.0F);
 		builder.addVertex(-1.0F, 1.0F, 0.0F);
 		BufferUploader.drawWithShader(builder.buildOrThrow());
-
 		RenderSystem.depthFunc(GL11.GL_LEQUAL);
 		RenderSystem.depthMask(true);
 		RenderSystem.enableDepthTest();
@@ -987,7 +932,6 @@ public final class RubinateRealmRenderer {
 
 	private record Forced(BlockState state, BlockPos pos, int light) {
 	}
-
 	private static void addForced(ClientLevel level, List<Forced> out, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		if (state.getRenderShape() != RenderShape.MODEL) return;
@@ -995,7 +939,6 @@ public final class RubinateRealmRenderer {
 		light = LightTexture.pack(Math.max(LightTexture.block(light), FORCED_MIN_BLOCK_LIGHT), LightTexture.sky(light));
 		out.add(new Forced(state, pos, light));
 	}
-
 	private static List<Forced> forcedFor(ClientLevel level, Vec3 camera, List<BlockPos> altars, float partial) {
 		double now = level.getGameTime() + partial;
 		if (forcedCache != null && forcedCacheLevel == level && forcedCacheNow == now
@@ -1011,7 +954,6 @@ public final class RubinateRealmRenderer {
 		forcedCacheAltars.addAll(altars);
 		return entries;
 	}
-
 	private static List<Forced> collectForced(ClientLevel level, Vec3 camera, List<BlockPos> altars) {
 		Set<BlockPos> positions = new LinkedHashSet<>();
 		for (BlockPos altar : altars) {
@@ -1033,10 +975,8 @@ public final class RubinateRealmRenderer {
 		}
 		return out;
 	}
-
 	private record CachedQuads(BakedModel model, List<BakedQuad> quads) {
 	}
-
 	private static List<BakedQuad> quadsFor(BlockState state) {
 		BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
 		CachedQuads cached = QUAD_CACHE.get(state);
@@ -1052,7 +992,6 @@ public final class RubinateRealmRenderer {
 		QUAD_CACHE.put(state, new CachedQuads(model, quads));
 		return quads;
 	}
-
 	private static MeshData buildForced(ClientLevel level, List<Forced> entries, Vec3 camera) {
 		BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
 		PoseStack stack = new PoseStack();
@@ -1071,7 +1010,6 @@ public final class RubinateRealmRenderer {
 		}
 		return builder.build();
 	}
-
 	private static MeshData buildForcedBoxes(List<Forced> entries, Vec3 camera) {
 		BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
 		for (Forced forced : entries) {
@@ -1108,11 +1046,9 @@ public final class RubinateRealmRenderer {
 		}
 		return builder.build();
 	}
-
 	private static void drawForced(ClientLevel level, RenderLevelStageEvent event, Vec3 camera, List<BlockPos> altars, boolean translucentPass) {
 		List<Forced> entries = forcedFor(level, camera, altars, event.getPartialTick().getGameTimeDeltaPartialTick(false));
 		if (entries.isEmpty()) return;
-
 		Minecraft mc = Minecraft.getInstance();
 		Matrix4f savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
 		VertexSorting savedSorting = RenderSystem.getVertexSorting();
@@ -1129,15 +1065,41 @@ public final class RubinateRealmRenderer {
 		modelView.pushMatrix();
 		modelView.set(event.getModelViewMatrix());
 		RenderSystem.applyModelViewMatrix();
-
 		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 		RenderSystem.setShaderFogStart(Float.MAX_VALUE);
 		RenderSystem.setShaderFogEnd(Float.MAX_VALUE);
 		RenderSystem.disableBlend();
 		RenderSystem.enableDepthTest();
 		RenderSystem.depthMask(true);
-
-		MeshData clearMesh = translucentPass ? null : buildForcedBoxes(entries, camera);
+		boolean pack = ShaderHelper.isShaderPackInUse();
+		List<Forced> nearEntries = entries;
+		List<Forced> farEntries = new ArrayList<>();
+		if (pack) {
+			nearEntries = new ArrayList<>();
+			double shellSq = (double) OCCLUSION_RADIUS * OCCLUSION_RADIUS;
+			for (Forced forced : entries) {
+				if (forced.pos().distToCenterSqr(camera) > shellSq) {
+					farEntries.add(forced);
+				} else {
+					nearEntries.add(forced);
+				}
+			}
+		}
+		MeshData clearMesh = translucentPass || pack ? null : buildForcedBoxes(entries, camera);
+		if (pack && !translucentPass) {
+			MeshData modelClear = nearEntries.isEmpty() ? null : buildForced(level, nearEntries, camera);
+			if (modelClear != null) {
+				RenderSystem.setShader(GameRenderer::getRendertypeCutoutShader);
+				RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
+				mc.gameRenderer.lightTexture().turnOnLightLayer();
+				RenderSystem.setProjectionMatrix(farProjection, savedSorting);
+				RenderSystem.depthFunc(GL11.GL_ALWAYS);
+				RenderSystem.colorMask(false, false, false, false);
+				BufferUploader.drawWithShader(modelClear);
+				RenderSystem.colorMask(true, true, true, true);
+				RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
+			}
+		}
 		if (clearMesh != null) {
 			RenderSystem.setShader(GameRenderer::getPositionShader);
 			RenderSystem.disableCull();
@@ -1149,8 +1111,7 @@ public final class RubinateRealmRenderer {
 			RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
 			RenderSystem.enableCull();
 		}
-
-		MeshData colorMesh = buildForced(level, entries, camera);
+		MeshData colorMesh = nearEntries.isEmpty() ? null : buildForced(level, nearEntries, camera);
 		if (colorMesh != null) {
 			RenderSystem.setShader(GameRenderer::getRendertypeCutoutShader);
 			RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
@@ -1164,6 +1125,36 @@ public final class RubinateRealmRenderer {
 			if (translucentPass) {
 				RenderSystem.disablePolygonOffset();
 			}
+		}
+		float debugDepthScale = Float.NaN;
+		MeshData farMesh = farEntries.isEmpty() ? null : buildForced(level, farEntries, camera);
+		if (farMesh != null) {
+			float shellZ = -OCCLUSION_RADIUS;
+			float depthScale = (savedProjection.m22() * shellZ + savedProjection.m32())
+					/ (savedProjection.m23() * shellZ + savedProjection.m33());
+			debugDepthScale = depthScale;
+			Matrix4f shellProjection = new Matrix4f(savedProjection);
+			shellProjection.m02(shellProjection.m03() * depthScale);
+			shellProjection.m12(shellProjection.m13() * depthScale);
+			shellProjection.m22(shellProjection.m23() * depthScale);
+			shellProjection.m32(shellProjection.m33() * depthScale);
+			RenderSystem.setShader(GameRenderer::getRendertypeCutoutShader);
+			RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
+			mc.gameRenderer.lightTexture().turnOnLightLayer();
+			RenderSystem.setProjectionMatrix(shellProjection, savedSorting);
+			RenderSystem.depthFunc(GL11.GL_ALWAYS);
+			BufferUploader.drawWithShader(farMesh);
+			RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
+		}
+		if (pack) {
+			double nearest = Double.MAX_VALUE;
+			double farthest = 0.0;
+			for (Forced forced : entries) {
+				double distance = Math.sqrt(forced.pos().distToCenterSqr(camera));
+				nearest = Math.min(nearest, distance);
+				farthest = Math.max(farthest, distance);
+			}
+			RealmDebug.forced(translucentPass, nearEntries.size(), farEntries.size(), debugDepthScale, nearest, farthest);
 		}
 
 		mc.gameRenderer.lightTexture().turnOffLightLayer();
