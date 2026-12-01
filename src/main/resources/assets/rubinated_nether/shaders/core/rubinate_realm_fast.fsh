@@ -5,6 +5,9 @@
 uniform sampler2D DepthSampler;
 uniform sampler2D DepthBefore;
 uniform sampler2D ColorSampler;
+uniform sampler2D DepthTerrain;
+uniform sampler2D DepthLate;
+uniform float Post;
 uniform float Pass;
 uniform float Progress;
 uniform float Culled;
@@ -34,6 +37,14 @@ const mat3[] GROUP_ROT = mat3[](
 
 void main() {
     float depth = texture(DepthSampler, uv).r;
+    if (Post > 0.5) {
+        float terrain = texture(DepthTerrain, uv).r;
+        float early = texture(DepthBefore, uv).r;
+        float late = texture(DepthLate, uv).r;
+        if (early < terrain - 0.000001 || depth < late - 0.000001) {
+            discard;
+        }
+    }
     float before = 1.0;
     if (Pass > 0.5) {
         before = texture(DepthBefore, uv).r;

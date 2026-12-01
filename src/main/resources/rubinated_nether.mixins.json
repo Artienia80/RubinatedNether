@@ -24,6 +24,7 @@
     "ItemRendererMixin",
     "EntityRenderDispatcherMixin",
     "PanoramaRendererMixin",
+    "GameRendererMixin",
     "ItemInHandLayerMixin",
     "AdvancementWidgetMixin",
     "BetterAdvancementWidgetMixin"
