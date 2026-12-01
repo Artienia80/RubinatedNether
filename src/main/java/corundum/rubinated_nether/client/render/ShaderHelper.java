@@ -72,9 +72,10 @@ public class ShaderHelper {
 			com.mojang.blaze3d.systems.RenderSystem.viewport(0, 0, main.viewWidth, main.viewHeight);
 			packTargetBound = true;
 			return true;
-		} catch (Throwable ignored) {
+		} catch (Throwable t) {
 			irisFailed = true;
 			packTargetBound = false;
+			org.slf4j.LoggerFactory.getLogger("RN/ShaderHelper").error("Iris pipeline bind failed", t);
 			return false;
 		}
 	}
