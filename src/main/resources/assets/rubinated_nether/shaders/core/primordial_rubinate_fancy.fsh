@@ -12,6 +12,8 @@ uniform float BaseTan;
 in vec3 viewDir;
 flat in float Fade[4];
 flat in vec4 Spin[4];
+flat in vec4 ScaleA[3];
+flat in vec4 ScaleB[3];
 
 out vec4 fragColor;
 

@@ -11,6 +11,8 @@ uniform float BaseTan;
 
 in vec3 viewDir;
 flat in vec2 Rot[3];
+flat in vec4 ScaleA[3];
+flat in vec4 ScaleB[3];
 
 out vec4 fragColor;
 

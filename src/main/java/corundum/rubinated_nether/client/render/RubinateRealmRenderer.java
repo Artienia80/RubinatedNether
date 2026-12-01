@@ -2,6 +2,7 @@ package corundum.rubinated_nether.client.render;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -59,6 +60,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -151,6 +153,8 @@ public final class RubinateRealmRenderer {
 	private static ShaderInstance fastShader;
 	private static TextureTarget depthCopy;
 	private static TextureTarget depthBefore;
+	private static TextureTarget colorCopy;
+	private static boolean colorCopyValid;
 	private static long lastRunestoneScan = -1L;
 	private static boolean muteApplied;
 	private static int ownSounds;
@@ -576,6 +580,11 @@ public final class RubinateRealmRenderer {
 			depthBefore.destroyBuffers();
 			depthBefore = null;
 		}
+		if (colorCopy != null) {
+			colorCopy.destroyBuffers();
+			colorCopy = null;
+		}
+		colorCopyValid = false;
 	}
 
 	private static TextureTarget syncTarget(TextureTarget target, RenderTarget main) {
@@ -588,6 +597,20 @@ public final class RubinateRealmRenderer {
 			target.resize(main.width, main.height, Minecraft.ON_OSX);
 		}
 		return target;
+	}
+
+	private static void copyRealmColor(RenderTarget main) {
+		if (colorCopy == null) {
+			colorCopy = new TextureTarget(main.width, main.height, false, Minecraft.ON_OSX);
+		} else if (colorCopy.width != main.width || colorCopy.height != main.height) {
+			colorCopy.resize(main.width, main.height, Minecraft.ON_OSX);
+		}
+		GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
+		GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, colorCopy.frameBufferId);
+		GlStateManager._glBlitFrameBuffer(0, 0, main.width, main.height, 0, 0, colorCopy.width, colorCopy.height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+		GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
+		main.bindWrite(true);
+		colorCopyValid = true;
 	}
 
 	private static void updateSounds(RenderLevelStageEvent event) {
@@ -901,7 +924,13 @@ public final class RubinateRealmRenderer {
 		RealmState state = stateOf(primary, now);
 		if (state == null) return;
 		Vec3 camera = event.getCamera().getPosition();
+		if (!translucentPass) {
+			colorCopyValid = false;
+		}
 		drawRealmQuad(event, translucentPass, state.progress(), state.culled(), state.broken(), state.occupancy(), state.fill(), RADIUS, OCCLUSION_RADIUS);
+		if (!translucentPass && RADIUS == OCCLUSION_RADIUS && !ShaderHelper.isShaderPackInUse()) {
+			copyRealmColor(mc.getMainRenderTarget());
+		}
 		drawForced(level, event, camera, altars, translucentPass);
 		ShaderHelper.releasePackTarget(mc.getMainRenderTarget());
 	}
@@ -931,7 +960,8 @@ public final class RubinateRealmRenderer {
 
 		shader.setSampler("DepthSampler", depthCopy.getDepthTextureId());
 		shader.setSampler("DepthBefore", (translucentPass ? depthBefore : depthCopy).getDepthTextureId());
-		shader.safeGetUniform("Pass").set(translucentPass ? 1.0F : 0.0F);
+		shader.setSampler("ColorSampler", (colorCopy != null ? colorCopy : depthCopy).getColorTextureId());
+		shader.safeGetUniform("Pass").set(translucentPass ? (colorCopyValid ? 2.0F : 1.0F) : 0.0F);
 		applyUniforms(progress, culled, shaderBroken, occupancy, fill, radius, occlusionRadius, invProj, invView,
 				(float) Math.tan(Math.toRadians(mc.options.fov().get()) * 0.5));
 

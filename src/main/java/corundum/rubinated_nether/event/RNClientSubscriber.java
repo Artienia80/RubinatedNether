@@ -286,6 +286,14 @@ public class RNClientSubscriber {
         event.registerShader(
                 new net.minecraft.client.renderer.ShaderInstance(
                         event.getResourceProvider(),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_rubinate_depth"),
+                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
+                ),
+                RNRenderTypes::setPrimordialRubinateDepthShader
+        );
+        event.registerShader(
+                new net.minecraft.client.renderer.ShaderInstance(
+                        event.getResourceProvider(),
                         ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_rubinate_fast"),
                         com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
                 ),

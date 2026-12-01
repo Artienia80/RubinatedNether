@@ -2,6 +2,7 @@
 
 uniform sampler2D DepthSampler;
 uniform sampler2D DepthBefore;
+uniform sampler2D ColorSampler;
 uniform float Pass;
 uniform float Progress;
 uniform float Culled;
@@ -17,6 +18,8 @@ uniform vec4 Params;
 in vec2 uv;
 flat in float Fade[4];
 flat in vec4 Spin[4];
+flat in vec4 ScaleA[3];
+flat in vec4 ScaleB[3];
 
 out vec4 fragColor;
 
@@ -24,8 +27,16 @@ out vec4 fragColor;
 
 void main() {
     float depth = texture(DepthSampler, uv).r;
-    if (Pass > 0.5 && depth >= texture(DepthBefore, uv).r) {
-        discard;
+    if (Pass > 0.5) {
+        float before = texture(DepthBefore, uv).r;
+        if (depth >= before) {
+            discard;
+        }
+        if (Pass > 1.5) {
+            fragColor = vec4(texelFetch(ColorSampler, ivec2(gl_FragCoord.xy), 0).rgb, 1.0);
+            gl_FragDepth = before;
+            return;
+        }
     }
     bool sky = depth >= 1.0;
     vec4 clip = vec4(uv * 2.0 - 1.0, sky ? 1.0 : depth * 2.0 - 1.0, 1.0);
