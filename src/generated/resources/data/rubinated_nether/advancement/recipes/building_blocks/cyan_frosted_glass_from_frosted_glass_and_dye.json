@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_frosted_glass": {
+      "conditions": {
+        "items": [
+          {
+            "items": "rubinated_nether:frosted_glass"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "rubinated_nether:cyan_frosted_glass_from_frosted_glass_and_dye"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_frosted_glass"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "rubinated_nether:cyan_frosted_glass_from_frosted_glass_and_dye"
+    ]
+  }
+}

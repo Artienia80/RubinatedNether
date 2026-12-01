@@ -1923,7 +1923,7 @@ public class RNBlocks {
 
 	public static final DeferredBlock<FrostedGlassBlock> FROSTED_GLASS = registerBlockAndItem(
 			"frosted_glass",
-			() -> new FrostedGlassBlock(Block.Properties.ofFullCopy(Blocks.GLASS).isRedstoneConductor((state, level, pos) -> true))
+			() -> new FrostedGlassBlock(Block.Properties.ofFullCopy(Blocks.GLASS))
 	);
 
 	public static final Map<DyeColor, DeferredBlock<FrostedGlassBlock>> STAINED_FROSTED_GLASS = registerStainedFrostedGlass();
@@ -1959,7 +1959,6 @@ public class RNBlocks {
 							() -> new FrostedGlassBlock(
 									Block.Properties.ofFullCopy(Blocks.GLASS)
 											.mapColor(color)
-											.isRedstoneConductor((state, level, pos) -> true)
 							)
 					)
 			);

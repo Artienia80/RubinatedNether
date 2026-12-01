@@ -28,6 +28,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
@@ -643,7 +644,7 @@ public class RNRecipeProvider extends RecipeProvider {
 		freezing(recipeOutput, Blocks.FROSTED_ICE,			Blocks.ICE,               2400, 1.0f);
 		freezing(recipeOutput, Items.WATER_BUCKET,			Blocks.FROSTED_ICE,     4800, 1.0f);
 		freezing(recipeOutput, Blocks.SNOW_BLOCK,			Blocks.FROSTED_ICE,     1200, 1.0f);
-		freezing(recipeOutput, Blocks.TINTED_GLASS,			RNBlocks.FROSTED_GLASS,   400,  1.0f);
+		freezing(recipeOutput, Blocks.GLASS,				RNBlocks.FROSTED_GLASS,   400,  1.0f);
 		for (DyeColor color : DyeColor.values()) {
 			freezing(
 					recipeOutput,
@@ -652,6 +653,15 @@ public class RNRecipeProvider extends RecipeProvider {
 					400,
 					1.0f
 			);
+			ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.STAINED_FROSTED_GLASS.get(color), 8)
+					.group("stained_frosted_glass")
+					.define('#', RNBlocks.FROSTED_GLASS)
+					.define('X', DyeItem.byColor(color))
+					.pattern("###")
+					.pattern("#X#")
+					.pattern("###")
+					.unlockedBy(getHasName(RNBlocks.FROSTED_GLASS), has(RNBlocks.FROSTED_GLASS))
+					.save(recipeOutput, RubinatedNether.id(color.getName() + "_frosted_glass_from_frosted_glass_and_dye"));
 		}
 		freezing(recipeOutput, Blocks.BLUE_ICE,				RNBlocks.DRY_ICE,         19200,1.0f);
 		freezing(recipeOutput, RNItems.BRONZE_ROD,			Items.BREEZE_ROD,         400,  1.0f);

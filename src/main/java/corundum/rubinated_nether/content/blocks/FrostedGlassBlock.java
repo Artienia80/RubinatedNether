@@ -63,8 +63,24 @@ public class FrostedGlassBlock extends TransparentBlock {
 
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
-		return this.defaultBlockState()
-				.setValue(property(context.getNearestLookingDirection()), true);
+		Level level = context.getLevel();
+		BlockPos pos = context.getClickedPos();
+		Direction facing = context.getNearestLookingDirection();
+		BlockState state = this.defaultBlockState()
+				.setValue(property(facing), true)
+				.setValue(POWERED, level.hasNeighborSignal(pos));
+
+		BlockState behind = level.getBlockState(pos.relative(facing.getOpposite()));
+		if (behind.getBlock() instanceof FrostedGlassBlock
+				&& !behind.getValue(property(facing))
+				&& !behind.getValue(property(facing.getOpposite()))) {
+			for (Direction direction : Direction.values()) {
+				if (direction.getAxis() != facing.getAxis() && behind.getValue(property(direction))) {
+					state = state.setValue(property(direction), true);
+				}
+			}
+		}
+		return state;
 	}
 
 	private static void refreshGroup(Level level, BlockPos origin) {
