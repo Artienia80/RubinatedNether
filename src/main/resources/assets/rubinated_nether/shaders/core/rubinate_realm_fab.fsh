@@ -13,14 +13,6 @@ uniform mat4 ProjMat;
 uniform mat4 InvProjMat;
 uniform mat4 InvViewMat;
 uniform vec4 Params;
-uniform vec4 Altar0;
-uniform vec4 Altar1;
-uniform vec4 Altar2;
-uniform vec4 Altar3;
-uniform mat4 Runes0;
-uniform mat4 Runes1;
-uniform mat4 Runes2;
-uniform mat4 Runes3;
 
 in vec2 uv;
 flat in float Fade[4];
@@ -29,34 +21,6 @@ flat in vec4 Spin[4];
 out vec4 fragColor;
 
 #moj_import <rubinated_core.glsl>
-
-bool inAltar(vec3 r, vec4 a) {
-    if (a.w <= 0.5) {
-        return false;
-    }
-    float ly = r.y - a.y;
-    float half_ = ly < 0.27 ? 0.395 : 0.515;
-    return abs(r.x - a.x) <= half_
-        && abs(r.z - a.z) <= half_
-        && ly >= 0.02
-        && ly <= 0.94;
-}
-
-bool inRunestone(vec3 r, vec4 a) {
-    if (a.w <= 0.5) {
-        return false;
-    }
-    float ly = r.y - a.y;
-    float half_ = (ly > 0.70 && ly < 1.48) ? 0.455 : 0.515;
-    return abs(r.x - a.x) <= half_
-        && abs(r.z - a.z) <= half_
-        && ly >= 0.02
-        && ly <= 2.06;
-}
-
-bool inRunestones(vec3 r, mat4 m) {
-    return inRunestone(r, m[0]) || inRunestone(r, m[1]) || inRunestone(r, m[2]) || inRunestone(r, m[3]);
-}
 
 void main() {
     float depth = texture(DepthSampler, uv).r;

@@ -375,6 +375,17 @@ public class RNClientSubscriber {
     }
 
     @SubscribeEvent
+    public static void registerRealmSkyEffects(net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent event) {
+        // Wrap the vanilla dimensions so the sky, clouds and weather are skipped while a realm covers the screen
+        event.register(net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD_EFFECTS,
+                new corundum.rubinated_nether.client.render.RealmSkyEffects(new net.minecraft.client.renderer.DimensionSpecialEffects.OverworldEffects()));
+        event.register(net.minecraft.world.level.dimension.BuiltinDimensionTypes.NETHER_EFFECTS,
+                new corundum.rubinated_nether.client.render.RealmSkyEffects(new net.minecraft.client.renderer.DimensionSpecialEffects.NetherEffects()));
+        event.register(net.minecraft.world.level.dimension.BuiltinDimensionTypes.END_EFFECTS,
+                new corundum.rubinated_nether.client.render.RealmSkyEffects(new net.minecraft.client.renderer.DimensionSpecialEffects.EndEffects()));
+    }
+
+    @SubscribeEvent
     public static void onRenderRubinateRealm(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
             corundum.rubinated_nether.client.render.PrimordialRubinateRenderer.updateFrame();
