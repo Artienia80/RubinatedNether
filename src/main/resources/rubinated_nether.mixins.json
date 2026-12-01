@@ -23,6 +23,7 @@
     "HumanoidArmorLayerMixin",
     "ItemRendererMixin",
     "EntityRenderDispatcherMixin",
+    "PanoramaRendererMixin",
     "ItemInHandLayerMixin",
     "AdvancementWidgetMixin",
     "BetterAdvancementWidgetMixin"

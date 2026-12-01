@@ -277,6 +277,9 @@ public class RNConfig extends MidnightConfig {
 	public static PrimordialRenderMode primordialRendering = PrimordialRenderMode.AUTO;
 
 	@Entry(category = CLIENT)
+	public static boolean shaderPackRealm = true;
+
+	@Entry(category = CLIENT)
 	public static boolean rubinatedLanguage = true;
 
 	@Entry(category = CLIENT)

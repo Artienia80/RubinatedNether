@@ -114,6 +114,7 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 			int packedLight,
 			int packedOverlay
 	) {
+		if (ShaderHelper.isRenderingShadowPass()) return;
 		Level level = blockEntity.getLevel();
 		BlockPos pos = blockEntity.getBlockPos();
 		boolean realmActive = frameValid ? frameRealmActive : RubinateRealmRenderer.isActive();

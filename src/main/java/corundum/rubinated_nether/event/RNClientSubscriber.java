@@ -446,18 +446,6 @@ public class RNClientSubscriber {
     }
 
     @SubscribeEvent
-    public static void onRubinateRealmLogin(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) {
-        RubinateRealmRenderer.clearMenu();
-    }
-
-    @SubscribeEvent
-    public static void onRubinateRealmMenuBackground(ScreenEvent.BackgroundRendered event) {
-        if (Minecraft.getInstance().level == null) {
-            RubinateRealmRenderer.drawMenu(event.getGuiGraphics());
-        }
-    }
-
-    @SubscribeEvent
     public static void onRenderWorldOverlay(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
 
