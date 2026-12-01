@@ -7,13 +7,16 @@ import corundum.rubinated_nether.utils.RNConfig;
 import corundum.rubinated_nether.utils.RNConfig.PrimordialRenderMode;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.TheEndPortalRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.Util;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -37,6 +40,10 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 	};
 
 	private static final float GUI_PIX = 0.006F;
+	private static final float PACK_RED = 0.075F;
+	private static final float PACK_GREEN = 0.15F;
+	private static final float PACK_BLUE = 0.2F;
+	private static final float[][] PACK_UV = {{0.0F, 0.0F}, {0.0F, 0.2F}, {0.2F, 0.2F}, {0.2F, 0.0F}};
 	private static final BlockPos.MutableBlockPos NEIGHBOR = new BlockPos.MutableBlockPos();
 
 	private static LongOpenHashSet drawnNow = new LongOpenHashSet();
@@ -126,13 +133,19 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 		Matrix4f pose = poseStack.last().pose();
 		VertexConsumer consumer = bufferSource.getBuffer(frameValid ? frameType : renderType());
 		boolean cull = frameValid && frameCull && !cameraInside(pos);
+		boolean pack = ShaderHelper.isShaderPackInUse();
+		float progress = portalProgress();
 
 		for (int f = 0; f < FACES.length; f++) {
 			if (cull && isBackFacing(DIRECTIONS[f], pos)) continue;
 			if (level != null && isDrawnNeighbor(level, NEIGHBOR.setWithOffset(pos, DIRECTIONS[f]), self)) {
 				continue;
 			}
-			addFace(consumer, pose, f);
+			if (pack) {
+				addPackFace(consumer, poseStack.last(), f, LightTexture.FULL_BRIGHT, packedOverlay, progress);
+			} else {
+				addFace(consumer, pose, f);
+			}
 		}
 	}
 
@@ -156,8 +169,36 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 
 	private static RenderType renderType() {
 		if (ShaderHelper.isShaderPackInUse()) {
-			return RenderType.endPortal();
+			return packType();
 		}
+		return modeType();
+	}
+
+	private static RenderType packType() {
+		return RenderType.entitySolid(TheEndPortalRenderer.END_PORTAL_LOCATION);
+	}
+
+	private static float portalProgress() {
+		return (Util.getMillis() * 1.0E-5F) % 1.0F;
+	}
+
+	private static void addPackFace(VertexConsumer consumer, PoseStack.Pose pose, int face, int light, int overlay, float progress) {
+		float[] vertices = FACES[face];
+		Direction direction = DIRECTIONS[face];
+		float nx = direction.getStepX();
+		float ny = direction.getStepY();
+		float nz = direction.getStepZ();
+		for (int i = 0; i < 4; i++) {
+			consumer.addVertex(pose, vertices[i * 3], vertices[i * 3 + 1], vertices[i * 3 + 2])
+					.setColor(PACK_RED, PACK_GREEN, PACK_BLUE, 1.0F)
+					.setUv(PACK_UV[i][0] + progress, PACK_UV[i][1] + progress)
+					.setOverlay(overlay)
+					.setLight(light)
+					.setNormal(pose, nx, ny, nz);
+		}
+	}
+
+	private static RenderType modeType() {
 		return switch (effectiveMode()) {
 			case FAST -> RNRenderTypes.PRIMORDIAL_RUBINATE_FAST;
 			case FANCY -> RNRenderTypes.PRIMORDIAL_RUBINATE_FANCY;
@@ -172,9 +213,17 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 		}
 	}
 
-	public static void renderItem(PoseStack poseStack, MultiBufferSource bufferSource, ItemDisplayContext displayContext, RenderType forced) {
+	public static void renderItem(PoseStack poseStack, MultiBufferSource bufferSource, ItemDisplayContext displayContext, RenderType forced, int packedLight, int packedOverlay) {
+		if (ShaderHelper.isShaderPackInUse() && displayContext != ItemDisplayContext.GUI) {
+			VertexConsumer packConsumer = bufferSource.getBuffer(packType());
+			float progress = portalProgress();
+			for (int f = 0; f < FACES.length; f++) {
+				addPackFace(packConsumer, poseStack.last(), f, packedLight, packedOverlay, progress);
+			}
+			return;
+		}
 		Matrix4f pose = poseStack.last().pose();
-		RenderType type = forced != null ? forced : renderType();
+		RenderType type = forced != null ? forced : modeType();
 		VertexConsumer consumer = bufferSource.getBuffer(type);
 		for (int f = 0; f < FACES.length; f++) {
 			addFace(consumer, pose, f);

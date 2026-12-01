@@ -724,7 +724,7 @@ public final class RubinateRealmRenderer {
 				draw(event, false);
 			}
 		} else if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
-			snapshotDepth();
+			if (!ShaderHelper.usePostPass()) snapshotDepth();
 		} else if (stage == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
 			snapshotLate();
 			clearFabulousTargets(true, false, false);
@@ -736,6 +736,10 @@ public final class RubinateRealmRenderer {
 		} else if (stage == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
 			clearFabulousTargets(false, true, true);
 		}
+	}
+	public static void snapshotBeforeTranslucent() {
+		if (ShaderHelper.isRenderingShadowPass() || !ShaderHelper.usePostPass()) return;
+		snapshotDepth();
 	}
 	private static void snapshotDepth() {
 		if (ACTIVE.isEmpty() || shader == null || !ShaderHelper.canDrawRealm()) return;
@@ -976,7 +980,7 @@ public final class RubinateRealmRenderer {
 	}
 	private static void drawWornSky(View view) {
 		Minecraft mc = Minecraft.getInstance();
-		if (shader == null || mc.level == null || mc.player == null || !ShaderHelper.canDrawRealm()) return;
+		if (shader == null || mc.level == null || mc.player == null || ShaderHelper.isShaderPackInUse()) return;
 		if (!isWearingPrimordial(mc.player)) return;
 		double reach = Math.min(HOLD_PROGRESS / OCCUPANCY_FULL_AT, 1.0);
 		float occupancy = (float) (OCCUPANCY_START * Math.pow(1.0 / OCCUPANCY_START, reach));
