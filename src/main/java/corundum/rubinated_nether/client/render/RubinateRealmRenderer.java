@@ -16,7 +16,9 @@ import corundum.rubinated_nether.content.blocks.RunestoneBlock;
 import corundum.rubinated_nether.event.PocketwatchSavePayload;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
 import corundum.rubinated_nether.networking.RubinateRealmPayload;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
@@ -121,7 +123,12 @@ public final class RubinateRealmRenderer {
 		}
 	}
 
+	private static final float MENU_FOV = 1.4835298F;
 	private static final List<Event> ACTIVE = new ArrayList<>();
+	private static Event menuEvent;
+	private static double menuNow;
+	private static long menuWallNanos;
+	private static TextureTarget menuDepth;
 	// isActive() is asked for by every entity and block entity each frame; its answer only changes with ACTIVE or the clock
 	private static int activeVersion;
 	private static int cachedActiveVersion = -1;
@@ -341,10 +348,7 @@ public final class RubinateRealmRenderer {
 		for (Event event : ACTIVE) {
 			if (!event.dimension.equals(dimension) && event.mode != MODE_POCKETWATCH) continue;
 			// A held realm covers everything for as long as the server keeps this player in it, at any distance
-			if (event.mode == RubinateRealmPayload.MODE_HOLD) return true;
-			double ramp = event.mode == RubinateRealmPayload.MODE_COLLAPSE ? 0.0 : event.duration - TAIL_TICKS;
-			double elapsed = now - event.start;
-			if (elapsed < ramp + (breaksOf(event) - 1) * spacingOf(event)) return true;
+			if (runningAt(event, now)) return true;
 		}
 		return false;
 	}
@@ -740,6 +744,127 @@ public final class RubinateRealmRenderer {
 		main.bindWrite(true);
 	}
 
+	private record RealmState(float progress, float culled, float broken, float occupancy, float fill) {
+	}
+
+	private static RealmState stateOf(Event primary, double now) {
+		float progress = progressOf(primary, now);
+		int brokenCount = brokenCountOf(primary, now);
+		if (brokenCount >= breaksOf(primary)) return null;
+		float culled = Math.round(Math.min(brokenCount, RUNE_BREAKS) * (double) TOTAL_LAYERS / RUNE_BREAKS);
+		if (primary.mode == MODE_POCKETWATCH && now - primary.start >= PocketwatchSavePayload.BREAK_TICK) {
+			culled = TOTAL_LAYERS;
+		}
+		float fill = 0.0F;
+		double reach = Math.min(progress / OCCUPANCY_FULL_AT, 1.0);
+		float occupancy = (float) (OCCUPANCY_START * Math.pow(1.0 / OCCUPANCY_START, reach));
+		if (progress > STAGE_B_START) {
+			double u = Math.min((progress - STAGE_B_START) / (OCCUPANCY_FULL_AT - STAGE_B_START), 1.0);
+			fill = (float) Math.pow(u, FILL_EXPONENT);
+		}
+		float shaderBroken = brokenCount;
+		if (primary.mode == MODE_POCKETWATCH) {
+			shaderBroken = brokenCount <= 0 ? 0.0F : (brokenCount == 1 ? 6.0F : 7.0F);
+		}
+		return new RealmState(progress, culled, shaderBroken, occupancy, fill);
+	}
+
+	private static void applyUniforms(float progress, float culled, float shaderBroken, float occupancy, float fill, float radius,
+			float occlusionRadius, Matrix4f invProj, Matrix4f invView, float baseTan) {
+		shader.safeGetUniform("Progress").set(progress);
+		shader.safeGetUniform("Culled").set(culled);
+		shader.safeGetUniform("Broken").set(shaderBroken);
+		shader.safeGetUniform("BaseTan").set(baseTan);
+		shader.safeGetUniform("InvProjMat").set(invProj);
+		shader.safeGetUniform("InvViewMat").set(invView);
+		shader.safeGetUniform("Params").set(occupancy, fill, radius, occlusionRadius);
+	}
+
+	private static boolean runningAt(Event event, double now) {
+		if (event.mode == RubinateRealmPayload.MODE_HOLD) return true;
+		double ramp = event.mode == RubinateRealmPayload.MODE_COLLAPSE ? 0.0 : event.duration - TAIL_TICKS;
+		return now - event.start < ramp + (breaksOf(event) - 1) * spacingOf(event);
+	}
+
+	public static void enterMenu(ClientLevel level) {
+		if (level == null || ACTIVE.isEmpty() || ShaderHelper.isShaderPackInUse()) return;
+		double now = level.getGameTime() + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+		for (Event event : ACTIVE) {
+			if (!event.dimension.equals(level.dimension()) && event.mode != MODE_POCKETWATCH) continue;
+			if (!runningAt(event, now)) continue;
+			menuEvent = event;
+			menuNow = now;
+			menuWallNanos = Util.getNanos();
+			return;
+		}
+	}
+
+	public static void clearMenu() {
+		menuEvent = null;
+		if (menuDepth != null) {
+			menuDepth.destroyBuffers();
+			menuDepth = null;
+		}
+	}
+
+	public static void drawMenu(GuiGraphics graphics) {
+		if (menuEvent == null) return;
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level != null) {
+			clearMenu();
+			return;
+		}
+		selectShader();
+		if (shader == null) return;
+		double elapsed = (Util.getNanos() - menuWallNanos) / 5.0E7;
+		double now = menuNow + elapsed;
+		RealmState state = runningAt(menuEvent, now) ? stateOf(menuEvent, now) : null;
+		if (state == null) {
+			clearMenu();
+			return;
+		}
+		if (menuDepth == null) {
+			menuDepth = new TextureTarget(1, 1, true, Minecraft.ON_OSX);
+			mc.getMainRenderTarget().bindWrite(true);
+		}
+		graphics.flush();
+
+		double seconds = elapsed / 20.0;
+		float aspect = (float) mc.getWindow().getWidth() / (float) Math.max(1, mc.getWindow().getHeight());
+		Matrix4f projection = new Matrix4f().setPerspective(MENU_FOV, aspect, 0.05F, 10.0F);
+		Matrix4f view = new Matrix4f()
+				.rotateX((float) Math.toRadians(Math.sin(seconds * 0.04) * 5.0 + 25.0))
+				.rotateY((float) Math.toRadians(180.0 - seconds * 4.0));
+		RenderSystem.setShaderGameTime((long) Math.floor(now), (float) (now - Math.floor(now)));
+
+		shader.setSampler("DepthSampler", menuDepth.getDepthTextureId());
+		shader.setSampler("DepthBefore", menuDepth.getDepthTextureId());
+		shader.safeGetUniform("Pass").set(0.0F);
+		applyUniforms(state.progress(), state.culled(), state.broken(), state.occupancy(), state.fill(), RADIUS, OCCLUSION_RADIUS,
+				new Matrix4f(projection).invert(), new Matrix4f(view).invert(), (float) Math.tan(MENU_FOV * 0.5));
+
+		RenderSystem.disableCull();
+		RenderSystem.disableBlend();
+		RenderSystem.enableDepthTest();
+		RenderSystem.depthFunc(GL11.GL_ALWAYS);
+		RenderSystem.depthMask(false);
+		RenderSystem.setShader(() -> shader);
+
+		BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+		builder.addVertex(-1.0F, -1.0F, 0.0F);
+		builder.addVertex(1.0F, -1.0F, 0.0F);
+		builder.addVertex(1.0F, 1.0F, 0.0F);
+		builder.addVertex(-1.0F, 1.0F, 0.0F);
+		BufferUploader.drawWithShader(builder.buildOrThrow());
+
+		RenderSystem.depthMask(true);
+		RenderSystem.depthFunc(GL11.GL_LEQUAL);
+		RenderSystem.enableDepthTest();
+		RenderSystem.enableBlend();
+		RenderSystem.defaultBlendFunc();
+		RenderSystem.enableCull();
+	}
+
 	private static void draw(RenderLevelStageEvent event, boolean translucentPass) {
 		if (ACTIVE.isEmpty() || shader == null) return;
 
@@ -771,28 +896,10 @@ public final class RubinateRealmRenderer {
 		if (primary == null) return;
 		if (translucentPass && depthBefore == null) return;
 
-		float progress = progressOf(primary, now);
-		int brokenCount = brokenCountOf(primary, now);
-		if (brokenCount >= breaksOf(primary)) return;
-		float culled = Math.round(Math.min(brokenCount, RUNE_BREAKS) * (double) TOTAL_LAYERS / RUNE_BREAKS);
-		if (primary.mode == MODE_POCKETWATCH && now - primary.start >= PocketwatchSavePayload.BREAK_TICK) {
-			culled = TOTAL_LAYERS;
-		}
-		float occupancy;
-		float fill = 0.0F;
-		double reach = Math.min(progress / OCCUPANCY_FULL_AT, 1.0);
-		occupancy = (float) (OCCUPANCY_START * Math.pow(1.0 / OCCUPANCY_START, reach));
-		if (progress > STAGE_B_START) {
-			double u = Math.min((progress - STAGE_B_START) / (OCCUPANCY_FULL_AT - STAGE_B_START), 1.0);
-			fill = (float) Math.pow(u, FILL_EXPONENT);
-		}
-
-		float shaderBroken = brokenCount;
-		if (primary.mode == MODE_POCKETWATCH) {
-			shaderBroken = brokenCount <= 0 ? 0.0F : (brokenCount == 1 ? 6.0F : 7.0F);
-		}
+		RealmState state = stateOf(primary, now);
+		if (state == null) return;
 		Vec3 camera = event.getCamera().getPosition();
-		drawRealmQuad(event, translucentPass, progress, culled, shaderBroken, occupancy, fill, RADIUS, OCCLUSION_RADIUS);
+		drawRealmQuad(event, translucentPass, state.progress(), state.culled(), state.broken(), state.occupancy(), state.fill(), RADIUS, OCCLUSION_RADIUS);
 		drawForced(level, event, camera, altars, translucentPass);
 	}
 
@@ -819,13 +926,8 @@ public final class RubinateRealmRenderer {
 		shader.setSampler("DepthSampler", depthCopy.getDepthTextureId());
 		shader.setSampler("DepthBefore", (translucentPass ? depthBefore : depthCopy).getDepthTextureId());
 		shader.safeGetUniform("Pass").set(translucentPass ? 1.0F : 0.0F);
-		shader.safeGetUniform("Progress").set(progress);
-		shader.safeGetUniform("Culled").set(culled);
-		shader.safeGetUniform("Broken").set(shaderBroken);
-		shader.safeGetUniform("BaseTan").set((float) Math.tan(Math.toRadians(mc.options.fov().get()) * 0.5));
-		shader.safeGetUniform("InvProjMat").set(invProj);
-		shader.safeGetUniform("InvViewMat").set(invView);
-		shader.safeGetUniform("Params").set(occupancy, fill, radius, occlusionRadius);
+		applyUniforms(progress, culled, shaderBroken, occupancy, fill, radius, occlusionRadius, invProj, invView,
+				(float) Math.tan(Math.toRadians(mc.options.fov().get()) * 0.5));
 
 		RenderSystem.disableCull();
 		RenderSystem.disableBlend();
