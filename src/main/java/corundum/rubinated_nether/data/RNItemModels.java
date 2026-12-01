@@ -63,6 +63,8 @@ public class RNItemModels extends ItemModelProvider {
 		for (var block : RNBlocks.STAINED_FROSTED_GLASS.values())
 			simpleBlockItem(block.get());
 		primordialRubinateItem();
+		withExistingParent("soul_muscari", mcLoc("item/generated"))
+				.texture("layer0", modLoc("block/soul_muscari"));
 		withExistingParent("rubinate_essence", mcLoc("block/block"))
 				.renderType("minecraft:cutout")
 				.texture("all", modLoc("block/rubinate_essence"))

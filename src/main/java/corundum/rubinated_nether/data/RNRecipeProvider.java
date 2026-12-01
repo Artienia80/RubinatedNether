@@ -58,6 +58,13 @@ public class RNRecipeProvider extends RecipeProvider {
 	@Override
 	protected void buildRecipes(RecipeOutput recipeOutput) {
 
+		// Replaces the vanilla recipe so every Glow Ink Sac substitute (e.g. Soul Muscari) is accepted
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, Items.GLOW_ITEM_FRAME)
+				.requires(Items.ITEM_FRAME)
+				.requires(RNTags.Items.GLOW_INK_SACS)
+				.unlockedBy("has_glow_ink_sac", has(RNTags.Items.GLOW_INK_SACS))
+				.save(recipeOutput, ResourceLocation.withDefaultNamespace("glow_item_frame"));
+
 		stonecutterList(
 			recipeOutput,
 			RNBlocks.SHRINE_STONE,

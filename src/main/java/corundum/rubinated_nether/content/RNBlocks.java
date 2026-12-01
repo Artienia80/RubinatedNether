@@ -2,6 +2,7 @@ package corundum.rubinated_nether.content;
 
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.blocks.*;
+import corundum.rubinated_nether.content.items.SoulMuscariItem;
 import corundum.rubinated_nether.content.items.StrongboxBlockItem;
 import corundum.rubinated_nether.content.items.VaseBlockItem;
 import corundum.rubinated_nether.content.items.WaxableBlockItem;
@@ -36,6 +37,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
@@ -233,6 +235,20 @@ public class RNBlocks {
 							.isViewBlocking((state, level, pos) -> false)
 							.isSuffocating((state, level, pos) -> false)
 			)
+	);
+
+	public static final DeferredBlock<SoulMuscariBlock> SOUL_MUSCARI = registerBlockAndCustomItem(
+			"soul_muscari",
+			() -> new SoulMuscariBlock(
+					Block.Properties.of()
+							.mapColor(MapColor.COLOR_LIGHT_BLUE)
+							.noCollission()
+							.instabreak()
+							.sound(SoundType.NETHER_SPROUTS)
+							.offsetType(BlockBehaviour.OffsetType.XZ)
+							.pushReaction(PushReaction.DESTROY)
+			),
+			block -> new SoulMuscariItem(block, new Item.Properties())
 	);
 
 	public static final DeferredBlock<RotatedPillarBlock> STRIPPED_PETRIFIED_SNAG = registerBlockAndItem(
@@ -1973,6 +1989,14 @@ public class RNBlocks {
 				name,
 				register
 		);
+
+		return register;
+	}
+
+	public static <T extends Block> DeferredBlock<T> registerBlockAndCustomItem(String name, Supplier<T> block, Function<T, ? extends Item> item) {
+		var register = BLOCKS.register(name, block);
+
+		RNItems.ITEMS.register(name, () -> item.apply(register.get()));
 
 		return register;
 	}

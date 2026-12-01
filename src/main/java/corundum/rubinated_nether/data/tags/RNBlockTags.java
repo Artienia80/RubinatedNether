@@ -528,6 +528,8 @@ public class RNBlockTags extends BlockTagsProvider {
 
 		this.tag(BlockTags.SOUL_FIRE_BASE_BLOCKS).addTag(RNTags.Blocks.CRYSTALLIZED_BLOCKS).add(RNBlocks.SOUL_STARVED_SAND.get());
 		this.tag(RNTags.Blocks.SOUL_BLOCKS).add(Blocks.SOUL_SAND, Blocks.SOUL_SOIL);
+		this.tag(RNTags.Blocks.SOUL_MUSCARI_PLANTABLE).addTag(RNTags.Blocks.SOUL_BLOCKS).add(RNBlocks.SOUL_STARVED_SAND.get());
+		this.tag(BlockTags.SMALL_FLOWERS).add(RNBlocks.SOUL_MUSCARI.get());
 		this.tag(RNTags.Blocks.PETRIFICATION_CATALYST).add(Blocks.SOUL_FIRE);
 		this.tag(RNTags.Blocks.PETRIFIABLE_SNAGS).add(
 				Blocks.OAK_LOG,

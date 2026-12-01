@@ -481,6 +481,8 @@ public class RNCreativeTabs {
 		}
 		private static void injectNaturalBlocks(BuildCreativeModeTabContentsEvent event) {
 			if (event.getTabKey() != CreativeModeTabs.NATURAL_BLOCKS) return;
+			event.insertAfter(Items.WITHER_ROSE.getDefaultInstance(),
+					RNBlocks.SOUL_MUSCARI.get().asItem().getDefaultInstance(), BOTH_TABS);
 			event.insertAfter(Items.ANCIENT_DEBRIS.getDefaultInstance(),
 					RNBlocks.MOLTEN_RUBY_ORE.get().asItem().getDefaultInstance(), BOTH_TABS);
 			event.insertAfter(RNBlocks.MOLTEN_RUBY_ORE.get().asItem().getDefaultInstance(),

@@ -23,6 +23,7 @@ public class RNBiomeModifiers {
 	public static final ResourceKey<BiomeModifier> CINDER_OVERHANGS = createKey("cinder_overhangs");
 	public static final ResourceKey<BiomeModifier> PUMICE_CHASMS = createKey("pumice_chasms");
 	public static final ResourceKey<BiomeModifier> PUMICE_SINKHOLES = createKey("pumice_sinkholes");
+	public static final ResourceKey<BiomeModifier> SOUL_MUSCARI_PATCH = createKey("soul_muscari_patch");
 
 	private static ResourceKey<BiomeModifier> createKey(String key) {
 		return ResourceKey.create(
@@ -40,6 +41,15 @@ public class RNBiomeModifiers {
 				new AddFeaturesBiomeModifier(
 						biomes.getOrThrow(BiomeTags.IS_NETHER),
 						HolderSet.direct(placedFeatures.getOrThrow(RNPlacedFeatures.MOLTEN_RUBY_ORE)),
+						GenerationStep.Decoration.VEGETAL_DECORATION
+				)
+		);
+
+		context.register(
+				SOUL_MUSCARI_PATCH,
+				new AddFeaturesBiomeModifier(
+						HolderSet.direct(biomes.getOrThrow(Biomes.SOUL_SAND_VALLEY)),
+						HolderSet.direct(placedFeatures.getOrThrow(RNPlacedFeatures.SOUL_MUSCARI_PATCH)),
 						GenerationStep.Decoration.VEGETAL_DECORATION
 				)
 		);

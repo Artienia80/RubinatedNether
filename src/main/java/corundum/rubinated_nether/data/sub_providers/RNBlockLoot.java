@@ -143,6 +143,7 @@ public class RNBlockLoot extends BlockLootSubProvider {
         this.dropSelf(RNBlocks.TARNISHED_BRONZE_CHANDELIER.get());
         this.dropSelf(RNBlocks.CRYSTALLIZED_BRONZE_CHANDELIER.get());
 
+		this.dropSelf(RNBlocks.SOUL_MUSCARI.get());
 		this.dropSelf(RNBlocks.PUMICE.get());
 		this.dropSelf(RNBlocks.CINDER.get());
 		this.add(RNBlocks.SOUL_STARVED_SAND.get(), (block) -> this.createSingleItemTableWithSilkTouch(block, Blocks.SOUL_SAND));

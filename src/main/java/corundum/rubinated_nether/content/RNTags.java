@@ -66,6 +66,9 @@ public final class RNTags {
 
 		public static final TagKey<Block> SOUL_BLOCKS = createTag(Registries.BLOCK, "soul_blocks");
 
+		/** Ground Soul Muscari can survive on, generate on and be grown on. */
+		public static final TagKey<Block> SOUL_MUSCARI_PLANTABLE = createTag(Registries.BLOCK, "soul_muscari_plantable");
+
 		public static final TagKey<Block> PETRIFICATION_CATALYST = createTag(Registries.BLOCK, "petrification_catalyst");
 
 		public static final TagKey<Block> PETRIFIABLE_SNAGS = createTag(Registries.BLOCK, "petrifiable_snags");
@@ -98,6 +101,9 @@ public final class RNTags {
 		public static final TagKey<Item> PETRIFIED_AXES = createTag(Registries.ITEM, "petrified_axes");
 
 		public static final TagKey<Item> RUBIES = createTag(Registries.ITEM, "rubies");
+
+		/** Anything that works like a Glow Ink Sac (glowing signs, glow item frames, ...). */
+		public static final TagKey<Item> GLOW_INK_SACS = createTag(Registries.ITEM, "glow_ink_sacs");
 
 		public static final TagKey<Item> RUBY_GLASS = createTag(Registries.ITEM, "ruby_glass_tag");
 

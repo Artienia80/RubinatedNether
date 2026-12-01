@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "minecraft:soul_sand_valley",
+  "features": "rubinated_nether:soul_muscari_patch",
+  "step": "vegetal_decoration"
+}

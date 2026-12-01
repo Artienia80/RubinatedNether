@@ -145,6 +145,7 @@ public class RNBlockStates extends BlockStateProvider {
 			return this.randomRotations(this.models().cubeAll(name, modLoc("block/" + name)));
 		});
 		this.simpleBlock(RNBlocks.SOUL_STARVED_SAND.get());
+		this.simpleBlock(RNBlocks.SOUL_MUSCARI.get(), this.models().getExistingFile(this.modLoc("block/soul_muscari")));
 		this.axisBlock(RNBlocks.PETRIFIED_SNAG.get(), modLoc("block/petrified/petrified_snag"), modLoc("block/petrified/petrified_snag_top"));
 		this.axisBlock(RNBlocks.STRIPPED_PETRIFIED_SNAG.get(), modLoc("block/petrified/stripped_petrified_snag"), modLoc("block/petrified/stripped_petrified_snag_top"));
 		this.axisBlock(RNBlocks.PETRIFIED_RIND.get(), modLoc("block/petrified/petrified_snag"), modLoc("block/petrified/petrified_snag"));

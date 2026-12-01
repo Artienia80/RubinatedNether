@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:item_frame"
+    },
+    {
+      "tag": "rubinated_nether:glow_ink_sacs"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "minecraft:glow_item_frame"
+  }
+}

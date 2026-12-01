@@ -29,6 +29,10 @@ public class RNItemTags extends ItemTagsProvider {
 
 	@Override
 	public void addTags(Provider provider) {
+		// Soul Muscari works like a Glow Ink Sac: every use of the sac goes through this tag
+		this.tag(RNTags.Items.GLOW_INK_SACS).add(Items.GLOW_INK_SAC, RNBlocks.SOUL_MUSCARI.get().asItem());
+		this.tag(ItemTags.SMALL_FLOWERS).add(RNBlocks.SOUL_MUSCARI.get().asItem());
+
 		this.tag(RNTags.Items.RUNES).add(
 				RNItems.RUNE.asItem(),
 				RNItems.GREED_RUNE.asItem(),

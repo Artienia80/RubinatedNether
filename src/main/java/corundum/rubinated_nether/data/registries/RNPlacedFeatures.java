@@ -5,6 +5,7 @@ import corundum.rubinated_nether.RubinatedNether;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
@@ -26,6 +27,7 @@ public class RNPlacedFeatures {
 	public static final ResourceKey<PlacedFeature> CINDER_BRIDGE = createKey("cinder_bridge");
 	public static final ResourceKey<PlacedFeature> PUMICE_CHASM = createKey("pumice_chasm");
 	public static final ResourceKey<PlacedFeature> PUMICE_SINKHOLE = createKey("pumice_sinkhole");
+	public static final ResourceKey<PlacedFeature> SOUL_MUSCARI_PATCH = createKey("soul_muscari_patch");
 
 	public static void bootstap(BootstrapContext<PlacedFeature> context) {
 		HolderGetter<ConfiguredFeature<?, ?>> configuredFeatures = context.lookup(Registries.CONFIGURED_FEATURE);
@@ -40,6 +42,20 @@ public class RNPlacedFeatures {
 										VerticalAnchor.absolute(0),
 										VerticalAnchor.absolute(40)
 								)
+						)
+				)
+		);
+
+		context.register(
+				SOUL_MUSCARI_PATCH,
+				new PlacedFeature(
+						configuredFeatures.getOrThrow(RNConfiguredFeatures.SOUL_MUSCARI_PATCH),
+						List.of(
+								RarityFilter.onAverageOnceEvery(3),
+								CountPlacement.of(UniformInt.of(1, 3)),
+								InSquarePlacement.spread(),
+								HeightRangePlacement.uniform(VerticalAnchor.absolute(4), VerticalAnchor.belowTop(4)),
+								BiomeFilter.biome()
 						)
 				)
 		);
