@@ -9,6 +9,8 @@ import corundum.rubinated_nether.content.recipe.JEI.BaptismRecipeCategory;
 import corundum.rubinated_nether.content.recipe.JEI.BlockSwapRecipeCategory;
 import corundum.rubinated_nether.content.recipe.JEI.FreezerRecipeCategory;
 import corundum.rubinated_nether.content.recipe.JEI.PetrificationRecipeCategory;
+import corundum.rubinated_nether.content.recipe.JEI.PrimordialRubinationCategory;
+import corundum.rubinated_nether.content.recipe.JEI.PrimordialRubinationRecipe;
 import corundum.rubinated_nether.content.recipe.JEI.ResonanceRecipeCategory;
 import corundum.rubinated_nether.content.recipe.JEI.RuneGrindstoneCategory;
 import corundum.rubinated_nether.content.recipe.JEI.RuneGrindstoneRecipe;
@@ -79,6 +81,7 @@ public class RNJeiPlugin implements IModPlugin {
 				new RuneGrindstoneCategory(registration.getJeiHelpers().getGuiHelper()),
 				new BaptismRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
 				new PetrificationRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
+				new PrimordialRubinationCategory(registration.getJeiHelpers().getGuiHelper()),
 				BlockSwapRecipeCategory.cracking(registration.getJeiHelpers().getGuiHelper()),
 				BlockSwapRecipeCategory.derubination(registration.getJeiHelpers().getGuiHelper())
 		);
@@ -127,15 +130,12 @@ public class RNJeiPlugin implements IModPlugin {
 						.toList()
 		);
 
-		// Grindstone: shrine stone in one slot -> blank rune, shrine stone plus rubinate essence -> runestone (rules live in RuneGrindstoneHandler)
-		ItemStack shrineStone = new ItemStack(RNBlocks.SHRINE_STONE.get());
 		registration.addRecipes(
 				RuneGrindstoneCategory.RECIPE_TYPE,
-				List.of(
-						new RuneGrindstoneRecipe(shrineStone, 1, new ItemStack(RNItems.RUNE.get())),
-						new RuneGrindstoneRecipe(shrineStone, 2, new ItemStack(RNBlocks.RUNESTONE.get()))
-				)
+				List.of(new RuneGrindstoneRecipe(new ItemStack(RNBlocks.SHRINE_STONE.get()), new ItemStack(RNItems.RUNE.get())))
 		);
+
+		registration.addRecipes(PrimordialRubinationCategory.RECIPE_TYPE, PrimordialRubinationRecipe.all());
 
 		var rubyRepairRecipes = generateRubyRepairRecipes(
 				registration.getVanillaRecipeFactory(),
@@ -165,6 +165,8 @@ public class RNJeiPlugin implements IModPlugin {
 				BaptismRecipeCategory.RECIPE_TYPE
 		);
 		registration.addRecipeCatalyst(new ItemStack(RNBlocks.SOUL_STARVED_SAND.get()), PetrificationRecipeCategory.RECIPE_TYPE);
+		registration.addRecipeCatalyst(new ItemStack(RNBlocks.RUBINATION_ALTAR.get()), PrimordialRubinationCategory.RECIPE_TYPE);
+		registration.addRecipeCatalyst(new ItemStack(RNBlocks.RUBINATE_ESSENCE.get()), PrimordialRubinationCategory.RECIPE_TYPE);
 		for (ItemStack tool : BlockSwapRecipeCategory.tools()) {
 			registration.addRecipeCatalyst(tool, BlockSwapRecipeCategory.CRACKING);
 			registration.addRecipeCatalyst(tool, BlockSwapRecipeCategory.DERUBINATION);
@@ -189,6 +191,7 @@ public class RNJeiPlugin implements IModPlugin {
 					RuneGrindstoneCategory.RECIPE_TYPE.getUid().toString(),
 					BaptismRecipeCategory.RECIPE_TYPE.getUid().toString(),
 					PetrificationRecipeCategory.RECIPE_TYPE.getUid().toString(),
+					PrimordialRubinationCategory.RECIPE_TYPE.getUid().toString(),
 					BlockSwapRecipeCategory.CRACKING.getUid().toString(),
 					BlockSwapRecipeCategory.DERUBINATION.getUid().toString()
 			);

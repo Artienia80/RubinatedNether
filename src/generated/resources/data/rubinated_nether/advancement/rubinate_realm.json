@@ -1,7 +1,7 @@
 {
-  "parent": "rubinated_nether:runestone",
+  "parent": "rubinated_nether:reward",
   "criteria": {
-    "place_runestone": {
+    "rubinate_realm": {
       "conditions": {
         "player": [
           {
@@ -24,19 +24,19 @@
   },
   "display": {
     "description": {
-      "translate": "advancements.rubinated_nether.place_runestone.description"
+      "translate": "advancements.rubinated_nether.rubinate_realm.description"
     },
     "icon": {
       "count": 1,
-      "id": "rubinated_nether:rubination_altar"
+      "id": "rubinated_nether:primordial_rubinate"
     },
     "title": {
-      "translate": "advancements.rubinated_nether.place_runestone.title"
+      "translate": "advancements.rubinated_nether.rubinate_realm.title"
     }
   },
   "requirements": [
     [
-      "place_runestone"
+      "rubinate_realm"
     ]
   ],
   "sends_telemetry_event": true

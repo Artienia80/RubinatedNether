@@ -1,19 +1,15 @@
 package corundum.rubinated_nether.content.blocks;
 
 import com.mojang.serialization.MapCodec;
-import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNBlockStateProperties;
 import corundum.rubinated_nether.content.RNBlocks;
-import corundum.rubinated_nether.utils.RNAdvancementAwards;
 import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
 import corundum.rubinated_nether.content.items.Rubination;
 import corundum.rubinated_nether.content.items.RuneItem;
-import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -125,10 +121,6 @@ public class RunestoneBlock extends BaseEntityBlock {
 	@Override
 	public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
 		super.setPlacedBy(level, pos, state, placer, stack);
-
-		if (placer instanceof ServerPlayer serverPlayer && isNearAltar(level, pos)) {
-			RNAdvancementAwards.award(serverPlayer, "place_runestone", "place_runestone");
-		}
 
 			level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), 3);
 	}
@@ -269,15 +261,6 @@ public class RunestoneBlock extends BaseEntityBlock {
 		return false;
 	}
 
-	private static boolean isNearAltar(Level level, BlockPos runestonePos) {
-		for (BlockPos offset : RubinationAltarBlock.RUNESTONE_OFFSETS) {
-			if (level.getBlockState(runestonePos.subtract(offset)).is(RNBlocks.RUBINATION_ALTAR.get())) {
-				return true;
-			}
-		}
-		return false;
-	}
-
 	private void setItemIntoRunestone(Level level, BlockPos pos, BlockState blockState, Player player, ItemStack stack) {
 		// Update the block state FIRST
 		syncRuneValue(level, pos, ((RuneItem) stack.getItem()).getRubination());
@@ -289,21 +272,6 @@ public class RunestoneBlock extends BaseEntityBlock {
 		var itemStack = stack.consumeAndReturn(1, player);
 		((RunestoneBlockEntity) blockEntity).setTheItem(itemStack);
 		blockEntity.setChanged();
-
-		if (player instanceof ServerPlayer serverPlayer && isNearAltar(level, getCorrectBlockPos(pos, blockState))) {
-			AdvancementHolder advancementHolder = serverPlayer.server.getAdvancements()
-					.get(RubinatedNether.id("insert_rune"));
-
-			if (advancementHolder != null) {
-				var progress = serverPlayer.getAdvancements().getOrStartProgress(advancementHolder);
-				if (!progress.isDone()) {
-					// Grant all remaining criteria to complete the advancement
-					for (String criterion : progress.getRemainingCriteria()) {
-						serverPlayer.getAdvancements().award(advancementHolder, criterion);
-					}
-				}
-			}
-		}
 
 		level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, blockState));
 	}

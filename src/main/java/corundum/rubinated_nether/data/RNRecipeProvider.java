@@ -873,18 +873,6 @@ public class RNRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_netherite_ingot", has(Items.NETHERITE_INGOT))
 				.save(recipeOutput);
 
-		ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, RNItems.POCKETWATCH, 1)
-				.define('X', RNItems.BRONZE_SCRAP)
-				.define('G', RNTags.Items.GEARBOXES)
-				.define('R', RNBlocks.RUBINATE_ESSENCE)
-				.pattern("XXX")
-				.pattern("XGX")
-				.pattern("XRX")
-				.unlockedBy(getHasName(RNItems.BRONZE_SCRAP), has(RNItems.BRONZE_SCRAP))
-				.unlockedBy("has_gearbox", has(RNTags.Items.GEARBOXES))
-				.unlockedBy("has_rubinate_essence", has(RNBlocks.RUBINATE_ESSENCE))
-				.save(recipeOutput);
-
 		ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, RNItems.MUSIC_BOX, 1)
 				.define('X', RNItems.BRONZE_SCRAP)
 				.define('G', RNTags.Items.GEARBOXES)

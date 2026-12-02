@@ -205,6 +205,10 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 			return InteractionResult.CONSUME;
 		}
 
+		if (Hyperrubination.isConversionInput(held) && altar.getRitualState() != RubinationAltarBlockEntity.RitualState.ESSENCE) {
+			return InteractionResult.PASS;
+		}
+
 		if (PocketwatchItem.isBroken(held) || Hyperrubination.isEligible(serverLevel.registryAccess(), held)) {
 			ItemStack single = held.copyWithCount(1);
 			RubinationAltarBlockEntity.BeginResult result = altar.beginHyperrubination(serverPlayer, single);

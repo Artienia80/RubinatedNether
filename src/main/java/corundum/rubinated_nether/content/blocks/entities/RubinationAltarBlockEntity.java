@@ -168,13 +168,6 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		if (!level.hasChunksAt(pos.offset(-r, -r, -r), pos.offset(r, r, r))) return;
 
 		boolean nowReady = RubinationConverter.hasEnoughRubinatedBlocks(level, pos);
-		if (nowReady) {
-			for (ServerPlayer player : ((ServerLevel) level).players()) {
-				if (!player.isSpectator() && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= SERVER_PLAYER_RANGE * SERVER_PLAYER_RANGE) {
-					RNAdvancementAwards.award(player, "ready", "ready");
-				}
-			}
-		}
 		if (nowReady != this.ready) {
 			this.ready = nowReady;
 			this.setChanged();
@@ -432,6 +425,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 				enforceWall(player, cx, cy, cz);
 				if (this.viewers.add(id)) {
 					PacketDistributor.sendToPlayer(player, RubinateRealmPayload.hold(pos, level.dimension(), time));
+					RNAdvancementAwards.award(player, "rubinate_realm", "rubinate_realm");
 				}
 			} else if (this.viewers.remove(id)) {
 				REALM_LOCKS.remove(id);
@@ -471,7 +465,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 
 		Rubination rune = Rubination.EMPTY;
 		BlockPos runestone = null;
-		if (!creative && !repair) {
+		if (!creative && !repair && !Hyperrubination.isConversionInput(single)) {
 			Rubination needed = Hyperrubination.rubinationOf(level.registryAccess(), single);
 			if (needed == null) return BeginResult.INVALID;
 			runestone = findRunestone(level, this.worldPosition, needed);
@@ -524,16 +518,25 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	private void completeRitual(ServerLevel level, BlockPos pos, BlockState state) {
 		ItemStack result = ItemStack.EMPTY;
 		boolean repair = PocketwatchItem.isBroken(this.ritualItem);
+		String conversionAward = Hyperrubination.conversionAdvancement(this.ritualItem);
+		boolean conversion = Hyperrubination.isConversionInput(this.ritualItem);
 		if (this.creativeRitual || RubinationConverter.hasEnoughRubinatedBlocks(level, pos)) {
 			result = repair ? PocketwatchItem.repaired(this.ritualItem) : Hyperrubination.apply(level.registryAccess(), this.ritualItem);
 		}
 		boolean success = !result.isEmpty();
 		if (success) {
 			this.ritualItem = result;
-			if (repair) {
+			if (!repair && !conversion) {
 				for (UUID id : this.participants) {
 					ServerPlayer participant = level.getServer().getPlayerList().getPlayer(id);
-					if (participant != null) RNAdvancementAwards.award(participant, "repair_pocketwatch", "repair_pocketwatch");
+					if (participant != null) RNAdvancementAwards.award(participant, "hyperrubinated_item", "hyperrubinated_item");
+				}
+			}
+			String achievement = repair ? "repair_pocketwatch" : conversionAward;
+			if (achievement != null) {
+				for (UUID id : this.participants) {
+					ServerPlayer participant = level.getServer().getPlayerList().getPlayer(id);
+					if (participant != null) RNAdvancementAwards.award(participant, achievement, achievement);
 				}
 			}
 			if (!this.creativeRitual) {

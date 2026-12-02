@@ -12,7 +12,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.GrindstoneEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
-/** Grindstone: one shrine stone in either slot becomes a blank rune; a shrine stone plus a rubinate essence (either slot) becomes a runestone. */
 @EventBusSubscriber(modid = RubinatedNether.MODID)
 public class RuneGrindstoneHandler {
 
@@ -20,16 +19,9 @@ public class RuneGrindstoneHandler {
         return stack.is(RNBlocks.SHRINE_STONE.get().asItem());
     }
 
-    private static boolean isEssence(ItemStack stack) {
-        return stack.is(RNBlocks.RUBINATE_ESSENCE.get().asItem());
-    }
-
     public static ItemStack result(ItemStack top, ItemStack bottom) {
         boolean topStone = isShrineStone(top);
         boolean bottomStone = isShrineStone(bottom);
-        if ((topStone && isEssence(bottom)) || (bottomStone && isEssence(top))) {
-            return new ItemStack(RNBlocks.RUNESTONE.get());
-        }
         if ((topStone && bottom.isEmpty()) || (bottomStone && top.isEmpty())) {
             return new ItemStack(RNItems.RUNE.get());
         }
@@ -49,8 +41,7 @@ public class RuneGrindstoneHandler {
         ItemStack output = result(e.getTopItem(), e.getBottomItem());
         if (output.isEmpty()) return;
         e.setXp(0);
-        boolean blank = output.is(RNItems.RUNE.get());
-        awardGrinding(e.getTopItem(), e.getBottomItem(), blank ? "blank_slate" : "runestone", blank ? "blank_rune" : "runestone");
+        awardGrinding(e.getTopItem(), e.getBottomItem(), "blank_slate", "blank_rune");
         ItemStack top = e.getTopItem().copy();
         ItemStack bottom = e.getBottomItem().copy();
         if (!top.isEmpty()) top.shrink(1);

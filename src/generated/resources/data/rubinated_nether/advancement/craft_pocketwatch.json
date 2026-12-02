@@ -1,11 +1,25 @@
 {
-  "parent": "rubinated_nether:construct_gearbox",
+  "parent": "rubinated_nether:hyperrubinated_item",
   "criteria": {
     "craft_pocketwatch": {
       "conditions": {
-        "recipe_id": "rubinated_nether:pocketwatch"
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "position": {
+                  "y": {
+                    "max": -250314.0
+                  }
+                }
+              }
+            }
+          }
+        ]
       },
-      "trigger": "minecraft:recipe_crafted"
+      "trigger": "minecraft:location"
     }
   },
   "display": {

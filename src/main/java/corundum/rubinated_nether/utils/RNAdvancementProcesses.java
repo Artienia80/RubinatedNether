@@ -36,20 +36,40 @@ public final class RNAdvancementProcesses {
 
 	private static final Map<ResourceLocation, Process> BY_ADVANCEMENT = new HashMap<>();
 
-	public static final Process POCKETWATCH = register(new Process(
-			RubinatedNether.id("pocketwatch"),
-			"advancement_process.rubinated_nether.pocketwatch",
-			List.of(
-					RubinatedNether.id("craft_pocketwatch"),
-					RubinatedNether.id("charge_pocketwatch"),
-					RubinatedNether.id("overcharge_pocketwatch"),
-					RubinatedNether.id("escape_death"),
-					RubinatedNether.id("repair_pocketwatch")
-			),
-			RubinatedNether.id("advancements/pocketwatch/obtained"),
-			RubinatedNether.id("advancements/pocketwatch/unobtained"),
-			33
-	));
+	public static final Process PATH = register(frame("path", List.of(
+			"blank_slate",
+			"stonecutting",
+			"baptism",
+			"offer_ritual_offering",
+			"rubinate_item"
+	)));
+
+	public static final Process FATE = register(frame("fate", List.of(
+			"rubinous_omen",
+			"fighter",
+			"reward",
+			"rubinate_realm",
+			"hyperrubinated_item"
+	)));
+
+	public static final Process LEGACY = register(frame("legacy", List.of(
+			"craft_pocketwatch",
+			"charge_pocketwatch",
+			"overcharge_pocketwatch",
+			"escape_death",
+			"repair_pocketwatch"
+	)));
+
+	private static Process frame(String name, List<String> members) {
+		return new Process(
+				RubinatedNether.id(name),
+				"advancement_process.rubinated_nether." + name,
+				members.stream().map(RubinatedNether::id).toList(),
+				RubinatedNether.id("advancements/pocketwatch/obtained"),
+				RubinatedNether.id("advancements/pocketwatch/unobtained"),
+				33
+		);
+	}
 
 	private static Process register(Process process) {
 		for (ResourceLocation member : process.members()) {

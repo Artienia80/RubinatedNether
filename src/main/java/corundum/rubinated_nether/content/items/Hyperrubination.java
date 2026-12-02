@@ -1,7 +1,10 @@
 package corundum.rubinated_nether.content.items;
 
+import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNDataComponents;
+import corundum.rubinated_nether.content.RNItems;
 import corundum.rubinated_nether.content.RNRarity;
+import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.RubinationConverter;
 import corundum.rubinated_nether.content.enchantment.RNEnchantments;
 import corundum.rubinated_nether.utils.RNConfig;
@@ -12,6 +15,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
@@ -42,7 +46,37 @@ public final class Hyperrubination {
 		return false;
 	}
 
+	public static boolean isConversionInput(ItemStack stack) {
+		return !conversionResult(stack).isEmpty();
+	}
+
+	public static ItemStack conversionResult(ItemStack stack) {
+		if (stack.isEmpty()) {
+			return ItemStack.EMPTY;
+		}
+		if (stack.is(RNTags.Items.GEARBOXES)) {
+			return new ItemStack(RNItems.POCKETWATCH.get());
+		}
+		if (stack.is(RNBlocks.CHISELED_SHRINE_STONE_BRICKS.get().asItem())) {
+			return new ItemStack(RNBlocks.RUNESTONE.get());
+		}
+		if (stack.is(Items.ENCHANTING_TABLE)) {
+			return new ItemStack(RNBlocks.RUBINATION_ALTAR.get());
+		}
+		return ItemStack.EMPTY;
+	}
+
+	public static String conversionAdvancement(ItemStack stack) {
+		if (stack.is(RNTags.Items.GEARBOXES)) {
+			return "craft_pocketwatch";
+		}
+		return null;
+	}
+
 	public static boolean isEligible(RegistryAccess registries, ItemStack stack) {
+		if (isConversionInput(stack)) {
+			return true;
+		}
 		return !stack.isEmpty()
 				&& !isHyperrubinated(stack)
 				&& RNRarity.RUBINATED_NETHER_RUBY.get().equals(stack.get(DataComponents.RARITY))
@@ -56,6 +90,10 @@ public final class Hyperrubination {
 	}
 
 	public static ItemStack apply(RegistryAccess registries, ItemStack stack) {
+		ItemStack converted = conversionResult(stack);
+		if (!converted.isEmpty()) {
+			return converted;
+		}
 		if (isHyperrubinated(stack)) {
 			return ItemStack.EMPTY;
 		}

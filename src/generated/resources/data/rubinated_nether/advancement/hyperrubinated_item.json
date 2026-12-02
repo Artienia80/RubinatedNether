@@ -1,7 +1,7 @@
 {
-  "parent": "rubinated_nether:offer_ritual_offering",
+  "parent": "rubinated_nether:rubinate_realm",
   "criteria": {
-    "ready": {
+    "hyperrubinated_item": {
       "conditions": {
         "player": [
           {
@@ -24,19 +24,19 @@
   },
   "display": {
     "description": {
-      "translate": "advancements.rubinated_nether.ready.description"
+      "translate": "advancements.rubinated_nether.hyperrubinated_item.description"
     },
     "icon": {
       "count": 1,
-      "id": "rubinated_nether:rubinated_shrine_stone_bricks"
+      "id": "rubinated_nether:ruby"
     },
     "title": {
-      "translate": "advancements.rubinated_nether.ready.title"
+      "translate": "advancements.rubinated_nether.hyperrubinated_item.title"
     }
   },
   "requirements": [
     [
-      "ready"
+      "hyperrubinated_item"
     ]
   ],
   "sends_telemetry_event": true

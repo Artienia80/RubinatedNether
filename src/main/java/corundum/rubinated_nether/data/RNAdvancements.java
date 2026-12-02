@@ -200,86 +200,6 @@ public class RNAdvancements extends AdvancementProvider {
 											.setY(MinMaxBounds.Doubles.atMost(-250314))))
 					.save(consumer, RubinatedNether.id("carry_sealed_vase"), existingFileHelper);
 
-			ItemStack chargedWatchIcon = new ItemStack(RNItems.POCKETWATCH.get());
-			chargedWatchIcon.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(1));
-
-			ItemStack overchargedWatchIcon = new ItemStack(RNItems.POCKETWATCH.get());
-			overchargedWatchIcon.set(DataComponents.RARITY, RNRarity.RUBINATED_NETHER_RUBY.get());
-
-			ItemStack rewindWatchIcon = new ItemStack(RNItems.POCKETWATCH.get());
-			rewindWatchIcon.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(PocketwatchItem.REWIND_MODEL_VALUE));
-
-			ItemStack brokenWatchIcon = new ItemStack(RNItems.POCKETWATCH.get());
-			brokenWatchIcon.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(PocketwatchItem.BROKEN_MODEL_VALUE));
-
-			AdvancementHolder craftPocketwatch = Advancement.Builder.advancement()
-					.parent(constructGearbox)
-					.display(RNItems.POCKETWATCH.get(),
-							Component.translatable("advancements.rubinated_nether.craft_pocketwatch.title"),
-							Component.translatable("advancements.rubinated_nether.craft_pocketwatch.description"),
-							null,
-							AdvancementType.TASK, true, true, false)
-					.requirements(AdvancementRequirements.Strategy.AND)
-					.addCriterion("craft_pocketwatch",
-							RecipeCraftedTrigger.TriggerInstance.craftedItem(RubinatedNether.id("pocketwatch")))
-					.save(consumer, RubinatedNether.id("craft_pocketwatch"), existingFileHelper);
-
-			AdvancementHolder chargePocketwatch = Advancement.Builder.advancement()
-					.parent(craftPocketwatch)
-					.display(chargedWatchIcon,
-							Component.translatable("advancements.rubinated_nether.charge_pocketwatch.title"),
-							Component.translatable("advancements.rubinated_nether.charge_pocketwatch.description"),
-							null,
-							AdvancementType.TASK, true, true, false)
-					.requirements(AdvancementRequirements.Strategy.AND)
-					.addCriterion("charge_pocketwatch",
-							PlayerTrigger.TriggerInstance.located(
-									LocationPredicate.Builder.location()
-											.setY(MinMaxBounds.Doubles.atMost(-250314))))
-					.save(consumer, RubinatedNether.id("charge_pocketwatch"), existingFileHelper);
-
-			AdvancementHolder overchargePocketwatch = Advancement.Builder.advancement()
-					.parent(chargePocketwatch)
-					.display(overchargedWatchIcon,
-							Component.translatable("advancements.rubinated_nether.overcharge_pocketwatch.title"),
-							Component.translatable("advancements.rubinated_nether.overcharge_pocketwatch.description"),
-							null,
-							AdvancementType.TASK, true, true, false)
-					.requirements(AdvancementRequirements.Strategy.AND)
-					.addCriterion("overcharge_pocketwatch",
-							PlayerTrigger.TriggerInstance.located(
-									LocationPredicate.Builder.location()
-											.setY(MinMaxBounds.Doubles.atMost(-250314))))
-					.save(consumer, RubinatedNether.id("overcharge_pocketwatch"), existingFileHelper);
-
-			AdvancementHolder escapeDeath = Advancement.Builder.advancement()
-					.parent(overchargePocketwatch)
-					.display(rewindWatchIcon,
-							Component.translatable("advancements.rubinated_nether.escape_death.title"),
-							Component.translatable("advancements.rubinated_nether.escape_death.description"),
-							null,
-							AdvancementType.TASK, true, true, false)
-					.requirements(AdvancementRequirements.Strategy.AND)
-					.addCriterion("escape_death",
-							PlayerTrigger.TriggerInstance.located(
-									LocationPredicate.Builder.location()
-											.setY(MinMaxBounds.Doubles.atMost(-250314))))
-					.save(consumer, RubinatedNether.id("escape_death"), existingFileHelper);
-
-			AdvancementHolder repairPocketwatch = Advancement.Builder.advancement()
-					.parent(escapeDeath)
-					.display(brokenWatchIcon,
-							Component.translatable("advancements.rubinated_nether.repair_pocketwatch.title"),
-							Component.translatable("advancements.rubinated_nether.repair_pocketwatch.description"),
-							null,
-							AdvancementType.TASK, true, true, false)
-					.requirements(AdvancementRequirements.Strategy.AND)
-					.addCriterion("repair_pocketwatch",
-							PlayerTrigger.TriggerInstance.located(
-									LocationPredicate.Builder.location()
-											.setY(MinMaxBounds.Doubles.atMost(-250314))))
-					.save(consumer, RubinatedNether.id("repair_pocketwatch"), existingFileHelper);
-
 			ItemStack drillGlintIcon = glintTool(RNItems.BRONZE_DRILL.get());
 			ItemStack jackhammerGlintIcon = glintTool(RNItems.BRONZE_JACKHAMMER.get());
 			ItemStack chainsawGlintIcon = glintTool(RNItems.BRONZE_CHAINSAW.get());
@@ -443,20 +363,6 @@ public class RNAdvancements extends AdvancementProvider {
 											.setY(MinMaxBounds.Doubles.atMost(-250314))))
 					.save(consumer, RubinatedNether.id("baptise_rod"), existingFileHelper);
 
-			AdvancementHolder runestone = Advancement.Builder.advancement()
-					.parent(rubinatedNetherRoot)
-					.display(RNBlocks.RUNESTONE.get(),
-							Component.translatable("advancements.rubinated_nether.runestone.title"),
-							Component.translatable("advancements.rubinated_nether.runestone.description"),
-							null,
-							AdvancementType.TASK, true, true, false)
-					.requirements(AdvancementRequirements.Strategy.AND)
-					.addCriterion("runestone",
-							PlayerTrigger.TriggerInstance.located(
-									LocationPredicate.Builder.location()
-											.setY(MinMaxBounds.Doubles.atMost(-250314))))
-					.save(consumer, RubinatedNether.id("runestone"), existingFileHelper);
-
 			AdvancementHolder blankSlate = Advancement.Builder.advancement()
 					.parent(rubinatedNetherRoot)
 					.display(RNItems.RUNE.get(),
@@ -470,20 +376,6 @@ public class RNAdvancements extends AdvancementProvider {
 									LocationPredicate.Builder.location()
 											.setY(MinMaxBounds.Doubles.atMost(-250314))))
 					.save(consumer, RubinatedNether.id("blank_slate"), existingFileHelper);
-
-			AdvancementHolder placeRunestone = Advancement.Builder.advancement()
-					.parent(runestone)
-					.display(RNBlocks.RUBINATION_ALTAR.get(),
-							Component.translatable("advancements.rubinated_nether.place_runestone.title"),
-							Component.translatable("advancements.rubinated_nether.place_runestone.description"),
-							null,
-							AdvancementType.TASK, true, true, false)
-					.requirements(AdvancementRequirements.Strategy.AND)
-					.addCriterion("place_runestone",
-							PlayerTrigger.TriggerInstance.located(
-									LocationPredicate.Builder.location()
-											.setY(MinMaxBounds.Doubles.atMost(-250314))))
-					.save(consumer, RubinatedNether.id("place_runestone"), existingFileHelper);
 
 			AdvancementHolder stonecutting = Advancement.Builder.advancement()
 					.parent(blankSlate)
@@ -513,20 +405,6 @@ public class RNAdvancements extends AdvancementProvider {
 											.setY(MinMaxBounds.Doubles.atMost(-250314))))
 					.save(consumer, RubinatedNether.id("baptism"), existingFileHelper);
 
-			AdvancementHolder insertRune = Advancement.Builder.advancement()
-					.parent(placeRunestone)
-					.display(RNBlocks.RUNESTONE.get(),
-							Component.translatable("advancements.rubinated_nether.insert_rune.title"),
-							Component.translatable("advancements.rubinated_nether.insert_rune.description"),
-							null,
-							AdvancementType.TASK, true, true, false)
-					.requirements(AdvancementRequirements.Strategy.AND)
-					.addCriterion("impossible",
-							PlayerTrigger.TriggerInstance.located(
-									LocationPredicate.Builder.location()
-											.setY(MinMaxBounds.Doubles.atMost(-250314))))
-					.save(consumer, RubinatedNether.id("insert_rune"), existingFileHelper);
-
 			AdvancementHolder ritualOffering = Advancement.Builder.advancement()
 					.parent(baptism)
 					.display(RNItems.RITUAL_OFFERING.get(),
@@ -541,22 +419,8 @@ public class RNAdvancements extends AdvancementProvider {
 											.setY(MinMaxBounds.Doubles.atMost(-250314))))
 					.save(consumer, RubinatedNether.id("offer_ritual_offering"), existingFileHelper);
 
-			AdvancementHolder ready = Advancement.Builder.advancement()
-					.parent(ritualOffering)
-					.display(RNBlocks.RUBINATED_SHRINE_STONE_BRICKS.get(),
-							Component.translatable("advancements.rubinated_nether.ready.title"),
-							Component.translatable("advancements.rubinated_nether.ready.description"),
-							null,
-							AdvancementType.TASK, true, true, false)
-					.requirements(AdvancementRequirements.Strategy.AND)
-					.addCriterion("ready",
-							PlayerTrigger.TriggerInstance.located(
-									LocationPredicate.Builder.location()
-											.setY(MinMaxBounds.Doubles.atMost(-250314))))
-					.save(consumer, RubinatedNether.id("ready"), existingFileHelper);
-
 			AdvancementHolder rubinateItem = Advancement.Builder.advancement()
-					.parent(ready)
+					.parent(ritualOffering)
 					.display(RNBlocks.RUBINATION_ALTAR.get(),
 							Component.translatable("advancements.rubinated_nether.rubinate_item.title"),
 							Component.translatable("advancements.rubinated_nether.rubinate_item.description"),
@@ -597,7 +461,7 @@ public class RNAdvancements extends AdvancementProvider {
 											.setY(MinMaxBounds.Doubles.atMost(-250314))))
 					.save(consumer, RubinatedNether.id("fighter"), existingFileHelper);
 
-			Advancement.Builder.advancement()
+			AdvancementHolder reward = Advancement.Builder.advancement()
 					.parent(fighter)
 					.display(RNBlocks.RUBINATE_ESSENCE.get(),
 							Component.translatable("advancements.rubinated_nether.reward.title"),
@@ -607,6 +471,116 @@ public class RNAdvancements extends AdvancementProvider {
 					.requirements(AdvancementRequirements.Strategy.AND)
 					.addCriterion("reward", InventoryChangeTrigger.TriggerInstance.hasItems(RNBlocks.RUBINATE_ESSENCE.get()))
 					.save(consumer, RubinatedNether.id("reward"), existingFileHelper);
+
+			AdvancementHolder rubinateRealm = Advancement.Builder.advancement()
+					.parent(reward)
+					.display(RNBlocks.PRIMORDIAL_RUBINATE.get(),
+							Component.translatable("advancements.rubinated_nether.rubinate_realm.title"),
+							Component.translatable("advancements.rubinated_nether.rubinate_realm.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("rubinate_realm",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("rubinate_realm"), existingFileHelper);
+
+			AdvancementHolder hyperrubinatedItem = Advancement.Builder.advancement()
+					.parent(rubinateRealm)
+					.display(RNItems.RUBY.get(),
+							Component.translatable("advancements.rubinated_nether.hyperrubinated_item.title"),
+							Component.translatable("advancements.rubinated_nether.hyperrubinated_item.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("hyperrubinated_item",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("hyperrubinated_item"), existingFileHelper);
+
+			ItemStack chargedWatchIcon = new ItemStack(RNItems.POCKETWATCH.get());
+			chargedWatchIcon.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(1));
+
+			ItemStack overchargedWatchIcon = new ItemStack(RNItems.POCKETWATCH.get());
+			overchargedWatchIcon.set(DataComponents.RARITY, RNRarity.RUBINATED_NETHER_RUBY.get());
+
+			ItemStack rewindWatchIcon = new ItemStack(RNItems.POCKETWATCH.get());
+			rewindWatchIcon.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(PocketwatchItem.REWIND_MODEL_VALUE));
+
+			ItemStack brokenWatchIcon = new ItemStack(RNItems.POCKETWATCH.get());
+			brokenWatchIcon.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(PocketwatchItem.BROKEN_MODEL_VALUE));
+
+			AdvancementHolder craftPocketwatch = Advancement.Builder.advancement()
+					.parent(hyperrubinatedItem)
+					.display(RNItems.POCKETWATCH.get(),
+							Component.translatable("advancements.rubinated_nether.craft_pocketwatch.title"),
+							Component.translatable("advancements.rubinated_nether.craft_pocketwatch.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("craft_pocketwatch",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("craft_pocketwatch"), existingFileHelper);
+
+			AdvancementHolder chargePocketwatch = Advancement.Builder.advancement()
+					.parent(craftPocketwatch)
+					.display(chargedWatchIcon,
+							Component.translatable("advancements.rubinated_nether.charge_pocketwatch.title"),
+							Component.translatable("advancements.rubinated_nether.charge_pocketwatch.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("charge_pocketwatch",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("charge_pocketwatch"), existingFileHelper);
+
+			AdvancementHolder overchargePocketwatch = Advancement.Builder.advancement()
+					.parent(chargePocketwatch)
+					.display(overchargedWatchIcon,
+							Component.translatable("advancements.rubinated_nether.overcharge_pocketwatch.title"),
+							Component.translatable("advancements.rubinated_nether.overcharge_pocketwatch.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("overcharge_pocketwatch",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("overcharge_pocketwatch"), existingFileHelper);
+
+			AdvancementHolder escapeDeath = Advancement.Builder.advancement()
+					.parent(overchargePocketwatch)
+					.display(rewindWatchIcon,
+							Component.translatable("advancements.rubinated_nether.escape_death.title"),
+							Component.translatable("advancements.rubinated_nether.escape_death.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("escape_death",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("escape_death"), existingFileHelper);
+
+			AdvancementHolder repairPocketwatch = Advancement.Builder.advancement()
+					.parent(escapeDeath)
+					.display(brokenWatchIcon,
+							Component.translatable("advancements.rubinated_nether.repair_pocketwatch.title"),
+							Component.translatable("advancements.rubinated_nether.repair_pocketwatch.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("repair_pocketwatch",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("repair_pocketwatch"), existingFileHelper);
 		}
 	}
 }
