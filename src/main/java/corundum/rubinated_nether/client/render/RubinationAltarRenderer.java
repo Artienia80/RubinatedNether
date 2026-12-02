@@ -33,6 +33,7 @@ public class RubinationAltarRenderer implements BlockEntityRenderer<RubinationAl
 		ItemStack stack = blockEntity.getRitualItem();
 		Level level = blockEntity.getLevel();
 		if (stack.isEmpty() || level == null) return;
+		if (RubinateRealmRenderer.altarItemDrawnByRealm(blockEntity.getBlockPos())) return;
 
 		float age = level.getGameTime() + partialTick;
 		float bob = Mth.sin(age / 10.0F) * 0.1F + 0.1F;

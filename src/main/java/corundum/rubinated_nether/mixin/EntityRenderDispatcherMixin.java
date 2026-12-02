@@ -32,7 +32,7 @@ public class EntityRenderDispatcherMixin {
 
     @Inject(method = "getPackedLightCoords", at = @At("RETURN"), cancellable = true)
     private void rubinated_nether$realmShaderLight(Entity entity, float partialTick, CallbackInfoReturnable<Integer> cir) {
-        cir.setReturnValue(RealmLight.apply(cir.getReturnValueI()));
+        cir.setReturnValue(RealmLight.applyEntity(entity, cir.getReturnValueI()));
     }
 
     @Inject(method = "renderFlame", at = @At("HEAD"), cancellable = true)

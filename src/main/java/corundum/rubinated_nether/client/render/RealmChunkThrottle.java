@@ -6,9 +6,9 @@ import net.minecraft.client.OptionInstance;
 
 public final class RealmChunkThrottle {
 	private static final int MIN_DISTANCE = 2;
+	private static final double RESTORE_LEAD_TICKS = 120.0;
 	private static int original = -1;
 	private static int applied = -1;
-	private static int cooldown;
 
 	private RealmChunkThrottle() {
 	}
@@ -19,22 +19,14 @@ public final class RealmChunkThrottle {
 			restore();
 			return;
 		}
-		if (RubinateRealmRenderer.isActive()) {
+		if (RubinateRealmRenderer.isActive() && RubinateRealmRenderer.ticksUntilRealmEnds() > RESTORE_LEAD_TICKS) {
 			if (original < 0) {
 				original = mc.options.renderDistance().get();
 			}
 			int wanted = Math.max(RNConfig.realmChunkThrottleDistance, RubinateRealmRenderer.altarChunkReach(mc.player.position()));
 			set(mc, Math.max(MIN_DISTANCE, Math.min(original, wanted)));
-			cooldown = 0;
-		} else if (original >= 0) {
-			if (--cooldown > 0) return;
-			cooldown = Math.max(1, RNConfig.realmChunkRegenTicks);
-			int next = Math.min(original, applied + 1);
-			set(mc, next);
-			if (next >= original) {
-				original = -1;
-				applied = -1;
-			}
+		} else {
+			restore();
 		}
 	}
 
@@ -44,7 +36,6 @@ public final class RealmChunkThrottle {
 		int value = original;
 		original = -1;
 		applied = -1;
-		cooldown = 0;
 		OptionInstance<Integer> option = mc.options.renderDistance();
 		if (option.get() != value) {
 			option.set(value);

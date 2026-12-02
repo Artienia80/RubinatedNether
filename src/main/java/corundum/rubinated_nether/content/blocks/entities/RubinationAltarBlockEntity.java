@@ -49,6 +49,7 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -119,7 +120,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	private ItemStack ritualItem = ItemStack.EMPTY;
 	private int ritualTicksLeft;
 	private final Set<UUID> participants = new HashSet<>();
-	private boolean resyncPending;
+	private final Map<UUID, ServerPlayer> synced = new HashMap<>();
 	private boolean creativeRitual;
 	private Rubination activeRune = Rubination.EMPTY;
 	private BlockPos activeRunestone;
@@ -183,11 +184,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	}
 
 	private void tickRitual(ServerLevel level, BlockPos pos, BlockState state) {
-		if (this.resyncPending) {
-			this.resyncPending = false;
-			long start = level.getGameTime() - (RITUAL_TICKS - this.ritualTicksLeft);
-			this.sendToParticipants(level, new RubinateRealmPayload(pos, level.dimension(), start, RITUAL_TICKS));
-		}
+		this.syncParticipants(level, pos);
 		if (this.ritualItem.isEmpty()) {
 			this.resetRitual(level, pos, state);
 			return;
@@ -212,6 +209,21 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		} else if (this.ritualTicksLeft % 20 == 0) {
 			this.setChanged();
 		}
+	}
+
+	private void syncParticipants(ServerLevel level, BlockPos pos) {
+		long start = level.getGameTime() - (RITUAL_TICKS - this.ritualTicksLeft);
+		for (UUID id : this.participants) {
+			ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
+			if (player == null || player.level() != level) {
+				this.synced.remove(id);
+				continue;
+			}
+			if (this.synced.get(id) == player) continue;
+			this.synced.put(id, player);
+			PacketDistributor.sendToPlayer(player, new RubinateRealmPayload(pos, level.dimension(), start, RITUAL_TICKS));
+		}
+		this.synced.keySet().retainAll(this.participants);
 	}
 
 	private boolean isRitualStillValid(ServerLevel level, BlockPos pos) {
@@ -473,7 +485,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		this.ritualItem = single.copyWithCount(1);
 		this.ritualState = RitualState.RUNNING;
 		this.ritualTicksLeft = RITUAL_TICKS;
-		this.resyncPending = false;
+		this.synced.clear();
 		this.participants.clear();
 
 		// Only players with the Rubinous Omen take part in the ritual
@@ -500,6 +512,10 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		RubinateEssenceBlock.dissipate(level, this.worldPosition.above());
 
 		this.sendToParticipants(level, new RubinateRealmPayload(this.worldPosition, level.dimension(), level.getGameTime(), RITUAL_TICKS));
+		for (UUID id : this.participants) {
+			ServerPlayer participant = level.getServer().getPlayerList().getPlayer(id);
+			if (participant != null) this.synced.put(id, participant);
+		}
 		level.playSound(null, this.worldPosition, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, 0.6F);
 		this.syncToClients();
 		return BeginResult.STARTED;
@@ -671,7 +687,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		super.loadAdditional(tag, registries);
 		this.ready = tag.getBoolean("Ready");
 		this.loadRitual(tag, registries);
-		this.resyncPending = this.ritualState == RitualState.RUNNING;
+		this.synced.clear();
 	}
 
 	private void loadRitual(CompoundTag tag, HolderLookup.Provider registries) {

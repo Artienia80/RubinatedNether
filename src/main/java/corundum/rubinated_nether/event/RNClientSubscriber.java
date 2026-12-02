@@ -445,6 +445,11 @@ public class RNClientSubscriber {
     }
 
     @SubscribeEvent
+    public static void onRubinateRealmLogin(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) {
+        RubinateRealmRenderer.resetMenu();
+    }
+
+    @SubscribeEvent
     public static void onRubinateRealmLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
         net.minecraft.client.multiplayer.ClientLevel level = Minecraft.getInstance().level;
         if (level == null && event.getPlayer() != null && event.getPlayer().level() instanceof net.minecraft.client.multiplayer.ClientLevel playerLevel) {

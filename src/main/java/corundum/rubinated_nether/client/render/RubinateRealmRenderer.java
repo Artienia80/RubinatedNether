@@ -9,6 +9,10 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
+import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemDisplayContext;
+import com.mojang.math.Axis;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -370,6 +374,65 @@ public final class RubinateRealmRenderer {
 			farthest = Math.max(farthest, Math.sqrt(active.altar.distToCenterSqr(position)));
 		}
 		return farthest <= 0.0 ? 0 : (int) Math.ceil(farthest / 16.0) + 2;
+	}
+
+	public static double ticksUntilRealmEnds() {
+		Minecraft mc = Minecraft.getInstance();
+		ClientLevel level = mc.level;
+		if (level == null || ACTIVE.isEmpty()) return 0.0;
+		double now = level.getGameTime() + mc.getTimer().getGameTimeDeltaPartialTick(false);
+		ResourceKey<Level> dimension = level.dimension();
+		double remaining = 0.0;
+		for (Event event : ACTIVE) {
+			if (!event.dimension.equals(dimension) && event.mode != MODE_POCKETWATCH) continue;
+			if (event.mode == RubinateRealmPayload.MODE_HOLD) return Double.MAX_VALUE;
+			double ramp = event.mode == RubinateRealmPayload.MODE_COLLAPSE ? 0.0 : event.duration - TAIL_TICKS;
+			remaining = Math.max(remaining, ramp + (breaksOf(event) - 1) * spacingOf(event) - (now - event.start));
+		}
+		return remaining;
+	}
+
+	private static java.util.Set<BlockPos> drawnNow = new java.util.HashSet<>();
+	private static java.util.Set<BlockPos> drawnLast = new java.util.HashSet<>();
+
+	public static boolean altarItemDrawnByRealm(BlockPos pos) {
+		return (ShaderHelper.usePostPass() ? drawnLast : drawnNow).contains(pos);
+	}
+
+	private static void rotateDrawnItems() {
+		java.util.Set<BlockPos> swap = drawnLast;
+		drawnLast = drawnNow;
+		drawnNow = swap;
+		drawnNow.clear();
+	}
+
+	private static boolean realmFullyCovers(RenderLevelStageEvent event) {
+		if (ACTIVE.isEmpty() || shader == null || !ShaderHelper.usePostPass()) return false;
+		ClientLevel level = Minecraft.getInstance().level;
+		if (level == null) return false;
+		double now = level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
+		Event primary = pickPrimary(level, now, DRAW_ALTARS);
+		if (primary == null) return false;
+		RealmState state = stateOf(primary, now);
+		return state != null && state.broken() <= 0.0F && state.culled() <= 0.0F && state.progress() >= HOLD_PROGRESS;
+	}
+
+	public static boolean drawsAltarItem(BlockPos pos, ItemStack stack) {
+		if (ACTIVE.isEmpty() || shader == null || !ShaderHelper.canDrawRealm()) return false;
+		Minecraft mc = Minecraft.getInstance();
+		ClientLevel level = mc.level;
+		if (level == null) return false;
+		double now = level.getGameTime() + mc.getTimer().getGameTimeDeltaPartialTick(false);
+		boolean listed = false;
+		for (Event event : ACTIVE) {
+			if (event.mode == MODE_POCKETWATCH || !event.dimension.equals(level.dimension())) continue;
+			if ((now - event.start) / event.duration >= 1.0) continue;
+			if (event.altar.equals(pos)) {
+				listed = true;
+				break;
+			}
+		}
+		return listed && !mc.getItemRenderer().getModel(stack, level, null, (int) pos.asLong()).isCustomRenderer();
 	}
 
 	public static boolean isActive() {
@@ -764,6 +827,7 @@ public final class RubinateRealmRenderer {
 		if (ShaderHelper.isRenderingShadowPass()) return;
 		selectShader();
 		if (stage == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
+			rotateDrawnItems();
 			warmUp();
 			RealmHiddenBlockEntityRenderer.refresh();
 			ClientLevel scanLevel = Minecraft.getInstance().level;
@@ -785,6 +849,7 @@ public final class RubinateRealmRenderer {
 		} else if (stage == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
 			snapshotLate();
 			clearFabulousTargets(true, false, false);
+			if (realmFullyCovers(event)) RealmLight.drawBlackout();
 			draw(event, true);
 		} else if (stage == RenderLevelStageEvent.Stage.AFTER_TRIPWIRE_BLOCKS) {
 			clearFabulousTargets(false, true, false);
@@ -994,6 +1059,9 @@ public final class RubinateRealmRenderer {
 			case ONLY_DURING -> menuRealm;
 			case NEVER -> false;
 		};
+	}
+	public static void resetMenu() {
+		menuRealm = false;
 	}
 	public static void enterMenu(ClientLevel level, Player player) {
 		if (level == null || menuRealm) return;
@@ -1345,6 +1413,71 @@ public final class RubinateRealmRenderer {
 		}
 		return builder.build();
 	}
+	private static int forcedLight(ClientLevel level, BlockPos pos) {
+		int light = LevelRenderer.getLightColor(level, pos.above());
+		if (RealmLight.active()) return LightTexture.pack(FORCED_MIN_BLOCK_LIGHT, 0);
+		return LightTexture.pack(Math.max(LightTexture.block(light), FORCED_MIN_BLOCK_LIGHT), LightTexture.sky(light));
+	}
+	private static void drawAltarItems(ClientLevel level, View view, List<BlockPos> altars) {
+		Minecraft mc = Minecraft.getInstance();
+		Vec3 camera = view.camera();
+		float age = level.getGameTime() + view.partial();
+		float bob = Mth.sin(age / 10.0F) * 0.1F + 0.1F;
+		PoseStack stack = new PoseStack();
+		BufferBuilder builder = null;
+		RandomSource random = RandomSource.create(42L);
+		Direction[] sides = Direction.values();
+		for (BlockPos pos : altars) {
+			if (!(level.getBlockEntity(pos) instanceof RubinationAltarBlockEntity altar)) continue;
+			ItemStack item = altar.getRitualItem();
+			if (item.isEmpty() || !drawsAltarItem(pos, item)) continue;
+			BakedModel model = mc.getItemRenderer().getModel(item, level, null, (int) pos.asLong());
+			drawnNow.add(pos.immutable());
+			if (builder == null) {
+				builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+			}
+			stack.pushPose();
+			stack.translate(pos.getX() + 0.5 - camera.x, pos.getY() + 1.3 + bob - camera.y, pos.getZ() + 0.5 - camera.z);
+			stack.mulPose(Axis.YP.rotation(age / 20.0F));
+			stack.scale(1.25F, 1.25F, 1.25F);
+			model = model.applyTransform(ItemDisplayContext.GROUND, stack, false);
+			stack.translate(-0.5F, -0.5F, -0.5F);
+			int light = forcedLight(level, pos);
+			for (BakedModel pass : model.getRenderPasses(item, false)) {
+				for (int i = 0; i <= sides.length; i++) {
+					random.setSeed(42L);
+					for (BakedQuad quad : pass.getQuads(null, i == sides.length ? null : sides[i], random)) {
+						float red = 1.0F;
+						float green = 1.0F;
+						float blue = 1.0F;
+						if (RealmLight.active()) {
+							red = RealmLight.ITEM_TINT[0];
+							green = RealmLight.ITEM_TINT[1];
+							blue = RealmLight.ITEM_TINT[2];
+						}
+						if (quad.isTinted()) {
+							int tint = mc.getItemColors().getColor(item, quad.getTintIndex());
+							red *= (float) (tint >> 16 & 255) / 255.0F;
+							green *= (float) (tint >> 8 & 255) / 255.0F;
+							blue *= (float) (tint & 255) / 255.0F;
+						}
+						builder.putBulkData(stack.last(), quad, red, green, blue, 1.0F, light, OverlayTexture.NO_OVERLAY);
+					}
+				}
+			}
+			stack.popPose();
+		}
+		if (builder == null) return;
+		MeshData mesh = builder.build();
+		if (mesh == null) return;
+		RenderSystem.setShader(GameRenderer::getRendertypeCutoutShader);
+		RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
+		mc.gameRenderer.lightTexture().turnOnLightLayer();
+		RenderSystem.depthFunc(GL11.GL_LEQUAL);
+		RenderSystem.depthMask(true);
+		RenderSystem.enableCull();
+		BufferUploader.drawWithShader(mesh);
+	}
 	private static void drawForced(ClientLevel level, View view, List<BlockPos> altars, boolean translucentPass, boolean post) {
 		Vec3 camera = view.camera();
 		List<Forced> entries = forcedFor(level, camera, altars, view.partial());
@@ -1397,6 +1530,10 @@ public final class RubinateRealmRenderer {
 			if (translucentPass) {
 				RenderSystem.disablePolygonOffset();
 			}
+		}
+
+		if (!translucentPass) {
+			drawAltarItems(level, view, altars);
 		}
 
 		mc.gameRenderer.lightTexture().turnOffLightLayer();
