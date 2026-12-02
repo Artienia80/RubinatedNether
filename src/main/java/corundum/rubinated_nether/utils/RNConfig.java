@@ -292,6 +292,28 @@ public class RNConfig extends MidnightConfig {
 	public static boolean shaderPackRealm = true;
 
 	@Entry(category = CLIENT)
+	public static boolean realmLiteExtraRunes = false;
+
+	@Entry(category = CLIENT)
+	public static boolean realmChunkThrottle = false;
+
+	@Entry(
+			category = CLIENT,
+			isSlider = true,
+			min = 2,
+			max = 32
+	)
+	public static int realmChunkThrottleDistance = 6;
+
+	@Entry(
+			category = CLIENT,
+			isSlider = true,
+			min = 1,
+			max = 100
+	)
+	public static int realmChunkRegenTicks = 10;
+
+	@Entry(category = CLIENT)
 	public static boolean rubinatedLanguage = true;
 
 	@Entry(category = CLIENT)

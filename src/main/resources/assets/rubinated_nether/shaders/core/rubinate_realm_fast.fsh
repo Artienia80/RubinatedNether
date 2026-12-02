@@ -29,11 +29,15 @@ out vec4 fragColor;
 
 #moj_import <rubinated_core.glsl>
 
-const mat3[] GROUP_ROT = mat3[](
-    mat3(0.9238795, 0.0, -0.3826834, 0.0, 1.0, 0.0, 0.3826834, 0.0, 0.9238795),
-    mat3(0.7071068, 0.0, -0.7071068, 0.0, 1.0, 0.0, 0.7071068, 0.0, 0.7071068),
-    mat3(0.3826834, 0.0, -0.9238795, 0.0, 1.0, 0.0, 0.9238795, 0.0, 0.3826834)
-);
+void extraRune(inout vec3 color, vec3 rotated, uint salt, int grp, int j) {
+    int i = grp * 8 + j;
+    float s = EXTRA_START + float(i - 8) * EXTRA_STEP;
+    float reach = clamp((Progress - s) / (1.0 - s), 0.0, 1.0);
+    if (reach > 0.0 && float((i * 13) % 32) >= Culled) {
+        float o = (exp2(EXTRA_SPAN * reach) - 1.0) / 99.0;
+        color += COLORS[j] * runeValueFast(rotated, j, o, salt);
+    }
+}
 
 void main() {
     float depth = texture(DepthSampler, uv).r;
@@ -85,22 +89,18 @@ void main() {
     vec3 color = rubinatedBackground(d) + rubinatedLayers(d, Culled, Broken);
 
     for (int grp = 1; grp < 4; grp++) {
-        vec3 rotated = GROUP_ROT[grp - 1] * d;
+        vec3 rotated = GROUP_ROT[grp] * d;
         uint salt = 2654435769u * uint(grp);
-        for (int j = 0; j < 8; j += 4) {
-            int i = grp * 8 + j;
-            float s = EXTRA_START + float(i - 8) * EXTRA_STEP;
-            float reach = clamp((Progress - s) / (1.0 - s), 0.0, 1.0);
-            if (reach > 0.0 && float((i * 13) % 32) >= Culled) {
-                float o = (exp2(EXTRA_SPAN * reach) - 1.0) / 99.0;
-                color += COLORS[j] * runeValueFast(rotated, j, o, salt);
-            }
-        }
+        extraRune(color, rotated, salt, grp, 0);
+        extraRune(color, rotated, salt, grp, 4);
     }
 
     if (Pass > 0.5) {
         outDepth = before;
     }
     fragColor = vec4(color, 1.0);
+    if (Post > 0.5) {
+        outDepth = 1.0;
+    }
     gl_FragDepth = outDepth;
 }

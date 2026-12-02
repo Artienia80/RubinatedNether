@@ -12,6 +12,7 @@ uniform float Pass;
 uniform float Progress;
 uniform float Culled;
 uniform float Broken;
+uniform float ExtraLite;
 uniform float BaseTan;
 uniform float GameTime;
 uniform vec2 ScreenSize;
@@ -29,6 +30,16 @@ flat in vec4 ScaleB[3];
 out vec4 fragColor;
 
 #moj_import <rubinated_core.glsl>
+
+void extraRune(inout vec3 color, vec3 rotated, uint salt, int grp, int j) {
+    int i = grp * 8 + j;
+    float s = EXTRA_START + float(i - 8) * EXTRA_STEP;
+    float reach = clamp((Progress - s) / (1.0 - s), 0.0, 1.0);
+    if (reach > 0.0 && float((i * 13) % 32) >= Culled) {
+        float o = (exp2(EXTRA_SPAN * reach) - 1.0) / 99.0;
+        color += COLORS[j] * (ExtraLite > 0.5 ? runeValueFast(rotated, j, o, salt) : runeValueBase(rotated, j, o, salt));
+    }
+}
 
 void main() {
     float depth = texture(DepthSampler, uv).r;
@@ -75,28 +86,21 @@ void main() {
     vec3 color = rubinatedBackground(d);
     color += rubinatedLayers(d, Culled, Broken);
 
-#ifdef FANCY
-    const int RUNE_J_STEP = 2;
-#else
-    const int RUNE_J_STEP = 1;
-#endif
     for (int grp = 1; grp < 4; grp++) {
         vec3 rotated = runeGroupRotation(grp) * d;
         uint salt = 2654435769u * uint(grp);
-        for (int j = 0; j < 8; j += RUNE_J_STEP) {
-            int i = grp * 8 + j;
-            float s = EXTRA_START + float(i - 8) * EXTRA_STEP;
-            float reach = clamp((Progress - s) / (1.0 - s), 0.0, 1.0);
-            if (reach > 0.0 && float((i * 13) % 32) >= Culled) {
-                float o = (exp2(EXTRA_SPAN * reach) - 1.0) / 99.0;
-                color += COLORS[j] * runeValueBase(rotated, j, o, salt);
-            }
-        }
+        extraRune(color, rotated, salt, grp, 0);
+        extraRune(color, rotated, salt, grp, 2);
+        extraRune(color, rotated, salt, grp, 4);
+        extraRune(color, rotated, salt, grp, 6);
     }
 
     if (Pass > 0.5) {
         outDepth = texture(DepthBefore, uv).r;
     }
     fragColor = vec4(color, 1.0);
+    if (Post > 0.5) {
+        outDepth = 1.0;
+    }
     gl_FragDepth = outDepth;
 }

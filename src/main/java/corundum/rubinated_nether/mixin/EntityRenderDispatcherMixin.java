@@ -2,6 +2,7 @@ package corundum.rubinated_nether.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import corundum.rubinated_nether.client.render.RealmImmunity;
+import corundum.rubinated_nether.client.render.RealmLight;
 import corundum.rubinated_nether.client.render.RubinateRealmRenderer;
 import corundum.rubinated_nether.content.RNEffects;
 import corundum.rubinated_nether.utils.BrazierTracker;
@@ -17,6 +18,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = EntityRenderDispatcher.class, priority = 900)
 public class EntityRenderDispatcherMixin {
@@ -26,6 +28,11 @@ public class EntityRenderDispatcherMixin {
         if (RubinateRealmRenderer.isActive() && !RealmImmunity.isEntityImmune(entity)) {
             ci.cancel();
         }
+    }
+
+    @Inject(method = "getPackedLightCoords", at = @At("RETURN"), cancellable = true)
+    private void rubinated_nether$realmShaderLight(Entity entity, float partialTick, CallbackInfoReturnable<Integer> cir) {
+        cir.setReturnValue(RealmLight.apply(cir.getReturnValueI()));
     }
 
     @Inject(method = "renderFlame", at = @At("HEAD"), cancellable = true)

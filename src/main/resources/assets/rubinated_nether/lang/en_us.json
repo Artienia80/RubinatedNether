@@ -979,6 +979,12 @@
   "rubinated_nether.midnightconfig.enum.PrimordialRenderMode.FAB": "Always Fabulous",
 
   "rubinated_nether.midnightconfig.shaderPackRealm": "Draw Realm Under Shader Packs (Experimental)",
+  "rubinated_nether.midnightconfig.realmLiteExtraRunes": "Cheaper Extra Runes In Realm (Experimental)",
+  "rubinated_nether.midnightconfig.realmLiteExtraRunes.tooltip": "Draws the extra late-realm runes with the cheaper Fast rune shader in Fancy and Fabulous. Same rune count and layout, slightly less smooth glyph edges. Lowers GPU cost.",
+  "rubinated_nether.midnightconfig.realmChunkThrottle": "Shrink Render Distance In Realm (Experimental)",
+  "rubinated_nether.midnightconfig.realmChunkThrottle.tooltip": "Lowers your render distance while a realm is active, since the realm hides the world anyway, and restores it gradually afterwards. Changes your render distance setting temporarily and reloads chunks.",
+  "rubinated_nether.midnightconfig.realmChunkThrottleDistance": "Realm Render Distance (Chunks)",
+  "rubinated_nether.midnightconfig.realmChunkRegenTicks": "Realm Chunk Restore Interval (Ticks)",
   "rubinated_nether.midnightconfig.rubinatePanorama": "Rubinate Panorama",
   "rubinated_nether.midnightconfig.enum.RealmPanoramaMode.ALWAYS": "Always",
   "rubinated_nether.midnightconfig.enum.RealmPanoramaMode.ONLY_DURING": "Only During",

@@ -52,6 +52,7 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 	private static boolean frameValid;
 	private static boolean frameRealmActive;
 	private static boolean frameCull;
+	private static boolean framePack;
 	private static RenderType frameType;
 	private static double camX;
 	private static double camY;
@@ -87,6 +88,7 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 		frameRealmActive = RubinateRealmRenderer.isActive();
 		frameType = renderType();
 		frameCull = !shaderPack;
+		framePack = shaderPack;
 		Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
 		camX = camera.x;
 		camY = camera.y;
@@ -133,8 +135,8 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 		Matrix4f pose = poseStack.last().pose();
 		VertexConsumer consumer = bufferSource.getBuffer(frameValid ? frameType : renderType());
 		boolean cull = frameValid && frameCull && !cameraInside(pos);
-		boolean pack = ShaderHelper.isShaderPackInUse();
-		float progress = portalProgress();
+		boolean pack = frameValid ? framePack : ShaderHelper.isShaderPackInUse();
+		float progress = pack ? portalProgress() : 0.0F;
 
 		for (int f = 0; f < FACES.length; f++) {
 			if (cull && isBackFacing(DIRECTIONS[f], pos)) continue;
@@ -150,9 +152,9 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 	}
 
 	private static boolean isDrawnNeighbor(Level level, BlockPos neighbor, Block self) {
-		if (!level.getBlockState(neighbor).is(self)) return false;
 		long key = neighbor.asLong();
-		return drawnNow.contains(key) || drawnLast.contains(key);
+		if (drawnNow.contains(key)) return true;
+		return drawnLast.contains(key) && level.getBlockState(neighbor).is(self);
 	}
 
 	private static boolean cameraInside(BlockPos pos) {

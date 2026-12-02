@@ -36,7 +36,7 @@ public class RubinationAltarRenderer implements BlockEntityRenderer<RubinationAl
 
 		float age = level.getGameTime() + partialTick;
 		float bob = Mth.sin(age / 10.0F) * 0.1F + 0.1F;
-		int light = LevelRenderer.getLightColor(level, blockEntity.getBlockPos().above());
+		int light = RealmLight.apply(LevelRenderer.getLightColor(level, blockEntity.getBlockPos().above()));
 
 		poseStack.pushPose();
 		poseStack.translate(0.5, 1.3 + bob, 0.5);

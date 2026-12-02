@@ -20,6 +20,7 @@
         { "name": "Progress", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "Culled", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "Broken", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "ExtraLite", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "BaseTan", "type": "float", "count": 1, "values": [ 0.5774 ] }
     ]
 }
