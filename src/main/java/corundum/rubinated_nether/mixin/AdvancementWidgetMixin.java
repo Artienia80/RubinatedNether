@@ -4,6 +4,7 @@ import corundum.rubinated_nether.utils.RNAdvancementLinks;
 import corundum.rubinated_nether.utils.RNAdvancementProcesses;
 import net.minecraft.advancements.AdvancementType;
 import net.minecraft.client.gui.screens.advancements.AdvancementWidgetType;
+import corundum.rubinated_nether.utils.RNProcessBars;
 import corundum.rubinated_nether.utils.RNProcessSeams;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.FormattedCharSequence;
@@ -21,7 +22,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -147,24 +147,48 @@ public abstract class AdvancementWidgetMixin {
 	@Mutable
 	private List<FormattedCharSequence> description;
 
-	/**
-	 * Adds "A Journey through Time (2/5)" as the first line of the hover tooltip of every process member. It is
-	 * added to the widget's own description lines, so vanilla sizes the tooltip box for it and nothing else
-	 * about the tooltip layout changes.
-	 */
+	@Shadow
+	@Final
+	@Mutable
+	private FormattedCharSequence title;
+
+	@Shadow
+	public abstract void drawHover(GuiGraphics graphics, int x, int y, float fade, int width, int height);
+
+	@Unique
+	private boolean rubinated_nether$barPass;
+
 	@Inject(method = "<init>", at = @At("RETURN"))
-	private void rubinated_nether$addProcessLabel(CallbackInfo ci) {
+	private void rubinated_nether$widenForProcessBar(CallbackInfo ci) {
 		ResourceLocation id = this.advancementNode.holder().id();
 		RNAdvancementProcesses.Process process = RNAdvancementProcesses.get(id);
 		if (process == null) return;
 
-		FormattedCharSequence line = process.label(id).getVisualOrderText();
+		int labelWidth = Minecraft.getInstance().font.width(process.label(id));
+		this.width = Math.max(this.width, labelWidth + RNProcessBars.TEXT_PADDING);
+	}
 
-		List<FormattedCharSequence> lines = new ArrayList<>(this.description.size() + 1);
-		lines.add(line);
-		lines.addAll(this.description);
-		this.description = lines;
-		// vanilla: width = widest line + 3 + 5 padding
-		this.width = Math.max(this.width, Minecraft.getInstance().font.width(line) + 8);
+	@Inject(method = "drawHover", at = @At("TAIL"))
+	private void rubinated_nether$drawProcessBar(GuiGraphics graphics, int x, int y, float fade, int width, int height, CallbackInfo ci) {
+		if (this.rubinated_nether$barPass) return;
+		ResourceLocation id = this.advancementNode.holder().id();
+		RNAdvancementProcesses.Process process = RNAdvancementProcesses.get(id);
+		if (process == null) return;
+
+		boolean flipped = 113 - y - this.y - 26 <= 6 + this.description.size() * 9;
+		int offset = RNProcessBars.offset(flipped, this.description.size());
+
+		FormattedCharSequence originalTitle = this.title;
+		List<FormattedCharSequence> originalDescription = this.description;
+		this.title = process.label(id).getVisualOrderText();
+		this.description = List.of();
+		this.rubinated_nether$barPass = true;
+		try {
+			this.drawHover(graphics, x, y - offset, fade, width, height);
+		} finally {
+			this.rubinated_nether$barPass = false;
+			this.title = originalTitle;
+			this.description = originalDescription;
+		}
 	}
 }

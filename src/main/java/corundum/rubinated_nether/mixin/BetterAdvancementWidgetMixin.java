@@ -2,6 +2,7 @@ package corundum.rubinated_nether.mixin;
 
 import corundum.rubinated_nether.utils.RNAdvancementLinks;
 import corundum.rubinated_nether.utils.RNAdvancementProcesses;
+import corundum.rubinated_nether.utils.RNProcessBars;
 import corundum.rubinated_nether.utils.RNProcessSeams;
 import net.minecraft.advancements.AdvancementNode;
 import net.minecraft.advancements.AdvancementType;
@@ -13,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -21,7 +23,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -118,22 +119,56 @@ public abstract class BetterAdvancementWidgetMixin {
 		}
 	}
 
-	/**
-	 * Better Advancements rebuilds the description lines in refreshHover() (constructor, progress updates and
-	 * every hover), so the process line is added after each rebuild instead of once.
-	 */
+	@Shadow
+	@Final
+	@Mutable
+	private String title;
+
+	@Unique
+	private boolean rubinated_nether$barPass;
+
+	@Unique
+	private int rubinated_nether$barWidth;
+
 	@Inject(method = "refreshHover", at = @At("RETURN"), require = 0)
-	private void rubinated_nether$addProcessLabel(CallbackInfo ci) {
+	private void rubinated_nether$fitProcessBar(CallbackInfo ci) {
 		ResourceLocation id = this.advancementNode.holder().id();
 		RNAdvancementProcesses.Process process = RNAdvancementProcesses.get(id);
 		if (process == null) return;
 
-		FormattedCharSequence line = process.label(id).getVisualOrderText();
-		List<FormattedCharSequence> lines = new ArrayList<>(this.description.size() + 1);
-		lines.add(line);
-		lines.addAll(this.description);
-		this.description = lines;
-		// Better Advancements: width = widest line + 8 padding
-		this.width = Math.max(this.width, Minecraft.getInstance().font.width(line) + 8);
+		if (this.rubinated_nether$barPass) {
+			this.description = List.of();
+			this.width = this.rubinated_nether$barWidth;
+			return;
+		}
+		int labelWidth = Minecraft.getInstance().font.width(process.label(id));
+		this.width = Math.max(this.width, labelWidth + RNProcessBars.TEXT_PADDING);
+	}
+
+	@Inject(method = "drawHover", at = @At("TAIL"), require = 0)
+	private void rubinated_nether$drawProcessBar(GuiGraphics graphics, int scrollX, int scrollY, float fade, int left, int top, float zoom, CallbackInfo ci) {
+		if (this.rubinated_nether$barPass) return;
+		ResourceLocation id = this.advancementNode.holder().id();
+		RNAdvancementProcesses.Process process = RNAdvancementProcesses.get(id);
+		if (process == null) return;
+
+		Minecraft minecraft = Minecraft.getInstance();
+		int screenHeight = minecraft.screen == null ? 0 : minecraft.screen.height;
+		int lines = this.description.size();
+		boolean flipped = top + (scrollY + this.y) * zoom + lines * RNProcessBars.LINE_HEIGHT + 50 >= screenHeight;
+		int shift = Math.round(RNProcessBars.offset(flipped, lines) / zoom);
+
+		String originalTitle = this.title;
+		List<FormattedCharSequence> originalDescription = this.description;
+		this.rubinated_nether$barWidth = this.width;
+		this.title = process.label(id).getString();
+		this.rubinated_nether$barPass = true;
+		try {
+			RNProcessBars.invokeHover(this, graphics, scrollX, scrollY - shift, fade, left, top, zoom);
+		} finally {
+			this.rubinated_nether$barPass = false;
+			this.title = originalTitle;
+			this.description = originalDescription;
+		}
 	}
 }

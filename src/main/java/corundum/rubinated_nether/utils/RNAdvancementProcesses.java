@@ -1,7 +1,6 @@
 package corundum.rubinated_nether.utils;
 
 import corundum.rubinated_nether.RubinatedNether;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
@@ -23,14 +22,13 @@ public final class RNAdvancementProcesses {
 			return members.indexOf(advancementId);
 		}
 
-		/** Tooltip line such as "A Journey through Time (2/5)" for one of this process's advancements. */
 		public MutableComponent label(ResourceLocation advancementId) {
 			return Component.translatable(
 					"advancement_process.rubinated_nether.progress",
 					Component.translatable(translationKey),
 					indexOf(advancementId) + 1,
 					members.size()
-			).withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC);
+			);
 		}
 	}
 
