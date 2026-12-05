@@ -891,6 +891,12 @@
   "effect.rubinated_nether.reaping": "Reaping",
   "effect.rubinated_nether.soul_starved": "Soul Starved",
   "effect.rubinated_nether.rubinous_omen": "Rubinous Omen",
+  "effect.rubinated_nether.tranquility": "Tranquility",
+
+  "item.minecraft.potion.effect.tranquility": "Potion of Tranquility",
+  "item.minecraft.splash_potion.effect.tranquility": "Splash Potion of Tranquility",
+  "item.minecraft.lingering_potion.effect.tranquility": "Lingering Potion of Tranquility",
+  "item.minecraft.tipped_arrow.effect.tranquility": "Arrow of Tranquility",
 
   "death.attack.chandelier": "%1$s was embraced by a falling chandelier",
   "death.attack.chandelier.player": "%1$s was embraced by a falling chandelier whilst fighting %2$s",

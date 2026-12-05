@@ -73,7 +73,8 @@ public class RubinatedNether {
             RNLootModifiers.LOOT_MODIFIERS,
             RNStructureTypes.STRUCTURE_TYPES,
             RNStructurePieceTypes.STRUCTURE_PIECE_TYPES,
-            RNFeatures.FEATURES
+            RNFeatures.FEATURES,
+            RNPotions.POTIONS
     );
 
     public RubinatedNether(IEventBus modEventBus, ModContainer modContainer, Dist dist) {

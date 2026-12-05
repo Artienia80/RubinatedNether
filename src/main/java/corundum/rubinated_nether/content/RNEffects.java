@@ -6,6 +6,7 @@ import corundum.rubinated_nether.content.effect.BrazierPowerEffect;
 import corundum.rubinated_nether.content.effect.BronzeDiseasedEffect;
 import corundum.rubinated_nether.content.effect.ReapingEffect;
 import corundum.rubinated_nether.content.effect.RubinousOmenEffect;
+import corundum.rubinated_nether.content.effect.TranquilityEffect;
 import corundum.rubinated_nether.content.effect.SoulStarvedEffect;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -34,6 +35,9 @@ public class RNEffects {
 
     public static final Holder<MobEffect> RUBINOUS_OMEN = MOB_EFFECTS.register("rubinous_omen",
             () -> new RubinousOmenEffect());
+
+    public static final Holder<MobEffect> TRANQUILITY = MOB_EFFECTS.register("tranquility",
+            () -> new TranquilityEffect());
 
     public static void register(IEventBus bus){
         MOB_EFFECTS.register(bus);
