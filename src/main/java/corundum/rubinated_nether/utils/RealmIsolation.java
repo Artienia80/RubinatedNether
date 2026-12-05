@@ -5,6 +5,7 @@ import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEnt
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -48,6 +49,12 @@ public final class RealmIsolation {
 
     public static boolean canSee(Player a, Player b) {
         return a == b || Objects.equals(realmOf(a), realmOf(b));
+    }
+
+    public static boolean isOwnEffect(MobEffectInstance instance) {
+        return instance.getEffect().unwrapKey()
+                .map(key -> key.location().getNamespace().equals(RubinatedNether.MODID))
+                .orElse(false);
     }
 
     public static boolean allowsItemUse(ItemStack stack) {

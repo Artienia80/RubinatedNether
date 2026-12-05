@@ -18,7 +18,9 @@
     "EntityMixin",
     "LivingEntityMixin",
     "TargetingConditionsMixin",
-    "ProjectileMixin"
+    "ProjectileMixin",
+    "TamableAnimalMixin",
+    "MobCanWearArmorEntitySelectorMixin"
   ],
   "injectors": {
     "defaultRequire": 1

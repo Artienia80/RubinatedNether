@@ -39,8 +39,25 @@ public final class RealmLight {
 	}
 
 	public static int applyEntity(net.minecraft.world.entity.Entity entity, int light) {
-		if (!active()) return light;
-		return entity == net.minecraft.client.Minecraft.getInstance().player ? HAND : DARK;
+		boolean own = entity == net.minecraft.client.Minecraft.getInstance().player;
+		if (active()) return own ? HAND : DARK;
+		if (own && RubinateRealmRenderer.isActive()) return openLight(entity, light);
+		return light;
+	}
+
+	private static int openLight(net.minecraft.world.entity.Entity entity, int light) {
+		net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+		if (level == null) return light;
+		net.minecraft.core.BlockPos eye = net.minecraft.core.BlockPos.containing(entity.getEyePosition());
+		int block = LightTexture.block(light);
+		int sky = LightTexture.sky(light);
+		net.minecraft.core.BlockPos.MutableBlockPos probe = new net.minecraft.core.BlockPos.MutableBlockPos();
+		for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.values()) {
+			int sample = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, probe.setWithOffset(eye, direction));
+			block = Math.max(block, LightTexture.block(sample));
+			sky = Math.max(sky, LightTexture.sky(sample));
+		}
+		return LightTexture.pack(Math.max(block, LightTexture.block(HAND)), sky);
 	}
 
 	public static void drawAmbient() {

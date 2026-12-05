@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidType;
 import org.spongepowered.asm.mixin.Mixin;
@@ -77,6 +78,20 @@ public abstract class EntityMixin {
             this.fluidHeight.clear();
             this.forgeFluidTypeHeight.clear();
             cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "push(Lnet/minecraft/world/entity/Entity;)V", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rubinated_nether$noCrossPush(Entity other, CallbackInfo ci) {
+        if (RealmIsolation.crosses((Entity) (Object) this, other)) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "getPistonPushReaction", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rubinated_nether$pistonsIgnoreRealmed(CallbackInfoReturnable<PushReaction> cir) {
+        if (RealmIsolation.isRealmed((Entity) (Object) this)) {
+            cir.setReturnValue(PushReaction.IGNORE);
         }
     }
 

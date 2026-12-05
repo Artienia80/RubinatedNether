@@ -12,13 +12,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -55,6 +59,7 @@ import java.util.UUID;
 public class RealmIsolationHandler {
     private static final int TARGET_SWEEP_INTERVAL = 10;
     private static final double TARGET_SWEEP_RANGE = 64.0;
+    private static final double LEASH_SWEEP_RANGE = 16.0;
     private static final Object NO_REALM = new Object();
     private static final Map<UUID, ServerPlayer> ENTERED = new HashMap<>();
     private static final Map<UUID, Boolean> PREVIOUS_MAYFLY = new HashMap<>();
@@ -157,6 +162,10 @@ public class RealmIsolationHandler {
         UUID id = player.getUUID();
         ENTERED.put(id, player);
         player.stopRiding();
+        player.ejectPassengers();
+        for (Mob leashed : player.serverLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(LEASH_SWEEP_RANGE), mob -> mob.getLeashHolder() == player)) {
+            leashed.dropLeash(true, true);
+        }
         player.stopUsingItem();
         player.stopSleepInBed(true, true);
         player.closeContainer();
@@ -215,13 +224,19 @@ public class RealmIsolationHandler {
         AABB area = player.getBoundingBox().inflate(TARGET_SWEEP_RANGE);
         for (Mob mob : player.serverLevel().getEntitiesOfClass(Mob.class, area, mob -> targets(mob, player))) {
             mob.setTarget(null);
-            mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
+            if (mob.getBrain().checkMemory(MemoryModuleType.ATTACK_TARGET, MemoryStatus.REGISTERED)) {
+                mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
+            }
         }
     }
 
     private static boolean targets(Mob mob, ServerPlayer player) {
-        return mob.getTarget() == player
-                || mob.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).filter(target -> target == player).isPresent();
+        if (mob.getTarget() == player) {
+            return true;
+        }
+        Brain<?> brain = mob.getBrain();
+        return brain.checkMemory(MemoryModuleType.ATTACK_TARGET, MemoryStatus.REGISTERED)
+                && brain.getMemory(MemoryModuleType.ATTACK_TARGET).filter(target -> target == player).isPresent();
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -318,7 +333,8 @@ public class RealmIsolationHandler {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onMount(EntityMountEvent event) {
-        if (event.isMounting() && RealmIsolation.isRealmed(event.getEntityMounting())) {
+        if (event.isMounting() && (RealmIsolation.isRealmed(event.getEntityMounting())
+                || RealmIsolation.crosses(event.getEntityMounting(), event.getEntityBeingMounted()))) {
             event.setCanceled(true);
         }
     }
@@ -345,8 +361,11 @@ public class RealmIsolationHandler {
         if (!RealmIsolation.isRealmed(event.getEntity())) {
             return;
         }
-        var effect = event.getEffectInstance().getEffect();
-        if (!effect.is(RNEffects.RUBINOUS_OMEN) && effect.value().getCategory() == MobEffectCategory.HARMFUL) {
+        MobEffectInstance instance = event.getEffectInstance();
+        var effect = instance.getEffect();
+        boolean harmful = !effect.is(RNEffects.RUBINOUS_OMEN) && effect.value().getCategory() == MobEffectCategory.HARMFUL;
+        boolean worldAura = instance.isAmbient() && !RealmIsolation.isOwnEffect(instance);
+        if (harmful || worldAura) {
             event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
         }
     }
@@ -361,6 +380,8 @@ public class RealmIsolationHandler {
 
     @SubscribeEvent
     public static void onExplosion(ExplosionEvent.Detonate event) {
-        event.getAffectedEntities().removeIf(RealmIsolation::isRealmed);
+        Explosion explosion = event.getExplosion();
+        Entity cause = explosion.getIndirectSourceEntity() != null ? explosion.getIndirectSourceEntity() : explosion.getDirectSourceEntity();
+        event.getAffectedEntities().removeIf(entity -> cause == null ? RealmIsolation.isRealmed(entity) : RealmIsolation.crosses(cause, entity));
     }
 }
