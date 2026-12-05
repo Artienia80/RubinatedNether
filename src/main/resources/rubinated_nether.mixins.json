@@ -14,7 +14,11 @@
     "AnvilMenuMixin",
     "ProjectileWeaponItemMixin",
     "SurfaceSystemMixin",
-    "AdvancementNodeMixin"
+    "AdvancementNodeMixin",
+    "EntityMixin",
+    "LivingEntityMixin",
+    "TargetingConditionsMixin",
+    "ProjectileMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -28,6 +32,7 @@
     "LevelRendererMixin",
     "ItemInHandLayerMixin",
     "AdvancementWidgetMixin",
-    "BetterAdvancementWidgetMixin"
+    "BetterAdvancementWidgetMixin",
+    "CameraMixin"
   ]
 }

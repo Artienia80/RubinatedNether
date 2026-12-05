@@ -100,7 +100,7 @@ public class TarnishedPounceGoal extends Goal {
     }
 
     private static boolean isValidPlayer(Player player) {
-        return player.isAlive() && !player.isCreative() && !player.isSpectator() && !BronzeEntity.isSoothed(player);
+        return player.isAlive() && !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(player) && !player.isCreative() && !player.isSpectator() && !BronzeEntity.isSoothed(player);
     }
 
     @Override
@@ -449,6 +449,7 @@ public class TarnishedPounceGoal extends Goal {
                 LivingEntity.class,
                 entity.getBoundingBox().inflate(EXPLOSION_RADIUS, 1.5, EXPLOSION_RADIUS),
                 e -> e != entity && e.isAlive()
+                        && !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(e)
                         && !(e instanceof Player p && (p.isCreative() || p.isSpectator())));
 
         for (LivingEntity victim : victims) {

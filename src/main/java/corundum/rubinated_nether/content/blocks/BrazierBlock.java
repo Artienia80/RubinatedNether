@@ -300,7 +300,8 @@ public class BrazierBlock extends BaseEntityBlock {
                         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
                         AABB area = new AABB(x, y, z, x + 1, y + 1, z + 1).inflate(RNConfig.brazierEffectRange);
                         Predicate<Entity> selector = EntitySelector.withinDistance(x + 0.5, y + 0.5, z + 0.5, RNConfig.brazierEffectRange)
-                                .and(EntitySelector.NO_SPECTATORS);
+                                .and(EntitySelector.NO_SPECTATORS)
+                                .and(e -> !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(e));
 
                         for (ServerPlayer serverPlayer : level.getEntitiesOfClass(ServerPlayer.class, area, selector)) {
                             if (BrazierPowerEffect.isFromBrazier(serverPlayer)) {
@@ -394,7 +395,8 @@ public class BrazierBlock extends BaseEntityBlock {
                         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
                         AABB area = new AABB(x, y, z, x + 1, y + 1, z + 1).inflate(RNConfig.brazierEffectRange);
                         Predicate<Entity> selector = EntitySelector.withinDistance(x + 0.5, y + 0.5, z + 0.5, RNConfig.brazierEffectRange)
-                                .and(EntitySelector.NO_SPECTATORS);
+                                .and(EntitySelector.NO_SPECTATORS)
+                                .and(e -> !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(e));
 
                         for (ServerPlayer serverPlayer : level.getEntitiesOfClass(ServerPlayer.class, area, selector)) {
                             if (BrazierPowerEffect.isFromBrazier(serverPlayer)) {

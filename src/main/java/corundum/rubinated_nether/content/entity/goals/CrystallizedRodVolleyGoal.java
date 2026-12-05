@@ -123,7 +123,7 @@ public class CrystallizedRodVolleyGoal extends Goal {
             return false;
         }
         if (candidate instanceof Player player) {
-            return !player.isCreative() && !player.isSpectator() && !BronzeEntity.isSoothed(player);
+            return !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(player) && !player.isCreative() && !player.isSpectator() && !BronzeEntity.isSoothed(player);
         }
         if (candidate instanceof BronzeEntity bronze) {
             return bronze != entity && !bronze.isCrystallized() && entity.getRodCount() > 1;
@@ -134,7 +134,7 @@ public class CrystallizedRodVolleyGoal extends Goal {
     private LivingEntity pickTarget() {
         Player player = entity.level().getNearestPlayer(
                 entity.getX(), entity.getY(), entity.getZ(), RANGE,
-                e -> !e.isSpectator() && !(e instanceof Player p && p.isCreative()) && !BronzeEntity.isSoothed(e) && entity.hasLineOfSight(e)
+                e -> !e.isSpectator() && !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(e) && !(e instanceof Player p && p.isCreative()) && !BronzeEntity.isSoothed(e) && entity.hasLineOfSight(e)
         );
 
         BronzeEntity bronze = null;

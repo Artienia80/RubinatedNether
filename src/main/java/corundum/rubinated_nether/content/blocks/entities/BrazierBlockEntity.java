@@ -121,7 +121,8 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 		int x = pos.getX(), y = pos.getY(), z = pos.getZ();
 		AABB area = new AABB(x, y, z, x + 1, y + 1, z + 1).inflate(RNConfig.brazierEffectRange);
 		Predicate<Entity> selector = EntitySelector.withinDistance(x + 0.5, y + 0.5, z + 0.5, RNConfig.brazierEffectRange)
-				.and(EntitySelector.NO_SPECTATORS);
+				.and(EntitySelector.NO_SPECTATORS)
+				.and(e -> !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(e));
 
 		int fuelDurationTicks = Math.max(20, remainingFuelSeconds * TICKS_PER_SECOND);
 		int newAmplifier = newLevel - 1;
@@ -151,7 +152,8 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 		AABB area = new AABB(x, y, z, x + 1, y + 1, z + 1).inflate(RNConfig.brazierEffectRange);
 
 		Predicate<Entity> selector = EntitySelector.withinDistance(x + 0.5, y + 0.5, z + 0.5, RNConfig.brazierEffectRange)
-				.and(EntitySelector.NO_SPECTATORS);
+				.and(EntitySelector.NO_SPECTATORS)
+				.and(e -> !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(e));
 
 		int fuelDurationTicks = Math.max(20, remainingFuelSeconds * TICKS_PER_SECOND);
 		int targetAmplifier = currentLevel - 1;
@@ -358,7 +360,8 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 		AABB area = new AABB(x, y, z, x + 1, y + 1, z + 1).inflate(RNConfig.brazierEffectRange);
 
 		Predicate<Entity> selector = EntitySelector.withinDistance(x + 0.5, y + 0.5, z + 0.5, RNConfig.brazierEffectRange)
-				.and(EntitySelector.NO_SPECTATORS);
+				.and(EntitySelector.NO_SPECTATORS)
+				.and(e -> !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(e));
 
 		for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, area, selector)) {
 			if (BrazierPowerEffect.isFromBrazier(player)) {
@@ -564,7 +567,8 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 		int x = worldPosition.getX(), y = worldPosition.getY(), z = worldPosition.getZ();
 		AABB area = new AABB(x, y, z, x + 1, y + 1, z + 1).inflate(RNConfig.brazierEffectRange);
 		Predicate<Entity> selector = EntitySelector.withinDistance(x + 0.5, y + 0.5, z + 0.5, RNConfig.brazierEffectRange)
-				.and(EntitySelector.NO_SPECTATORS);
+				.and(EntitySelector.NO_SPECTATORS)
+				.and(e -> !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(e));
 
 		int ticksToReduce = secondsRemoved * 20;
 

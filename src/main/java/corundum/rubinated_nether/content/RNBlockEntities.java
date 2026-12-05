@@ -13,6 +13,7 @@ import corundum.rubinated_nether.content.blocks.entities.FreezerBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.VaseBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.gearbox.GearboxBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.PrimordialRubinateBlockEntity;
+import corundum.rubinated_nether.content.blocks.entities.RubinateEssenceBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RubinatedCofferBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
@@ -121,6 +122,16 @@ public class RNBlockEntities {
 					RNBlocks.RUBINATION_ALTAR.get()
 			).build(
                     Util.fetchChoiceType(References.BLOCK_ENTITY, "rubination_altar")
+            )
+	);
+
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RubinateEssenceBlockEntity>> RUBINATE_ESSENCE = BLOCK_ENTITY_TYPES.register(
+			"rubinate_essence",
+			() -> BlockEntityType.Builder.of(
+					RubinateEssenceBlockEntity::new,
+					RNBlocks.RUBINATE_ESSENCE.get()
+			).build(
+                    Util.fetchChoiceType(References.BLOCK_ENTITY, "rubinate_essence")
             )
 	);
 

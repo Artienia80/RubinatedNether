@@ -1,9 +1,11 @@
 package corundum.rubinated_nether.content.blocks;
 
 import com.mojang.serialization.MapCodec;
+import corundum.rubinated_nether.client.render.RubinateEssenceRenderer;
 import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.content.RubinousOmen;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
+import corundum.rubinated_nether.content.blocks.entities.RubinateEssenceBlockEntity;
 import corundum.rubinated_nether.content.items.Hyperrubination;
 import corundum.rubinated_nether.content.items.PocketwatchItem;
 import org.jetbrains.annotations.Nullable;
@@ -28,18 +30,24 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class RubinateEssenceBlock extends Block implements LiquidBlockContainer {
+public class RubinateEssenceBlock extends Block implements LiquidBlockContainer, EntityBlock {
     public static final MapCodec<RubinateEssenceBlock> CODEC = simpleCodec(RubinateEssenceBlock::new);
-    private static final int CHECK_INTERVAL = 40;
+    private static final VoxelShape SHAPE = Block.box(4.0, 0.0, 4.0, 12.0, 16.0, 12.0);
 
     public RubinateEssenceBlock(Properties properties) {
         super(properties);
     }
 
     public static void dissipate(ServerLevel level, BlockPos pos) {
-        burst(level, pos);
         level.removeBlock(pos, false);
     }
 
@@ -48,6 +56,41 @@ public class RubinateEssenceBlock extends Block implements LiquidBlockContainer 
         double z = pos.getZ() + 0.5;
         level.sendParticles(RNParticleTypes.RUBY_SPIRIT.get(), x, pos.getY() + 0.4, z, 10, 0.25, 0.3, 0.25, 0.02);
         level.sendParticles(RNParticleTypes.RUBY_AURA.get(), x, pos.getY() + 0.3, z, 8, 0.25, 0.2, 0.25, 0.0);
+    }
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new RubinateEssenceBlockEntity(pos, state);
+    }
+
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.INVISIBLE;
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (context instanceof EntityCollisionContext entityContext
+                && entityContext.getEntity() instanceof Player player
+                && RubinousOmen.hasOmen(player)) {
+            return SHAPE;
+        }
+        return Shapes.empty();
+    }
+
+    @Override
+    protected boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
+        Player player = context.getPlayer();
+        return player != null && !RubinousOmen.hasOmen(player);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
+            burst(serverLevel, pos);
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override
@@ -90,6 +133,9 @@ public class RubinateEssenceBlock extends Block implements LiquidBlockContainer 
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+        if (!RubinousOmen.hasOmen(player)) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
         BlockPos altarPos = pos.below();
         BlockState altarState = level.getBlockState(altarPos);
         if (altarState.getBlock() instanceof RubinationAltarBlock altarBlock
@@ -107,6 +153,7 @@ public class RubinateEssenceBlock extends Block implements LiquidBlockContainer 
     /** Right clicking a flame takes it; one on an altar also collapses the realm. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+        if (!RubinousOmen.hasOmen(player)) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         ItemStack essence;
         if (level.getBlockEntity(pos.below()) instanceof RubinationAltarBlockEntity altar && altar.isHoldingEssence()) {
@@ -146,30 +193,8 @@ public class RubinateEssenceBlock extends Block implements LiquidBlockContainer 
     }
 
     @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
-        if (!level.isClientSide) {
-            level.scheduleTick(pos, this, CHECK_INTERVAL);
-        }
-        super.onPlace(state, level, pos, oldState, movedByPiston);
-    }
-
-    @Override
-    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        // On an altar the altar itself decides when the flame burns out
-        if (level.getBlockEntity(pos.below()) instanceof RubinationAltarBlockEntity altar && altar.isHoldingEssence()) {
-            level.scheduleTick(pos, this, CHECK_INTERVAL);
-            return;
-        }
-        if (RubinousOmen.anyPlayerHasOmen(level.getServer())) {
-            level.scheduleTick(pos, this, CHECK_INTERVAL);
-            return;
-        }
-        dissipate(level, pos);
-    }
-
-    @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (random.nextInt(6) == 0) {
+        if (random.nextInt(6) == 0 && RubinateEssenceRenderer.seesEssence()) {
             level.addParticle(RNParticleTypes.RUBY_SPIRIT.get(),
                     pos.getX() + 0.25 + random.nextDouble() * 0.5,
                     pos.getY() + 0.2 + random.nextDouble() * 0.6,

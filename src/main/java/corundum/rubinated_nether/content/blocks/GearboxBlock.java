@@ -190,7 +190,7 @@ public class GearboxBlock extends TarnishingBronzeBlock implements SimpleWaterlo
                         CRYSTALLIZED_TRIGGER_RADIUS * 2,
                         CRYSTALLIZED_TRIGGER_RADIUS * 2
                 );
-                boolean playerNearby = !level.getEntitiesOfClass(Player.class, triggerBox).isEmpty();
+                boolean playerNearby = !level.getEntitiesOfClass(Player.class, triggerBox, player -> !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(player)).isEmpty();
                 if (playerNearby) {
                     fireLit(level, state, pos);
                     level.scheduleTick(pos, this, 20);
@@ -240,7 +240,7 @@ public class GearboxBlock extends TarnishingBronzeBlock implements SimpleWaterlo
                 net.minecraft.world.phys.Vec3.atCenterOf(pos),
                 PLAYER_SCAN_RADIUS * 2, PLAYER_SCAN_RADIUS * 2, PLAYER_SCAN_RADIUS * 2
         );
-        List<Player> nearbyPlayers = level.getEntitiesOfClass(Player.class, scanBox);
+        List<Player> nearbyPlayers = level.getEntitiesOfClass(Player.class, scanBox, player -> !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(player));
         int playerCount = Math.max(1, nearbyPlayers.size());
 
         // Rubinous Omen: Bad Omen converts to it, and it spreads to every player this gearbox detects
@@ -268,6 +268,7 @@ public class GearboxBlock extends TarnishingBronzeBlock implements SimpleWaterlo
         for (Player player : nearbyPlayers) {
             if (player instanceof ServerPlayer serverPlayer
                     && !serverPlayer.isSpectator()
+                    && !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(serverPlayer)
                     && serverPlayer.distanceToSqr(center) <= WITNESS_RADIUS * WITNESS_RADIUS) {
                 RNAdvancementAwards.award(serverPlayer, "witness", "witness");
                 if (!state.getValue(NATURAL)) {
@@ -287,6 +288,7 @@ public class GearboxBlock extends TarnishingBronzeBlock implements SimpleWaterlo
             net.minecraft.world.phys.Vec3 center = net.minecraft.world.phys.Vec3.atCenterOf(pos);
             for (ServerPlayer serverPlayer : level.players()) {
                 if (!serverPlayer.isSpectator()
+                        && !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(serverPlayer)
                         && serverPlayer.distanceToSqr(center) <= WITNESS_RADIUS * WITNESS_RADIUS) {
                     RNAdvancementAwards.award(serverPlayer, "key_break", "key_break");
                 }

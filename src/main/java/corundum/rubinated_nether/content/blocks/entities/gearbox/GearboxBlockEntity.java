@@ -208,7 +208,7 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
         if (rubinousRun && bronzesSpawned >= totalBronzes && lastDeathPos != null) {
             Vec3 gearboxCenter = Vec3.atCenterOf(this.worldPosition);
             AABB nearbyGearboxPlayers = AABB.ofSize(gearboxCenter, 32.0, 32.0, 32.0);
-            for (Player nearby : level.getEntitiesOfClass(Player.class, nearbyGearboxPlayers)) {
+            for (Player nearby : level.getEntitiesOfClass(Player.class, nearbyGearboxPlayers, p -> !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(p))) {
                 if (nearby.distanceToSqr(lastDeathPos) <= 256.0
                         && nearby.distanceToSqr(gearboxCenter) <= 256.0
                         && nearby instanceof ServerPlayer serverPlayer) {

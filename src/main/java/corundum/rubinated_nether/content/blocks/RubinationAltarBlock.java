@@ -6,6 +6,7 @@ import corundum.rubinated_nether.content.RNBlockStateProperties;
 import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.RNParticleTypes;
+import corundum.rubinated_nether.content.RubinousOmen;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
 import corundum.rubinated_nether.content.items.Hyperrubination;
@@ -164,6 +165,9 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 				}
 				return InteractionResult.CONSUME;
 			case ESSENCE:
+				if (!RubinousOmen.hasOmen(player)) {
+					return InteractionResult.PASS;
+				}
 				ItemStack inHand = player.getItemInHand(hand);
 				boolean offering = !inHand.isEmpty()
 						&& (PocketwatchItem.isBroken(inHand)

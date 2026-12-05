@@ -77,7 +77,7 @@ public class BronzeVerticalAssistGoal extends Goal {
         if (target == null || !target.isAlive() || BronzeEntity.isSoothed(target)) {
             return null;
         }
-        if (target instanceof Player player && (player.isCreative() || player.isSpectator())) {
+        if (corundum.rubinated_nether.utils.RealmIsolation.isRealmed(target) || target instanceof Player player && (player.isCreative() || player.isSpectator())) {
             return null;
         }
         return target;

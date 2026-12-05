@@ -497,7 +497,6 @@ public class RNBlockTags extends BlockTagsProvider {
 
 		this.tag(RNTags.Blocks.REALM_IMMUNE).add(
 				RNBlocks.RUBINATION_ALTAR.get(),
-				RNBlocks.BRAZIER.get(),
 				RNBlocks.RUBINATE_ESSENCE.get()
 		);
 

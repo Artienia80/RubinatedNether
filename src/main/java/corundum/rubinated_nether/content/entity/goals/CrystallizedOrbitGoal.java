@@ -36,7 +36,7 @@ public class CrystallizedOrbitGoal extends Goal {
     }
 
     private static boolean isValidTarget(Entity candidate) {
-        if (candidate.isSpectator() || BronzeEntity.isSoothed(candidate)) {
+        if (candidate.isSpectator() || corundum.rubinated_nether.utils.RealmIsolation.isRealmed(candidate) || BronzeEntity.isSoothed(candidate)) {
             return false;
         }
         return !(candidate instanceof Player player && player.isCreative());

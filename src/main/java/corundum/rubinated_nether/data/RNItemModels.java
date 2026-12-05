@@ -65,18 +65,8 @@ public class RNItemModels extends ItemModelProvider {
 		primordialRubinateItem();
 		withExistingParent("soul_muscari", mcLoc("item/generated"))
 				.texture("layer0", modLoc("block/soul_muscari"));
-		withExistingParent("rubinate_essence", mcLoc("block/block"))
-				.renderType("minecraft:cutout")
-				.texture("all", modLoc("block/rubinate_essence"))
-				.texture("particle", modLoc("block/rubinate_essence"))
-				.element().from(0, 0, 8).to(16, 16, 8).shade(false)
-				.face(Direction.NORTH).uvs(0, 0, 16, 16).texture("#all").emissivity(15, 15).end()
-				.face(Direction.SOUTH).uvs(0, 0, 16, 16).texture("#all").emissivity(15, 15).end()
-				.end()
-				.element().from(8, 0, 0).to(8, 16, 16).shade(false)
-				.face(Direction.WEST).uvs(0, 0, 16, 16).texture("#all").emissivity(15, 15).end()
-				.face(Direction.EAST).uvs(0, 0, 16, 16).texture("#all").emissivity(15, 15).end()
-				.end();
+		withExistingParent("rubinate_essence", mcLoc("item/generated"))
+				.texture("layer0", modLoc("item/rubinate_essence"));
 		simpleBlockItems(
 				RNBlocks.NETHER_RUBY_ORE,
 				RNBlocks.MOLTEN_RUBY_ORE,
