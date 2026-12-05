@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.content.entity;
 
 import corundum.rubinated_nether.content.*;
+import corundum.rubinated_nether.content.entity.goals.BronzeVerticalAssistGoal;
 import corundum.rubinated_nether.content.entity.goals.CorrodedHideAndAmbushGoal;
 import corundum.rubinated_nether.content.blocks.BlightGrowth;
 import corundum.rubinated_nether.content.blocks.CrystalConversion;
@@ -283,13 +284,18 @@ public class BronzeEntity extends TarnishingEntity {
 
     @Override
     public int getMaxFallDistance() {
-        return this.isCrystallized() ? super.getMaxFallDistance() : 1;
+        return this.isCrystallized() || this.isTargetBelow() ? super.getMaxFallDistance() : 1;
+    }
+
+    private boolean isTargetBelow() {
+        LivingEntity target = this.getTarget();
+        return target != null && target.isAlive() && target.getY() < this.getY() - 1.0;
     }
 
     @Override
     protected Vec3 maybeBackOffFromEdge(Vec3 movement, MoverType type) {
         if (type != MoverType.SELF || movement.y > 0.0 || !this.onGround() || this.isNoGravity()
-                || this.isCrystallized() || this.hurtTime > 0 || this.isInWater() || this.isInLava()
+                || this.isCrystallized() || this.isTargetBelow() || this.hurtTime > 0 || this.isInWater() || this.isInLava()
                 || (this.dashGoal != null && this.dashGoal.isDivingRam())) {
             return movement;
         }
@@ -355,6 +361,7 @@ public class BronzeEntity extends TarnishingEntity {
     @Override
     protected void registerGoals() {
         // base
+        this.goalSelector.addGoal(2, new BronzeVerticalAssistGoal(this));
         this.goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 1.0));
         this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0, 0.0F));
         this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));

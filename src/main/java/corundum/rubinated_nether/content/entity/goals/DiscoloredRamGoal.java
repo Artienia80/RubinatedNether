@@ -9,6 +9,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -40,6 +41,21 @@ public class DiscoloredRamGoal extends Goal {
     private static final double ROD_REACH = 3.0;
     private static final double PITCHED_RAM = 0.3;
     private static final double DIVE_RAM = -0.3;
+    private static final double FLAT_RAM_HEIGHT = 1.0;
+    private static final double LINE_START_SKIP = 0.6;
+    private static final double END_CLEARANCE = 1.5;
+    private static final double LINE_STEP = 0.4;
+    private static final int MIN_ARC_TICKS = 4;
+    private static final int MAX_ARC_TICKS = 44;
+    private static final double MAX_ARC_VY = 1.6;
+    private boolean lineMode = false;
+    private boolean arcMode = false;
+    private double arcVy0;
+    private double arcSpeed;
+    private double arcDirX;
+    private double arcDirZ;
+    private int arcTick;
+    private boolean airborneSeen;
 
     public DiscoloredRamGoal(BronzeEntity entity) {
         this.entity = entity;
@@ -59,7 +75,7 @@ public class DiscoloredRamGoal extends Goal {
     }
 
     public boolean isDivingRam() {
-        return phase == 2 && dashDirection.y < DIVE_RAM;
+        return phase == 2 && (arcMode || dashDirection.y < DIVE_RAM);
     }
 
     private void lookAt(Vec3 point, float yawSpeed, float pitchSpeed) {
@@ -139,28 +155,41 @@ public class DiscoloredRamGoal extends Goal {
                     double dashDistance = targetCenter().distanceTo(rodOrigin());
                     dashTime = Mth.clamp(Mth.ceil(dashDistance / RAM_SPEED) + 3, DASH_TIME, MAX_DASH_TIME);
                     hopping = false;
+                    planRam();
                     phase = 2;
                     phaseTicks = 0;
                 }
                 break;
 
             case 2:
-                lookAt(rodOrigin().add(dashDirection.scale(16.0)), 360.0F, 90.0F);
-
-                Vec3 dashVelocity = dashDirection.scale(RAM_SPEED);
-                boolean grounded = entity.onGround();
-                double dashY = dashVelocity.y;
-                if (grounded && !isDivingRam() && (gapAhead() || entity.horizontalCollision)) {
-                    dashY = JUMP_IMPULSE;
-                    hopping = true;
-                } else if (hopping && !grounded) {
-                    dashY = entity.horizontalCollision ? JUMP_IMPULSE : entity.getDeltaMovement().y;
+                if (arcMode) {
+                    double vy = arcTick == 0 ? arcVy0 : entity.getDeltaMovement().y;
+                    Vec3 arcVelocity = new Vec3(arcDirX * arcSpeed, vy, arcDirZ * arcSpeed);
+                    entity.setDeltaMovement(arcVelocity);
+                    entity.hasImpulse = true;
+                    dashDirection = arcVelocity.normalize();
+                    arcTick++;
+                    if (!entity.onGround()) airborneSeen = true;
+                } else if (lineMode) {
+                    entity.setDeltaMovement(dashDirection.scale(RAM_SPEED));
+                    entity.hasImpulse = true;
                 } else {
-                    if (grounded) hopping = false;
-                    if (dashY > 0.0) dashY = entity.getDeltaMovement().y;
+                    Vec3 dashVelocity = dashDirection.scale(RAM_SPEED);
+                    boolean grounded = entity.onGround();
+                    double dashY = dashVelocity.y;
+                    if (grounded && !isDivingRam() && (gapAhead() || entity.horizontalCollision)) {
+                        dashY = JUMP_IMPULSE;
+                        hopping = true;
+                    } else if (hopping && !grounded) {
+                        dashY = entity.horizontalCollision ? JUMP_IMPULSE : entity.getDeltaMovement().y;
+                    } else {
+                        if (grounded) hopping = false;
+                        if (dashY > 0.0) dashY = entity.getDeltaMovement().y;
+                    }
+                    dashVelocity = new Vec3(dashVelocity.x, dashY, dashVelocity.z);
+                    entity.setDeltaMovement(dashVelocity);
                 }
-                dashVelocity = new Vec3(dashVelocity.x, dashY, dashVelocity.z);
-                entity.setDeltaMovement(dashVelocity);
+                lookAt(rodOrigin().add(dashDirection.scale(16.0)), 360.0F, 90.0F);
 
                 boolean pitched = Math.abs(dashDirection.y) >= PITCHED_RAM;
                 Vec3 rodTip = rodOrigin().add(dashDirection.scale(ROD_REACH));
@@ -226,12 +255,120 @@ public class DiscoloredRamGoal extends Goal {
                     return;
                 }
 
+                if (arcMode && airborneSeen && entity.onGround() && arcTick > 3) {
+                    stop();
+                    return;
+                }
+
                 phaseTicks++;
                 if (phaseTicks >= dashTime) {
                     stop();
                 }
                 break;
         }
+    }
+
+    private void planRam() {
+        lineMode = false;
+        arcMode = false;
+        arcTick = 0;
+        airborneSeen = false;
+
+        Vec3 start = entity.position();
+        Vec3 goal = targetCenter().subtract(0.0, ROD_ORIGIN_HEIGHT, 0.0);
+        if (Math.abs(goal.y - start.y) <= FLAT_RAM_HEIGHT) return;
+
+        if (lineClear(start, goal)) {
+            lineMode = true;
+            dashDirection = goal.subtract(start).normalize();
+            faceHorizontal(dashDirection);
+            return;
+        }
+        if (planArc(start, goal)) {
+            arcMode = true;
+            faceHorizontal(new Vec3(arcDirX, 0.0, arcDirZ));
+        }
+    }
+
+    private void faceHorizontal(Vec3 direction) {
+        if (direction.x * direction.x + direction.z * direction.z < 1.0E-4) return;
+        float yaw = (float) (Mth.atan2(direction.z, direction.x) * (180F / Math.PI)) - 90F;
+        entity.setYRot(yaw);
+        entity.yBodyRot = yaw;
+        entity.yHeadRot = yaw;
+    }
+
+    private boolean lineClear(Vec3 start, Vec3 goal) {
+        Level level = entity.level();
+        Vec3 delta = goal.subtract(start);
+        double length = delta.length();
+        if (length < 1.0E-3) return true;
+        AABB box = entity.getBoundingBox();
+        int steps = Math.max(1, (int) (length / LINE_STEP));
+        for (int i = 1; i <= steps; i++) {
+            double along = length * i / steps;
+            if (along < LINE_START_SKIP) continue;
+            if (length - along < END_CLEARANCE) break;
+            if (!level.noCollision(entity, box.move(delta.scale((double) i / steps)))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean planArc(Vec3 start, Vec3 goal) {
+        Level level = entity.level();
+        double dx = goal.x - start.x;
+        double dz = goal.z - start.z;
+        double dy = goal.y - start.y;
+        double distance = Math.sqrt(dx * dx + dz * dz);
+        double dirX = distance > 1.0E-3 ? dx / distance : 0.0;
+        double dirZ = distance > 1.0E-3 ? dz / distance : 0.0;
+        AABB box = entity.getBoundingBox();
+        int minTicks = Math.max(MIN_ARC_TICKS, Mth.ceil(distance / RAM_SPEED));
+
+        for (int n = minTicks; n <= MAX_ARC_TICKS; n++) {
+            double lift = (1.0 - Math.pow(0.98, n)) / 0.02;
+            double drop = ballisticHeight(0.0, n);
+            double vy0 = (dy - drop) / lift;
+            if (vy0 > MAX_ARC_VY || vy0 < -MAX_ARC_VY) continue;
+
+            double speed = distance / n;
+            double y = 0.0;
+            double vy = vy0;
+            boolean clear = true;
+            for (int k = 1; k <= n && clear; k++) {
+                y += vy;
+                vy = (vy - 0.08) * 0.98;
+                double ox = dirX * speed * k;
+                double oz = dirZ * speed * k;
+                double rx = dx - ox;
+                double rz = dz - oz;
+                double ry = dy - y;
+                if (Math.sqrt(rx * rx + rz * rz + ry * ry) < END_CLEARANCE) break;
+                clear = level.noCollision(entity, box.move(ox, y, oz));
+            }
+            if (!clear) continue;
+
+            arcVy0 = vy0;
+            arcSpeed = speed;
+            arcDirX = dirX;
+            arcDirZ = dirZ;
+            dashTime = n + 10;
+            dashDirection = new Vec3(dirX * speed, vy0, dirZ * speed).normalize();
+            return true;
+        }
+        return false;
+    }
+
+    private static double ballisticHeight(double vy0, int ticks) {
+        double y = 0.0;
+        double vy = vy0;
+        for (int i = 0; i < ticks; i++) {
+            y += vy;
+            vy = (vy - 0.08) * 0.98;
+        }
+        return y;
     }
 
     private boolean solidAt(double x, double y, double z) {
@@ -300,8 +437,11 @@ public class DiscoloredRamGoal extends Goal {
             }
         }
         entity.setDeltaMovement(Vec3.ZERO);
+        entity.resetFallDistance();
         phase = 0;
         hopping = false;
+        lineMode = false;
+        arcMode = false;
         target = null;
     }
 }

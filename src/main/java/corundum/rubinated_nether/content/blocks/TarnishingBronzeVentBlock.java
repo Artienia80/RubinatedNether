@@ -560,6 +560,40 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
         }
     }
 
+    public int getFrontRange(Level level, BlockPos pos, BlockState state) {
+        return getRanges(level, pos, state).getLeft();
+    }
+
+    public int simulateLift(Level level, BlockPos pos, BlockState state, double neededHeight) {
+        if (!isPushingActive(state)) return -1;
+        int range = getFrontRange(level, pos, state);
+        if (range <= 0) return -1;
+
+        double impulse = getLaunchImpulse();
+        double strength = impulse / GEYSER_IMPULSE;
+        double push = impulse + ANTI_GRAVITY_LIFT * strength;
+        double maxSpeed = (GEYSER_BASE_MAX_SPEED + range * GEYSER_MAX_SPEED_PER_BLOCK) * strength;
+
+        double y = 0.0;
+        double vy = 0.0;
+        boolean reached = false;
+        for (int tick = 1; tick <= 400; tick++) {
+            if (y < range && vy < maxSpeed) vy += push;
+            y += vy;
+            vy = (vy - 0.08) * 0.98;
+            if (y < 0.0) {
+                y = 0.0;
+                vy = 0.0;
+            }
+            if (y >= neededHeight) {
+                reached = true;
+            } else if (reached) {
+                return tick;
+            }
+        }
+        return reached ? 400 : -1;
+    }
+
     public boolean isPushingActive(BlockState state) {
         return state.getValue(POWERED) && getLaunchImpulse() > 0;
     }

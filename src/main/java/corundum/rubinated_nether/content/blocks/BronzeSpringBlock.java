@@ -469,7 +469,7 @@ public class BronzeSpringBlock extends DirectionalBlock implements TarnishingBro
         };
     }
 
-    private void launchEntity(Entity entity, BlockState state) {
+    public double getLaunchVelocity() {
         double velocityMultiplier = switch (tarnishStage) {
             case UNAFFECTED -> 1.5;
             case DISCOLORED -> 2.0;
@@ -478,7 +478,44 @@ public class BronzeSpringBlock extends DirectionalBlock implements TarnishingBro
             case CRYSTALLIZED -> 1.5;
         };
 
-        double launchVelocity = BASE_LAUNCH_VELOCITY * velocityMultiplier;
+        return BASE_LAUNCH_VELOCITY * velocityMultiplier;
+    }
+
+    public int simulateLaunch(double neededHeight) {
+        double y = 0.0;
+        double vy = getLaunchVelocity();
+        boolean reached = false;
+        for (int tick = 1; tick <= 400; tick++) {
+            y += vy;
+            vy = (vy - 0.08) * 0.98;
+            if (y >= neededHeight) {
+                reached = true;
+            } else if (reached) {
+                return tick;
+            } else if (vy < 0.0) {
+                return -1;
+            }
+        }
+        return reached ? 400 : -1;
+    }
+
+    public boolean triggerLaunch(Level level, BlockPos pos, BlockState state, Entity entity) {
+        if (level.isClientSide || state.getValue(FACING) != Direction.UP || state.getValue(EXTENDED)) {
+            return false;
+        }
+        BlockState aboveState = level.getBlockState(pos.above());
+        if (!aboveState.isAir() && !aboveState.canBeReplaced()) {
+            return false;
+        }
+        level.setBlock(pos, state.setValue(EXTENDED, true), 3);
+        level.playSound(null, pos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.5F, 1.0F);
+        launchEntity(entity, state);
+        level.scheduleTick(pos, this, getContractionDelay(state));
+        return true;
+    }
+
+    private void launchEntity(Entity entity, BlockState state) {
+        double launchVelocity = getLaunchVelocity();
         Direction facing = state.getValue(FACING);
 
         Vec3 velocity = entity.getDeltaMovement();
