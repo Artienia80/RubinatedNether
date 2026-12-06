@@ -62,7 +62,6 @@ public class GearboxBlock extends TarnishingBronzeBlock implements SimpleWaterlo
     public static final float KEY_BREAK_CHANCE = 0.5F;
     public static final double PLAYER_SCAN_RADIUS = 64.0;
     public static final double WITNESS_RADIUS = 32.0;
-    public static final double CRYSTALLIZED_TRIGGER_RADIUS = 16.0;
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
@@ -142,10 +141,6 @@ public class GearboxBlock extends TarnishingBronzeBlock implements SimpleWaterlo
                 fireLit(serverLevel, state.setValue(POWERED, true), pos);
                 serverLevel.setBlock(pos, serverLevel.getBlockState(pos).setValue(POWERED, true), 3);
             }
-            // Crystallized gearboxes start polling immediately on placement
-            if (getAge() == TarnishStage.CRYSTALLIZED) {
-                serverLevel.scheduleTick(pos, this, 20);
-            }
         }
         super.onPlace(state, level, pos, oldState, movedByPiston);
     }
@@ -173,31 +168,7 @@ public class GearboxBlock extends TarnishingBronzeBlock implements SimpleWaterlo
 
             if (state.getValue(COOLING_DOWN)) {
                 super.tick(state, level, pos, random);
-                // Crystallized gearboxes keep polling even during cooldown
-                if (getAge() == TarnishStage.CRYSTALLIZED) {
-                    level.scheduleTick(pos, this, 20);
-                }
                 return;
-            }
-
-            // Crystallized gearboxes auto-trigger when a player is within 16 blocks
-            if (getAge() == TarnishStage.CRYSTALLIZED
-                    && !state.getValue(LIT)
-                    && isCrankable(state)) {
-                AABB triggerBox = AABB.ofSize(
-                        net.minecraft.world.phys.Vec3.atCenterOf(pos),
-                        CRYSTALLIZED_TRIGGER_RADIUS * 2,
-                        CRYSTALLIZED_TRIGGER_RADIUS * 2,
-                        CRYSTALLIZED_TRIGGER_RADIUS * 2
-                );
-                boolean playerNearby = !level.getEntitiesOfClass(Player.class, triggerBox, player -> !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(player)).isEmpty();
-                if (playerNearby) {
-                    fireLit(level, state, pos);
-                    level.scheduleTick(pos, this, 20);
-                    return;
-                }
-                // Keep polling every second while idle
-                level.scheduleTick(pos, this, 20);
             }
 
             int crankCount = state.getValue(CRANK_LEVEL);

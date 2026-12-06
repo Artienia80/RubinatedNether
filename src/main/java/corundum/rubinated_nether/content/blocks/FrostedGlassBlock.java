@@ -70,7 +70,10 @@ public class FrostedGlassBlock extends TransparentBlock {
 				.setValue(property(facing), true)
 				.setValue(POWERED, level.hasNeighborSignal(pos));
 
-		BlockState behind = level.getBlockState(pos.relative(facing.getOpposite()));
+		return inheritFrost(state, level.getBlockState(pos.relative(facing.getOpposite())), facing);
+	}
+
+	private static BlockState inheritFrost(BlockState state, BlockState behind, Direction facing) {
 		if (behind.getBlock() instanceof FrostedGlassBlock
 				&& !behind.getValue(property(facing))
 				&& !behind.getValue(property(facing.getOpposite()))) {
@@ -81,6 +84,15 @@ public class FrostedGlassBlock extends TransparentBlock {
 			}
 		}
 		return state;
+	}
+
+	private static boolean onlyFrosted(BlockState state, Direction facing) {
+		for (Direction direction : Direction.values()) {
+			if (state.getValue(property(direction)) != (direction == facing)) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private static void refreshGroup(Level level, BlockPos origin) {
@@ -118,6 +130,18 @@ public class FrostedGlassBlock extends TransparentBlock {
 	@Override
 	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
 		if (!oldState.is(this)) {
+			if (!level.isClientSide) {
+				for (Direction facing : Direction.values()) {
+					BlockPos frontPos = pos.relative(facing);
+					BlockState front = level.getBlockState(frontPos);
+					if (front.getBlock() instanceof FrostedGlassBlock && onlyFrosted(front, facing)) {
+						BlockState updated = inheritFrost(front, state, facing);
+						if (updated != front) {
+							level.setBlock(frontPos, updated, Block.UPDATE_ALL);
+						}
+					}
+				}
+			}
 			refreshGroup(level, pos);
 		}
 	}
