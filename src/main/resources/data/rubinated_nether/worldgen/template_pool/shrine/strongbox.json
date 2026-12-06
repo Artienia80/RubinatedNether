@@ -2,7 +2,7 @@
   "fallback": "minecraft:empty",
   "elements": [
     {
-      "weight": 4,
+      "weight": 19,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "rubinated_nether:shrine/strongbox/regular",
@@ -11,7 +11,7 @@
       }
     },
     {
-      "weight": 2,
+      "weight": 19,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "rubinated_nether:shrine/strongbox/discolored",
@@ -20,7 +20,7 @@
       }
     },
     {
-      "weight": 2,
+      "weight": 19,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "rubinated_nether:shrine/strongbox/corroded",
@@ -29,7 +29,7 @@
       }
     },
     {
-      "weight": 1,
+      "weight": 19,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "rubinated_nether:shrine/strongbox/tarnished",
@@ -38,7 +38,7 @@
       }
     },
     {
-      "weight": 1,
+      "weight": 4,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "rubinated_nether:shrine/strongbox/crystallized",

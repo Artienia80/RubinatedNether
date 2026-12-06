@@ -1,0 +1,14 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "rubinated_nether:shrine/combat/large",
+        "processors": "rubinated_nether:gearbox_reroll",
+        "projection": "rigid"
+      }
+    }
+  ]
+}
