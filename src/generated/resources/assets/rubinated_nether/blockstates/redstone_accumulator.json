@@ -1,64 +1,394 @@
 {
-  "variants": {
-    "facing=east,mode=clamped,powered=false": {
-      "model": "minecraft:block/comparator",
-      "y": 90
+  "multipart": [
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_base",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "powered": "false"
+      }
     },
-    "facing=east,mode=clamped,powered=true": {
-      "model": "minecraft:block/comparator_on",
-      "y": 90
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_base_on",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "powered": "true"
+      }
     },
-    "facing=east,mode=wrapped,powered=false": {
-      "model": "minecraft:block/comparator_subtract",
-      "y": 90
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_left_off",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "input_left": "false"
+      }
     },
-    "facing=east,mode=wrapped,powered=true": {
-      "model": "minecraft:block/comparator_on_subtract",
-      "y": 90
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_left_on",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "input_left": "true"
+      }
     },
-    "facing=north,mode=clamped,powered=false": {
-      "model": "minecraft:block/comparator"
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_middle_off",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "input_back": "false"
+      }
     },
-    "facing=north,mode=clamped,powered=true": {
-      "model": "minecraft:block/comparator_on"
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_middle_on",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "input_back": "true"
+      }
     },
-    "facing=north,mode=wrapped,powered=false": {
-      "model": "minecraft:block/comparator_subtract"
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_right_off",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "input_right": "false"
+      }
     },
-    "facing=north,mode=wrapped,powered=true": {
-      "model": "minecraft:block/comparator_on_subtract"
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_right_on",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "input_right": "true"
+      }
     },
-    "facing=south,mode=clamped,powered=false": {
-      "model": "minecraft:block/comparator",
-      "y": 180
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_front_off",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "mode": "clamped"
+      }
     },
-    "facing=south,mode=clamped,powered=true": {
-      "model": "minecraft:block/comparator_on",
-      "y": 180
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_front_on",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "mode": "wrapped"
+      }
     },
-    "facing=south,mode=wrapped,powered=false": {
-      "model": "minecraft:block/comparator_subtract",
-      "y": 180
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_base",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "powered": "false"
+      }
     },
-    "facing=south,mode=wrapped,powered=true": {
-      "model": "minecraft:block/comparator_on_subtract",
-      "y": 180
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_base_on",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "powered": "true"
+      }
     },
-    "facing=west,mode=clamped,powered=false": {
-      "model": "minecraft:block/comparator",
-      "y": 270
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_left_off",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "input_left": "false"
+      }
     },
-    "facing=west,mode=clamped,powered=true": {
-      "model": "minecraft:block/comparator_on",
-      "y": 270
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_left_on",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "input_left": "true"
+      }
     },
-    "facing=west,mode=wrapped,powered=false": {
-      "model": "minecraft:block/comparator_subtract",
-      "y": 270
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_middle_off",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "input_back": "false"
+      }
     },
-    "facing=west,mode=wrapped,powered=true": {
-      "model": "minecraft:block/comparator_on_subtract",
-      "y": 270
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_middle_on",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "input_back": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_right_off",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "input_right": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_right_on",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "input_right": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_front_off",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "mode": "clamped"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_front_on",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "mode": "wrapped"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_base"
+      },
+      "when": {
+        "facing": "south",
+        "powered": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_base_on"
+      },
+      "when": {
+        "facing": "south",
+        "powered": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_left_off"
+      },
+      "when": {
+        "facing": "south",
+        "input_left": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_left_on"
+      },
+      "when": {
+        "facing": "south",
+        "input_left": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_middle_off"
+      },
+      "when": {
+        "facing": "south",
+        "input_back": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_middle_on"
+      },
+      "when": {
+        "facing": "south",
+        "input_back": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_right_off"
+      },
+      "when": {
+        "facing": "south",
+        "input_right": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_right_on"
+      },
+      "when": {
+        "facing": "south",
+        "input_right": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_front_off"
+      },
+      "when": {
+        "facing": "south",
+        "mode": "clamped"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_front_on"
+      },
+      "when": {
+        "facing": "south",
+        "mode": "wrapped"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_base",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "powered": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_base_on",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "powered": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_left_off",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "input_left": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_left_on",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "input_left": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_middle_off",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "input_back": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_middle_on",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "input_back": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_right_off",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "input_right": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_right_on",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "input_right": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_front_off",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "mode": "clamped"
+      }
+    },
+    {
+      "apply": {
+        "model": "rubinated_nether:block/redstone_accumulator_front_on",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "mode": "wrapped"
+      }
     }
-  }
+  ]
 }

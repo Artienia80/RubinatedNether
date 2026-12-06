@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.DiodeBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.redstone.Redstone;
@@ -33,6 +34,9 @@ public class RedstoneAccumulatorBlock extends DiodeBlock {
 	public static final MapCodec<RedstoneAccumulatorBlock> CODEC = simpleCodec(RedstoneAccumulatorBlock::new);
 	public static final EnumProperty<Mode> MODE = EnumProperty.create("mode", Mode.class);
 	public static final IntegerProperty POWER = BlockStateProperties.POWER;
+	public static final BooleanProperty INPUT_LEFT = BooleanProperty.create("input_left");
+	public static final BooleanProperty INPUT_BACK = BooleanProperty.create("input_back");
+	public static final BooleanProperty INPUT_RIGHT = BooleanProperty.create("input_right");
 
 	public RedstoneAccumulatorBlock(Properties properties) {
 		super(properties);
@@ -42,6 +46,9 @@ public class RedstoneAccumulatorBlock extends DiodeBlock {
 						.setValue(POWERED, false)
 						.setValue(MODE, Mode.CLAMPED)
 						.setValue(POWER, 0)
+						.setValue(INPUT_LEFT, false)
+						.setValue(INPUT_BACK, false)
+						.setValue(INPUT_RIGHT, false)
 		);
 	}
 
@@ -52,7 +59,7 @@ public class RedstoneAccumulatorBlock extends DiodeBlock {
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING, POWERED, MODE, POWER);
+		builder.add(FACING, POWERED, MODE, POWER, INPUT_LEFT, INPUT_BACK, INPUT_RIGHT);
 	}
 
 	@Override
@@ -67,7 +74,7 @@ public class RedstoneAccumulatorBlock extends DiodeBlock {
 
 	@Override
 	protected boolean sideInputDiodesOnly() {
-		return true;
+		return false;
 	}
 
 	@Override
@@ -157,19 +164,40 @@ public class RedstoneAccumulatorBlock extends DiodeBlock {
 		return signal;
 	}
 
-	private int computeOutput(Level level, BlockPos pos, BlockState state) {
+	private record Inputs(int back, int left, int right) {
+		int sum() {
+			return this.back + this.left + this.right;
+		}
+	}
+
+	private Inputs inputs(Level level, BlockPos pos, BlockState state) {
 		Direction facing = state.getValue(FACING);
-		int sum = this.getInputSignal(level, pos, state)
-				+ this.sideInput(level, pos, facing.getClockWise())
-				+ this.sideInput(level, pos, facing.getCounterClockWise());
+		return new Inputs(
+				this.getInputSignal(level, pos, state),
+				this.sideInput(level, pos, facing.getClockWise()),
+				this.sideInput(level, pos, facing.getCounterClockWise())
+		);
+	}
+
+	private int output(Inputs inputs, BlockState state) {
+		int sum = inputs.sum();
 		return state.getValue(MODE) == Mode.WRAPPED
 				? sum % (Redstone.SIGNAL_MAX + 1)
 				: Math.min(Redstone.SIGNAL_MAX, sum);
 	}
 
+	private BlockState withInputs(BlockState state, Inputs inputs, int output) {
+		return state
+				.setValue(POWER, output)
+				.setValue(POWERED, output > 0)
+				.setValue(INPUT_LEFT, inputs.left() > 0)
+				.setValue(INPUT_BACK, inputs.back() > 0)
+				.setValue(INPUT_RIGHT, inputs.right() > 0);
+	}
+
 	@Override
 	protected boolean shouldTurnOn(Level level, BlockPos pos, BlockState state) {
-		return this.computeOutput(level, pos, state) > 0;
+		return this.output(this.inputs(level, pos, state), state) > 0;
 	}
 
 	@Override
@@ -177,19 +205,23 @@ public class RedstoneAccumulatorBlock extends DiodeBlock {
 		if (level.getBlockTicks().willTickThisTick(pos, this)) {
 			return;
 		}
-		int output = this.computeOutput(level, pos, state);
-		if (output != state.getValue(POWER) || state.getValue(POWERED) != this.shouldTurnOn(level, pos, state)) {
+		Inputs inputs = this.inputs(level, pos, state);
+		int output = this.output(inputs, state);
+		if (this.withInputs(state, inputs, output) != state) {
 			TickPriority priority = this.shouldPrioritize(level, pos, state) ? TickPriority.HIGH : TickPriority.NORMAL;
 			level.scheduleTick(pos, this, this.getDelay(state), priority);
 		}
 	}
 
 	private void refreshOutput(Level level, BlockPos pos, BlockState state) {
-		int output = this.computeOutput(level, pos, state);
-		if (output != state.getValue(POWER)) {
-			BlockState updated = state.setValue(POWER, output).setValue(POWERED, output > 0);
+		Inputs inputs = this.inputs(level, pos, state);
+		int output = this.output(inputs, state);
+		BlockState updated = this.withInputs(state, inputs, output);
+		if (updated != state) {
 			level.setBlock(pos, updated, Block.UPDATE_CLIENTS);
-			this.updateNeighborsInFront(level, pos, updated);
+			if (output != state.getValue(POWER)) {
+				this.updateNeighborsInFront(level, pos, updated);
+			}
 		}
 	}
 

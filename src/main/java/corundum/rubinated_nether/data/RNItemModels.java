@@ -321,7 +321,7 @@ public class RNItemModels extends ItemModelProvider {
 				RNBlocks.REDSTONE_ACCUMULATOR.getId().toString(),
 				mcLoc("item/generated")
 		)
-				.texture("layer0", mcLoc("item/comparator"));
+				.texture("layer0", modLoc("item/redstone_accumulator"));
 		withExistingParent(
 				RNBlocks.MOONPHASE_DETECTOR.getId().toString(),
 				modLoc("block/moonphase_detector_rising")

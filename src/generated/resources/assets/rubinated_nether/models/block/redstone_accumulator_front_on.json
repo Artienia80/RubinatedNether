@@ -1,0 +1,96 @@
+{
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "up": {
+          "texture": "#lit",
+          "uv": [
+            7,
+            6,
+            9,
+            8
+          ]
+        }
+      },
+      "from": [
+        7,
+        5,
+        2
+      ],
+      "to": [
+        9,
+        5,
+        4
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#lit",
+          "uv": [
+            6,
+            5,
+            10,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#lit",
+          "uv": [
+            6,
+            5,
+            10,
+            9
+          ]
+        }
+      },
+      "from": [
+        7,
+        2,
+        1
+      ],
+      "to": [
+        9,
+        6,
+        5
+      ]
+    },
+    {
+      "faces": {
+        "north": {
+          "texture": "#lit",
+          "uv": [
+            6,
+            5,
+            10,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#lit",
+          "uv": [
+            6,
+            5,
+            10,
+            9
+          ]
+        }
+      },
+      "from": [
+        6,
+        2,
+        2
+      ],
+      "to": [
+        10,
+        6,
+        4
+      ]
+    }
+  ],
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "lit": "minecraft:block/redstone_torch"
+  }
+}

@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.neoforged.neoforge.client.model.generators.BlockModelBuilder;
@@ -500,19 +501,163 @@ public class RNBlockStates extends BlockStateProvider {
 	}
 
 	private void redstoneAccumulator() {
-		getVariantBuilder(RNBlocks.REDSTONE_ACCUMULATOR.get()).forAllStatesExcept(
-				state -> {
-					boolean subtract = state.getValue(RedstoneAccumulatorBlock.MODE) == RedstoneAccumulatorBlock.Mode.WRAPPED;
-					String model = "block/comparator"
-							+ (state.getValue(RedstoneAccumulatorBlock.POWERED) ? "_on" : "")
-							+ (subtract ? "_subtract" : "");
-					return ConfiguredModel.builder()
-							.modelFile(this.models().getExistingFile(mcLoc(model)))
-							.rotationY(((int) state.getValue(RedstoneAccumulatorBlock.FACING).toYRot() + 180) % 360)
-							.build();
-				},
-				RedstoneAccumulatorBlock.POWER
-		);
+		ModelFile baseOff = this.accumulatorBase("redstone_accumulator_base", "redstone_accumulator_top");
+		ModelFile baseOn = this.accumulatorBase("redstone_accumulator_base_on", "redstone_accumulator_top_on");
+		ModelFile frontOff = this.accumulatorFrontOff("redstone_accumulator_front_off");
+		ModelFile frontOn = this.accumulatorFrontOn("redstone_accumulator_front_on");
+		String[] names = {"left", "middle", "right"};
+		int[] xs = {2, 7, 12};
+		BooleanProperty[] inputs = {
+				RedstoneAccumulatorBlock.INPUT_LEFT,
+				RedstoneAccumulatorBlock.INPUT_BACK,
+				RedstoneAccumulatorBlock.INPUT_RIGHT
+		};
+		ModelFile[] torchOff = new ModelFile[3];
+		ModelFile[] torchOn = new ModelFile[3];
+		for (int i = 0; i < 3; i++) {
+			torchOff[i] = this.accumulatorTorchOff("redstone_accumulator_" + names[i] + "_off", xs[i]);
+			torchOn[i] = this.accumulatorTorchOn("redstone_accumulator_" + names[i] + "_on", xs[i]);
+		}
+		MultiPartBlockStateBuilder builder = this.getMultipartBuilder(RNBlocks.REDSTONE_ACCUMULATOR.get());
+		for (Direction facing : Direction.Plane.HORIZONTAL) {
+			int y = (int) facing.toYRot();
+			this.accumulatorPart(builder, baseOff, y, facing, RedstoneAccumulatorBlock.POWERED, false);
+			this.accumulatorPart(builder, baseOn, y, facing, RedstoneAccumulatorBlock.POWERED, true);
+			for (int i = 0; i < 3; i++) {
+				this.accumulatorPart(builder, torchOff[i], y, facing, inputs[i], false);
+				this.accumulatorPart(builder, torchOn[i], y, facing, inputs[i], true);
+			}
+			this.accumulatorPart(builder, frontOff, y, facing, RedstoneAccumulatorBlock.MODE, RedstoneAccumulatorBlock.Mode.CLAMPED);
+			this.accumulatorPart(builder, frontOn, y, facing, RedstoneAccumulatorBlock.MODE, RedstoneAccumulatorBlock.Mode.WRAPPED);
+		}
+	}
+
+	private <T extends Comparable<T>> void accumulatorPart(
+			MultiPartBlockStateBuilder builder,
+			ModelFile model,
+			int y,
+			Direction facing,
+			Property<T> property,
+			T value
+	) {
+		builder.part().modelFile(model).rotationY(y).addModel()
+				.condition(RedstoneAccumulatorBlock.FACING, facing)
+				.condition(property, value)
+				.end();
+	}
+
+	private ModelFile accumulatorBase(String name, String top) {
+		BlockModelBuilder model = this.models()
+				.getBuilder(name)
+				.texture("particle", modLoc("block/" + top))
+				.texture("slab", mcLoc("block/smooth_stone"))
+				.texture("top", modLoc("block/" + top));
+		model.ao(false);
+		model.element()
+				.from(0, 0, 0)
+				.to(16, 2, 16)
+				.allFaces((direction, face) -> {
+					if (direction == Direction.UP) {
+						face.uvs(0, 0, 16, 16).texture("#top");
+					} else if (direction == Direction.DOWN) {
+						face.uvs(0, 0, 16, 16).texture("#slab").cullface(direction);
+					} else {
+						face.uvs(0, 14, 16, 16).texture("#slab").cullface(direction);
+					}
+				})
+				.end();
+		return model;
+	}
+
+	private ModelFile accumulatorTorchOff(String name, int x) {
+		BlockModelBuilder model = this.models()
+				.getBuilder(name)
+				.renderType("minecraft:cutout")
+				.texture("unlit", mcLoc("block/redstone_torch_off"));
+		model.ao(false);
+		model.element()
+				.from(x, 2, 12)
+				.to(x + 2, 7, 14)
+				.allFaces((direction, face) -> {
+					if (direction == Direction.DOWN) {
+						face.uvs(7, 13, 9, 15);
+					} else if (direction == Direction.UP) {
+						face.uvs(7, 6, 9, 8);
+					} else {
+						face.uvs(7, 6, 9, 11);
+					}
+					face.texture("#unlit");
+				})
+				.end();
+		return model;
+	}
+
+	private ModelFile accumulatorTorchOn(String name, int x) {
+		BlockModelBuilder model = this.models()
+				.getBuilder(name)
+				.renderType("minecraft:cutout")
+				.texture("lit", mcLoc("block/redstone_torch"));
+		model.ao(false);
+		model.element()
+				.from(x, 7, 12)
+				.to(x + 2, 7, 14)
+				.face(Direction.UP).uvs(7, 6, 9, 8).texture("#lit").end()
+				.end();
+		model.element()
+				.from(x, 2, 11)
+				.to(x + 2, 8, 15)
+				.face(Direction.WEST).uvs(6, 5, 10, 11).texture("#lit").end()
+				.face(Direction.EAST).uvs(6, 5, 10, 11).texture("#lit").end()
+				.end();
+		model.element()
+				.from(x - 1, 2, 12)
+				.to(x + 3, 8, 14)
+				.face(Direction.NORTH).uvs(6, 5, 10, 11).texture("#lit").end()
+				.face(Direction.SOUTH).uvs(6, 5, 10, 11).texture("#lit").end()
+				.end();
+		return model;
+	}
+
+	private ModelFile accumulatorFrontOff(String name) {
+		BlockModelBuilder model = this.models()
+				.getBuilder(name)
+				.renderType("minecraft:cutout")
+				.texture("unlit", mcLoc("block/redstone_torch_off"));
+		model.ao(false);
+		model.element()
+				.from(7, 2, 2)
+				.to(9, 4, 4)
+				.allFaces((direction, face) -> face
+						.uvs(7, direction == Direction.DOWN ? 13 : 6, 9, direction == Direction.DOWN ? 15 : 8)
+						.texture("#unlit"))
+				.end();
+		return model;
+	}
+
+	private ModelFile accumulatorFrontOn(String name) {
+		BlockModelBuilder model = this.models()
+				.getBuilder(name)
+				.renderType("minecraft:cutout")
+				.texture("lit", mcLoc("block/redstone_torch"));
+		model.ao(false);
+		model.element()
+				.from(7, 5, 2)
+				.to(9, 5, 4)
+				.face(Direction.UP).uvs(7, 6, 9, 8).texture("#lit").end()
+				.end();
+		model.element()
+				.from(7, 2, 1)
+				.to(9, 6, 5)
+				.face(Direction.WEST).uvs(6, 5, 10, 9).texture("#lit").end()
+				.face(Direction.EAST).uvs(6, 5, 10, 9).texture("#lit").end()
+				.end();
+		model.element()
+				.from(6, 2, 2)
+				.to(10, 6, 4)
+				.face(Direction.NORTH).uvs(6, 5, 10, 9).texture("#lit").end()
+				.face(Direction.SOUTH).uvs(6, 5, 10, 9).texture("#lit").end()
+				.end();
+		return model;
 	}
 
 	private void moonphaseDetector() {

@@ -1,5 +1,6 @@
 package corundum.rubinated_nether.misc;
 
+import corundum.rubinated_nether.content.blocks.RedstoneAccumulatorBlock;
 import corundum.rubinated_nether.content.blocks.RunestoneBlock;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
 import net.minecraft.world.level.block.Block;
@@ -20,6 +21,7 @@ public class RNJadePlugin implements IWailaPlugin {
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(RubinatedNameProvider.INSTANCE, Block.class);
         registration.registerBlockIcon(RubinatedNameProvider.INSTANCE, Block.class);
+        registration.registerBlockComponent(RedstoneAccumulatorProvider.INSTANCE, RedstoneAccumulatorBlock.class);
         registration.registerItemStorageClient(RunestoneStorageClientProvider.INSTANCE);
     }
 }
