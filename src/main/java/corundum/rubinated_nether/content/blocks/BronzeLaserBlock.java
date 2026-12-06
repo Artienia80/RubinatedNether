@@ -194,6 +194,17 @@ public class BronzeLaserBlock extends DirectionalBlock implements BEBlock<Bronze
 	}
 
 	@Override
+	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+		if (!movedByPiston && !state.is(newState.getBlock()) && state.getValue(POWER) > 0) {
+			Direction direction = state.getValue(FACING);
+			BlockPos blockPos = pos.relative(direction.getOpposite());
+			level.neighborChanged(blockPos, this, pos);
+			level.updateNeighborsAtExceptFromFacing(blockPos, this, direction);
+		}
+		super.onRemove(state, level, pos, newState, movedByPiston);
+	}
+
+	@Override
 	public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
 		return getSignal(state, level, pos, direction);
 	}

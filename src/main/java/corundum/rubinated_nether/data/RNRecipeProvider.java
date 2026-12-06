@@ -211,6 +211,7 @@ public class RNRecipeProvider extends RecipeProvider {
 
 		tarnish(recipeOutput, this::lamp, RNBlocks.BRONZE_BLOCK, RNBlocks.BRONZE_LAMP);
 		tarnish(recipeOutput, this::bulb, RNBlocks.BRONZE_BLOCK, RNBlocks.BRONZE_BULB);
+		tarnish(recipeOutput, this::redstoneLamp, RNBlocks.BRONZE_BLOCK, RNBlocks.BRONZE_REDSTONE_LAMP);
 		tarnish(recipeOutput, this::chandelier, RNBlocks.BRONZE_LANTERN, RNBlocks.BRONZE_GRATE, RNBlocks.BRONZE_CHANDELIER);
 
 		tarnish(recipeOutput, this::laser, RNBlocks.BRONZE_BLOCK, RNBlocks.BRONZE_LASER);
@@ -1380,6 +1381,7 @@ public class RNRecipeProvider extends RecipeProvider {
 		waxAllTarnishVariants(recipeOutput, RNBlocks.CUT_BRONZE_BRICKS_STAIRS);
 		waxAllTarnishVariants(recipeOutput, RNBlocks.CUT_BRONZE_BRICKS_SLAB);
 		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_BULB);
+		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_REDSTONE_LAMP);
 		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_CHANDELIER);
 		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_LANTERN);
 		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_LAMP);
@@ -1432,6 +1434,20 @@ public class RNRecipeProvider extends RecipeProvider {
 				.unlockedBy(getHasName(blockInput), has(blockInput))
 				.unlockedBy(getHasName(Items.REDSTONE), has(Items.REDSTONE))
 				.unlockedBy(getHasName(Items.BLAZE_ROD), has(Items.BLAZE_ROD))
+				.save(recipeOutput);
+	}
+
+	private void redstoneLamp(RecipeOutput recipeOutput, ItemLike blockInput, ItemLike lamp) {
+		ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, lamp, 4)
+				.define('B', blockInput)
+				.define('R', Items.REDSTONE)
+				.define('X', Items.BREEZE_ROD)
+				.pattern(" B ")
+				.pattern("BXB")
+				.pattern(" R ")
+				.unlockedBy(getHasName(blockInput), has(blockInput))
+				.unlockedBy(getHasName(Items.REDSTONE), has(Items.REDSTONE))
+				.unlockedBy(getHasName(Items.BREEZE_ROD), has(Items.BREEZE_ROD))
 				.save(recipeOutput);
 	}
 

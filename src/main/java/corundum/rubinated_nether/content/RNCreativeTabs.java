@@ -260,6 +260,7 @@ public class RNCreativeTabs {
 										RNBlocks.BRONZE_CHANDELIER,
 										RNBlocks.BRONZE_LAMP,
 										RNBlocks.BRONZE_BULB,
+										RNBlocks.BRONZE_REDSTONE_LAMP,
 										RNBlocks.BRONZE_GRATE,
 										RNBlocks.BRONZE_SPRING,
 										RNBlocks.BRONZE_VENT,
@@ -282,6 +283,7 @@ public class RNCreativeTabs {
 										RNBlocks.DISCOLORED_BRONZE_CHANDELIER,
 										RNBlocks.DISCOLORED_BRONZE_LAMP,
 										RNBlocks.DISCOLORED_BRONZE_BULB,
+										RNBlocks.DISCOLORED_BRONZE_REDSTONE_LAMP,
 										RNBlocks.DISCOLORED_BRONZE_GRATE,
 										RNBlocks.DISCOLORED_BRONZE_SPRING,
 										RNBlocks.DISCOLORED_BRONZE_VENT,
@@ -304,6 +306,7 @@ public class RNCreativeTabs {
 										RNBlocks.CORRODED_BRONZE_CHANDELIER,
 										RNBlocks.CORRODED_BRONZE_LAMP,
 										RNBlocks.CORRODED_BRONZE_BULB,
+										RNBlocks.CORRODED_BRONZE_REDSTONE_LAMP,
 										RNBlocks.CORRODED_BRONZE_GRATE,
 										RNBlocks.CORRODED_BRONZE_SPRING,
 										RNBlocks.CORRODED_BRONZE_VENT,
@@ -326,6 +329,7 @@ public class RNCreativeTabs {
 										RNBlocks.TARNISHED_BRONZE_CHANDELIER,
 										RNBlocks.TARNISHED_BRONZE_LAMP,
 										RNBlocks.TARNISHED_BRONZE_BULB,
+										RNBlocks.TARNISHED_BRONZE_REDSTONE_LAMP,
 										RNBlocks.TARNISHED_BRONZE_GRATE,
 										RNBlocks.TARNISHED_BRONZE_SPRING,
 										RNBlocks.TARNISHED_BRONZE_VENT,
@@ -348,6 +352,7 @@ public class RNCreativeTabs {
 										RNBlocks.CRYSTALLIZED_BRONZE_CHANDELIER,
 										RNBlocks.CRYSTALLIZED_BRONZE_LAMP,
 										RNBlocks.CRYSTALLIZED_BRONZE_BULB,
+										RNBlocks.CRYSTALLIZED_BRONZE_REDSTONE_LAMP,
 										RNBlocks.CRYSTALLIZED_BRONZE_GRATE,
 										RNBlocks.CRYSTALLIZED_BRONZE_SPRING,
 										RNBlocks.CRYSTALLIZED_BRONZE_VENT,
@@ -925,6 +930,27 @@ public class RNCreativeTabs {
 					getWaxed(RNBlocks.TARNISHED_BRONZE_BULB), BOTH_TABS);
 			event.insertAfter(getWaxed(RNBlocks.TARNISHED_BRONZE_BULB),
 					getWaxed(RNBlocks.CRYSTALLIZED_BRONZE_BULB), BOTH_TABS);
+
+			event.insertAfter(Items.REDSTONE_LAMP.getDefaultInstance(),
+					RNBlocks.BRONZE_REDSTONE_LAMP.get().asItem().getDefaultInstance(), BOTH_TABS);
+			event.insertAfter(RNBlocks.BRONZE_REDSTONE_LAMP.get().asItem().getDefaultInstance(),
+					RNBlocks.DISCOLORED_BRONZE_REDSTONE_LAMP.get().asItem().getDefaultInstance(), BOTH_TABS);
+			event.insertAfter(RNBlocks.DISCOLORED_BRONZE_REDSTONE_LAMP.get().asItem().getDefaultInstance(),
+					RNBlocks.CORRODED_BRONZE_REDSTONE_LAMP.get().asItem().getDefaultInstance(), BOTH_TABS);
+			event.insertAfter(RNBlocks.CORRODED_BRONZE_REDSTONE_LAMP.get().asItem().getDefaultInstance(),
+					RNBlocks.TARNISHED_BRONZE_REDSTONE_LAMP.get().asItem().getDefaultInstance(), BOTH_TABS);
+			event.insertAfter(RNBlocks.TARNISHED_BRONZE_REDSTONE_LAMP.get().asItem().getDefaultInstance(),
+					RNBlocks.CRYSTALLIZED_BRONZE_REDSTONE_LAMP.get().asItem().getDefaultInstance(), BOTH_TABS);
+			event.insertAfter(RNBlocks.CRYSTALLIZED_BRONZE_REDSTONE_LAMP.get().asItem().getDefaultInstance(),
+					getWaxed(RNBlocks.BRONZE_REDSTONE_LAMP), BOTH_TABS);
+			event.insertAfter(getWaxed(RNBlocks.BRONZE_REDSTONE_LAMP),
+					getWaxed(RNBlocks.DISCOLORED_BRONZE_REDSTONE_LAMP), BOTH_TABS);
+			event.insertAfter(getWaxed(RNBlocks.DISCOLORED_BRONZE_REDSTONE_LAMP),
+					getWaxed(RNBlocks.CORRODED_BRONZE_REDSTONE_LAMP), BOTH_TABS);
+			event.insertAfter(getWaxed(RNBlocks.CORRODED_BRONZE_REDSTONE_LAMP),
+					getWaxed(RNBlocks.TARNISHED_BRONZE_REDSTONE_LAMP), BOTH_TABS);
+			event.insertAfter(getWaxed(RNBlocks.TARNISHED_BRONZE_REDSTONE_LAMP),
+					getWaxed(RNBlocks.CRYSTALLIZED_BRONZE_REDSTONE_LAMP), BOTH_TABS);
 
 			event.insertAfter(Items.REDSTONE_ORE.getDefaultInstance(),
 					RNBlocks.BRONZE_GRATE.get().asItem().getDefaultInstance(), BOTH_TABS);

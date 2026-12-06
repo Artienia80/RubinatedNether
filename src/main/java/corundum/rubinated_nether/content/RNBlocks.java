@@ -1149,6 +1149,80 @@ public class RNBlocks {
 			)
 	);
 
+	public static final DeferredBlock<Block> BRONZE_REDSTONE_LAMP = registerWaxableBlock(
+			"bronze_redstone_lamp",
+			() -> new TarnishingBronzeRedstoneLampBlock(
+					TarnishStage.UNAFFECTED,
+					BlockBehaviour.Properties.of()
+							.mapColor(MapColor.GOLD)
+							.requiresCorrectToolForDrops()
+							.strength(5.0F, 150.0F)
+							.sound(SoundType.COPPER)
+							.randomTicks()
+							.isRedstoneConductor(RNBlocks::never)
+							.lightLevel(state -> state.getValue(BlockStateProperties.POWER))
+			)
+	);
+
+	public static final DeferredBlock<Block> DISCOLORED_BRONZE_REDSTONE_LAMP = registerWaxableBlock(
+			"discolored_bronze_redstone_lamp",
+			() -> new TarnishingBronzeRedstoneLampBlock(
+					TarnishStage.DISCOLORED,
+					BlockBehaviour.Properties.of()
+							.mapColor(MapColor.TERRACOTTA_PINK)
+							.requiresCorrectToolForDrops()
+							.strength(15.0F, 300.0F)
+							.sound(SoundType.COPPER)
+							.randomTicks()
+							.isRedstoneConductor(RNBlocks::never)
+							.lightLevel(state -> state.getValue(BlockStateProperties.POWER))
+			)
+	);
+
+	public static final DeferredBlock<Block> CORRODED_BRONZE_REDSTONE_LAMP = registerWaxableBlock(
+			"corroded_bronze_redstone_lamp",
+			() -> new TarnishingBronzeRedstoneLampBlock(
+					TarnishStage.CORRODED,
+					BlockBehaviour.Properties.of()
+							.mapColor(MapColor.CRIMSON_STEM)
+							.requiresCorrectToolForDrops()
+							.strength(25.0F, 600.0F)
+							.sound(SoundType.COPPER)
+							.randomTicks()
+							.isRedstoneConductor(RNBlocks::never)
+							.lightLevel(state -> state.getValue(BlockStateProperties.POWER))
+			)
+	);
+
+	public static final DeferredBlock<Block> TARNISHED_BRONZE_REDSTONE_LAMP = registerWaxableBlock(
+			"tarnished_bronze_redstone_lamp",
+			() -> new TarnishingBronzeRedstoneLampBlock(
+					TarnishStage.TARNISHED,
+					BlockBehaviour.Properties.of()
+							.mapColor(MapColor.TERRACOTTA_BLACK)
+							.requiresCorrectToolForDrops()
+							.strength(50.0F, 1200.0F)
+							.sound(SoundType.COPPER)
+							.randomTicks()
+							.isRedstoneConductor(RNBlocks::never)
+							.lightLevel(state -> state.getValue(BlockStateProperties.POWER))
+			)
+	);
+
+	public static final DeferredBlock<Block> CRYSTALLIZED_BRONZE_REDSTONE_LAMP = registerWaxableBlock(
+			"crystallized_bronze_redstone_lamp",
+			() -> new TarnishingBronzeRedstoneLampBlock(
+					TarnishStage.CRYSTALLIZED,
+					BlockBehaviour.Properties.of()
+							.mapColor(MapColor.TERRACOTTA_WHITE)
+							.requiresCorrectToolForDrops()
+							.strength(1.0F, 6.0F)
+							.sound(SoundType.COPPER)
+							.randomTicks()
+							.lightLevel(state -> state.getValue(BlockStateProperties.POWER))
+			)
+	);
+
 	public static final DeferredBlock<Block> BRONZE_GRATE = registerWaxableBlock(
 			"bronze_grate",
 			() -> new BronzeGrateBlock(

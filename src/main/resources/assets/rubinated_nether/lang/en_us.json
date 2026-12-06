@@ -247,6 +247,18 @@
   "item.rubinated_nether.waxed_tarnished_bronze_bulb": "Waxed Tarnished Bronze Bulb",
   "item.rubinated_nether.waxed_crystallized_bronze_bulb": "Waxed Crystallized Bronze Bulb",
 
+  "block.rubinated_nether.bronze_redstone_lamp": "Bronze Lamp",
+  "block.rubinated_nether.discolored_bronze_redstone_lamp": "Discolored Bronze Lamp",
+  "block.rubinated_nether.corroded_bronze_redstone_lamp": "Corroded Bronze Lamp",
+  "block.rubinated_nether.tarnished_bronze_redstone_lamp": "Tarnished Bronze Lamp",
+  "block.rubinated_nether.crystallized_bronze_redstone_lamp": "Crystallized Bronze Lamp",
+
+  "item.rubinated_nether.waxed_bronze_redstone_lamp": "Waxed Bronze Lamp",
+  "item.rubinated_nether.waxed_discolored_bronze_redstone_lamp": "Waxed Discolored Bronze Lamp",
+  "item.rubinated_nether.waxed_corroded_bronze_redstone_lamp": "Waxed Corroded Bronze Lamp",
+  "item.rubinated_nether.waxed_tarnished_bronze_redstone_lamp": "Waxed Tarnished Bronze Lamp",
+  "item.rubinated_nether.waxed_crystallized_bronze_redstone_lamp": "Waxed Crystallized Bronze Lamp",
+
   "block.rubinated_nether.bronze_grate": "Bronze Grate",
   "block.rubinated_nether.discolored_bronze_grate": "Discolored Bronze Grate",
   "block.rubinated_nether.corroded_bronze_grate": "Corroded Bronze Grate",

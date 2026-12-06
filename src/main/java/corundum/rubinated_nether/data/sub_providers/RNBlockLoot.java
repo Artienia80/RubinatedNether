@@ -265,6 +265,12 @@ public class RNBlockLoot extends BlockLootSubProvider {
 		this.waxableDrop(RNBlocks.TARNISHED_BRONZE_BULB);
 		this.waxableDrop(RNBlocks.CRYSTALLIZED_BRONZE_BULB);
 
+		this.waxableDrop(RNBlocks.BRONZE_REDSTONE_LAMP);
+		this.waxableDrop(RNBlocks.DISCOLORED_BRONZE_REDSTONE_LAMP);
+		this.waxableDrop(RNBlocks.CORRODED_BRONZE_REDSTONE_LAMP);
+		this.waxableDrop(RNBlocks.TARNISHED_BRONZE_REDSTONE_LAMP);
+		this.waxableDrop(RNBlocks.CRYSTALLIZED_BRONZE_REDSTONE_LAMP);
+
 		this.waxableDrop(RNBlocks.CUT_BRONZE_PILLAR);
 		this.waxableDrop(RNBlocks.DISCOLORED_CUT_BRONZE_PILLAR);
 		this.waxableDrop(RNBlocks.CORRODED_CUT_BRONZE_PILLAR);

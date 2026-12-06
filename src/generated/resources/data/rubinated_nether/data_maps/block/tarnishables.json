@@ -44,6 +44,10 @@
       "crystallized": "rubinated_nether:crystallized_bronze_laser",
       "next_tarnishment_stage": "rubinated_nether:discolored_bronze_laser"
     },
+    "rubinated_nether:bronze_redstone_lamp": {
+      "crystallized": "rubinated_nether:crystallized_bronze_redstone_lamp",
+      "next_tarnishment_stage": "rubinated_nether:discolored_bronze_redstone_lamp"
+    },
     "rubinated_nether:bronze_spring": {
       "crystallized": "rubinated_nether:crystallized_bronze_spring",
       "next_tarnishment_stage": "rubinated_nether:discolored_bronze_spring"
@@ -111,6 +115,10 @@
     "rubinated_nether:corroded_bronze_laser": {
       "crystallized": "rubinated_nether:crystallized_bronze_laser",
       "next_tarnishment_stage": "rubinated_nether:tarnished_bronze_laser"
+    },
+    "rubinated_nether:corroded_bronze_redstone_lamp": {
+      "crystallized": "rubinated_nether:crystallized_bronze_redstone_lamp",
+      "next_tarnishment_stage": "rubinated_nether:tarnished_bronze_redstone_lamp"
     },
     "rubinated_nether:corroded_bronze_spring": {
       "crystallized": "rubinated_nether:crystallized_bronze_spring",
@@ -212,6 +220,10 @@
       "crystallized": "rubinated_nether:crystallized_bronze_laser",
       "next_tarnishment_stage": "rubinated_nether:corroded_bronze_laser"
     },
+    "rubinated_nether:discolored_bronze_redstone_lamp": {
+      "crystallized": "rubinated_nether:crystallized_bronze_redstone_lamp",
+      "next_tarnishment_stage": "rubinated_nether:corroded_bronze_redstone_lamp"
+    },
     "rubinated_nether:discolored_bronze_spring": {
       "crystallized": "rubinated_nether:crystallized_bronze_spring",
       "next_tarnishment_stage": "rubinated_nether:corroded_bronze_spring"
@@ -284,6 +296,9 @@
     },
     "rubinated_nether:tarnished_bronze_laser": {
       "crystallized": "rubinated_nether:crystallized_bronze_laser"
+    },
+    "rubinated_nether:tarnished_bronze_redstone_lamp": {
+      "crystallized": "rubinated_nether:crystallized_bronze_redstone_lamp"
     },
     "rubinated_nether:tarnished_bronze_spring": {
       "crystallized": "rubinated_nether:crystallized_bronze_spring"
