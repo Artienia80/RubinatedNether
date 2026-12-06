@@ -16,4 +16,11 @@ public abstract class CameraMixin {
             cir.setReturnValue(FogType.NONE);
         }
     }
+
+    @Inject(method = "getMaxZoom", at = @At("HEAD"), cancellable = true)
+    private void rubinated_nether$noCameraClip(float maxZoom, CallbackInfoReturnable<Float> cir) {
+        if (RealmFloat.isClientFloating()) {
+            cir.setReturnValue(maxZoom);
+        }
+    }
 }

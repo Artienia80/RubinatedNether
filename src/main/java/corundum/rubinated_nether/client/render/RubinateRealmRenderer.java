@@ -58,6 +58,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -1096,6 +1097,14 @@ public final class RubinateRealmRenderer {
 	public static void resetMenu() {
 		menuRealm = false;
 	}
+	/** The realmed menu lasts until the player is actually in the world (loading screens included). */
+	public static void tickMenu() {
+		if (!menuRealm) return;
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level != null && mc.player != null && mc.screen == null) {
+			menuRealm = false;
+		}
+	}
 	public static void enterMenu(ClientLevel level, Player player) {
 		if (level == null || menuRealm) return;
 		if (isWearingPrimordial(player)) {
@@ -1285,20 +1294,54 @@ public final class RubinateRealmRenderer {
 		}
 		return out;
 	}
-	private record CachedQuads(BakedModel model, List<BakedQuad> quads) {
+	private record SidedQuad(BakedQuad quad, Direction cull) {
 	}
-	private static List<BakedQuad> quadsFor(BlockState state) {
+	private static final float SNAP = 2048.0F;
+	private static final float GROW = 0.0008F;
+	/**
+	 * The altar model is built from several cuboids, so edges meet in T-junctions (one quad's edge spans several
+	 * neighbours' edges). Rasterisers leave one-pixel cracks there that the realm background shows through. Snap
+	 * positions to a fine grid, then grow every quad slightly inside its own plane so neighbours overlap.
+	 */
+	private static BakedQuad snapped(BakedQuad quad) {
+		int[] vertices = quad.getVertices().clone();
+		float[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
+		float[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+		for (int i = 0; i + 2 < vertices.length; i += 8) {
+			for (int axis = 0; axis < 3; axis++) {
+				float value = Math.round(Float.intBitsToFloat(vertices[i + axis]) * SNAP) / SNAP;
+				vertices[i + axis] = Float.floatToRawIntBits(value);
+				min[axis] = Math.min(min[axis], value);
+				max[axis] = Math.max(max[axis], value);
+			}
+		}
+		for (int i = 0; i + 2 < vertices.length; i += 8) {
+			for (int axis = 0; axis < 3; axis++) {
+				if (max[axis] - min[axis] < 1.0E-4F) continue; // the axis this quad is flat on
+				float value = Float.intBitsToFloat(vertices[i + axis]);
+				float mid = (min[axis] + max[axis]) * 0.5F;
+				vertices[i + axis] = Float.floatToRawIntBits(value + (value > mid ? GROW : -GROW));
+			}
+		}
+		return new BakedQuad(vertices, quad.getTintIndex(), quad.getDirection(), quad.getSprite(), quad.isShade());
+	}
+	private record CachedQuads(BakedModel model, List<SidedQuad> quads) {
+	}
+	private static List<SidedQuad> quadsFor(BlockState state) {
 		BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
 		CachedQuads cached = QUAD_CACHE.get(state);
 		if (cached != null && cached.model() == model) return cached.quads();
-		List<BakedQuad> quads = new ArrayList<>();
+		List<SidedQuad> quads = new ArrayList<>();
 		RandomSource random = RandomSource.create(42L);
 		Direction[] sides = Direction.values();
 		for (int i = 0; i <= sides.length; i++) {
 			random.setSeed(42L);
-			quads.addAll(model.getQuads(state, i == sides.length ? null : sides[i], random));
+			Direction side = i == sides.length ? null : sides[i];
+			for (BakedQuad quad : model.getQuads(state, side, random)) {
+				quads.add(new SidedQuad(snapped(quad), side));
+			}
 		}
-		quads.removeIf(quad -> quad.getSprite().contents().name().equals(MissingTextureAtlasSprite.getLocation()));
+		quads.removeIf(sided -> sided.quad().getSprite().contents().name().equals(MissingTextureAtlasSprite.getLocation()));
 		QUAD_CACHE.put(state, new CachedQuads(model, quads));
 		return quads;
 	}
@@ -1382,6 +1425,11 @@ public final class RubinateRealmRenderer {
 			shades[direction.ordinal() * 2] = level.getShade(direction, false);
 			shades[direction.ordinal() * 2 + 1] = level.getShade(direction, true);
 		}
+		Map<BlockPos, BlockState> drawn = new HashMap<>();
+		for (Forced forced : entries) {
+			if (!isEssence(forced)) drawn.put(forced.pos(), forced.state());
+		}
+		BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
 		for (Forced forced : entries) {
 			if (isEssence(forced)) continue;
 			stack.pushPose();
@@ -1390,7 +1438,15 @@ public final class RubinateRealmRenderer {
 					forced.pos().getY() - origin.getY(),
 					forced.pos().getZ() - origin.getZ()
 			);
-			for (BakedQuad quad : quadsFor(forced.state())) {
+			for (SidedQuad sided : quadsFor(forced.state())) {
+				BakedQuad quad = sided.quad();
+				if (sided.cull() != null) {
+					neighbor.setWithOffset(forced.pos(), sided.cull());
+					// A face pressed against another block we also draw is internal: drawing it makes seams.
+					if (drawn.containsKey(neighbor) && !Block.shouldRenderFace(forced.state(), level, forced.pos(), sided.cull(), neighbor)) {
+						continue;
+					}
+				}
 				float shade = shades[quad.getDirection().ordinal() * 2 + (quad.isShade() ? 1 : 0)];
 				builder.putBulkData(stack.last(), quad, shade, shade, shade, 1.0F, forced.light(), OverlayTexture.NO_OVERLAY);
 			}

@@ -14,6 +14,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 @EventBusSubscriber(modid = RubinatedNether.MODID, value = Dist.CLIENT)
 public class RealmFloatClient {
@@ -64,7 +65,19 @@ public class RealmFloatClient {
         RealmFloat.setGroundY(ground);
         Vec3 motion = player.getDeltaMovement();
         player.setDeltaMovement(motion.x, 0.0, motion.z);
+    }
 
+    @SubscribeEvent
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
+        if (!player.level().isClientSide() || !player.isLocalPlayer()) {
+            return;
+        }
+        if (!RealmFloat.isClientFloating()) {
+            stride = 0.0;
+            return;
+        }
+        // Runs after the player has moved this tick, so xo/zo (start of tick) differ from getX/getZ.
         double dx = player.getX() - player.xo;
         double dz = player.getZ() - player.zo;
         stride += Math.sqrt(dx * dx + dz * dz);

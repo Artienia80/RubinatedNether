@@ -155,6 +155,8 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 
 	// Essence hold state (server only; rebuilt after load)
 	private final Set<UUID> viewers = new HashSet<>();
+	/** Players who were inside this realm when they left; they are put back into it when they rejoin. */
+	private final Set<UUID> returning = new HashSet<>();
 	private boolean holdActive;
 	private boolean joinPending;
 	private boolean essenceChecked;
@@ -336,6 +338,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		this.ritualState = RitualState.ESSENCE;
 		this.creativeRitual = giver != null && giver.getAbilities().instabuild;
 		this.viewers.clear();
+		this.returning.clear();
 		this.holdActive = false;
 		this.essenceChecked = false;
 		level.playSound(null, this.worldPosition, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, 0.6F);
@@ -409,6 +412,16 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 				if (this.canJoinRealm(player)) joining.add(player.getUUID());
 			}
 		}
+		if (!this.returning.isEmpty()) {
+			for (ServerPlayer player : level.players()) {
+				UUID id = player.getUUID();
+				if (this.viewers.contains(id) || !this.returning.remove(id)) continue;
+				if (!isRealmMember(player)) continue;
+				this.claimRealm(id);
+				this.viewers.add(id);
+				PacketDistributor.sendToPlayer(player, RubinateRealmPayload.hold(pos, level.dimension(), time));
+			}
+		}
 		for (ServerPlayer player : level.players()) {
 			UUID id = player.getUUID();
 			if (!this.viewers.contains(id) && joining.contains(id)) {
@@ -432,6 +445,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		this.viewers.removeIf(id -> {
 			ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
 			if (player != null && player.level() == level) return false;
+			if (player == null) this.returning.add(id);
 			this.releaseRealm(id);
 			return true;
 		});
@@ -450,6 +464,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 			}
 		}
 		this.viewers.clear();
+		this.returning.clear();
 		this.holdActive = false;
 	}
 
@@ -707,6 +722,11 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		for (int i = 0; i < list.size(); i++) {
 			this.participants.add(NbtUtils.loadUUID(list.get(i)));
 		}
+		this.returning.clear();
+		ListTag realm = tag.getList("RealmViewers", Tag.TAG_INT_ARRAY);
+		for (int i = 0; i < realm.size(); i++) {
+			this.returning.add(NbtUtils.loadUUID(realm.get(i)));
+		}
 		if (this.ritualItem.isEmpty() && this.ritualState != RitualState.EMPTY && this.ritualState != RitualState.ESSENCE) {
 			this.ritualState = RitualState.EMPTY;
 		}
@@ -726,6 +746,14 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 			list.add(NbtUtils.createUUID(id));
 		}
 		tag.put("Participants", list);
+		ListTag realm = new ListTag();
+		for (UUID id : this.viewers) {
+			realm.add(NbtUtils.createUUID(id));
+		}
+		for (UUID id : this.returning) {
+			if (!this.viewers.contains(id)) realm.add(NbtUtils.createUUID(id));
+		}
+		tag.put("RealmViewers", realm);
 	}
 
 	@Override

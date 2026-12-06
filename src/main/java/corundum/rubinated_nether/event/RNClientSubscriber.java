@@ -412,6 +412,7 @@ public class RNClientSubscriber {
     @SubscribeEvent
     public static void onRubinateRealmParticles(ClientTickEvent.Post event) {
         RubinateRealmRenderer.purgeParticles();
+        RubinateRealmRenderer.tickMenu();
         corundum.rubinated_nether.client.render.RealmChunkThrottle.tick();
         corundum.rubinated_nether.client.render.RealmShaderPackSwitch.tick();
     }
@@ -448,7 +449,7 @@ public class RNClientSubscriber {
 
     @SubscribeEvent
     public static void onRubinateRealmLogin(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) {
-        RubinateRealmRenderer.resetMenu();
+        // Keep the realmed menu going through the loading screens; tickMenu() ends it once the player is in the world.
     }
 
     @SubscribeEvent

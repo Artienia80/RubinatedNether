@@ -71,6 +71,7 @@ void main() {
         if (dist > Params.z) {
             discard;
         }
+        outDepth = 1.0;
     } else {
         vec4 shell = ProjMat * vec4(normalize(viewPos) * Params.w, 1.0);
         outDepth = shell.z / shell.w * 0.5 + 0.5;
