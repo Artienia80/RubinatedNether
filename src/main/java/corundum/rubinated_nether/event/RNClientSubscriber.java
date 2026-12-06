@@ -413,6 +413,7 @@ public class RNClientSubscriber {
     public static void onRubinateRealmParticles(ClientTickEvent.Post event) {
         RubinateRealmRenderer.purgeParticles();
         corundum.rubinated_nether.client.render.RealmChunkThrottle.tick();
+        corundum.rubinated_nether.client.render.RealmShaderPackSwitch.tick();
     }
 
     @SubscribeEvent
@@ -457,6 +458,7 @@ public class RNClientSubscriber {
             level = playerLevel;
         }
         corundum.rubinated_nether.client.render.RealmChunkThrottle.restore();
+        corundum.rubinated_nether.client.render.RealmShaderPackSwitch.restore();
         RubinateRealmRenderer.enterMenu(level, event.getPlayer());
         RubinateRealmRenderer.clear();
     }

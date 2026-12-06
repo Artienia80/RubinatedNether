@@ -295,6 +295,12 @@ public class RNConfig extends MidnightConfig {
 	public static boolean realmLiteExtraRunes = false;
 
 	@Entry(category = CLIENT)
+	public static boolean realmSkipWorldDrawing = true;
+
+	@Entry(category = CLIENT)
+	public static boolean realmDisableShaderPack = false;
+
+	@Entry(category = CLIENT)
 	public static boolean realmChunkThrottle = false;
 
 	@Entry(

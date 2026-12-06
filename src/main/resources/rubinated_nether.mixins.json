@@ -35,6 +35,7 @@
     "ItemInHandLayerMixin",
     "AdvancementWidgetMixin",
     "BetterAdvancementWidgetMixin",
-    "CameraMixin"
+    "CameraMixin",
+    "SodiumWorldRendererMixin"
   ]
 }

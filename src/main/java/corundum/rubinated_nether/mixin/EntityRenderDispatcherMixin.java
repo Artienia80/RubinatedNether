@@ -8,6 +8,7 @@ import corundum.rubinated_nether.content.RNEffects;
 import corundum.rubinated_nether.utils.BrazierTracker;
 import corundum.rubinated_nether.utils.RNConfig;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,6 +28,13 @@ public class EntityRenderDispatcherMixin {
     private void rubinated_nether$hideInRealm(Entity entity, double x, double y, double z, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
         if (RubinateRealmRenderer.isActive() && !RealmImmunity.isEntityImmune(entity)) {
             ci.cancel();
+        }
+    }
+
+    @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rubinated_nether$skipHiddenEntities(Entity entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
+        if (RNConfig.realmSkipWorldDrawing && RubinateRealmRenderer.isActive() && !RealmImmunity.isEntityImmune(entity)) {
+            cir.setReturnValue(false);
         }
     }
 
