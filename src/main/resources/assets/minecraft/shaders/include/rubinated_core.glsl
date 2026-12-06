@@ -170,9 +170,7 @@ const mat3[] FRAME = mat3[](
     mat3(-0.5736, 0.0000, -0.8192, -0.5690, 0.7193, 0.3984, 0.5892, 0.6947, -0.4126)
 );
 const float CELL = 34.0;
-const float EXTRA_START = 0.30;
-const float EXTRA_STEP = 0.025;
-const float EXTRA_SPAN = 6.643856;
+#moj_import <rubinated_extra_consts.glsl>
 
 const mat3[] GROUP_ROT = mat3[](
     mat3(1.0000000, 0.0, 0.0000000, 0.0, 1.0, 0.0, 0.0000000, 0.0, 1.0000000),

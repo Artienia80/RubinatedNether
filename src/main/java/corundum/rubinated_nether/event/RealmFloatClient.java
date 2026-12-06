@@ -2,13 +2,12 @@ package corundum.rubinated_nether.event;
 
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.utils.RealmFloat;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
-import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
-import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -18,10 +17,9 @@ import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 
 @EventBusSubscriber(modid = RubinatedNether.MODID, value = Dist.CLIENT)
 public class RealmFloatClient {
-    private static final int DOUBLE_TAP_TICKS = 7;
+    private static final double STRIDE = 1.67;
     private static boolean applied;
-    private static boolean jumpWasDown;
-    private static int lastPress = -100;
+    private static double stride;
 
     @SubscribeEvent
     public static void onMovementInput(MovementInputUpdateEvent event) {
@@ -29,32 +27,24 @@ public class RealmFloatClient {
         if (!RealmFloat.isClientFloating()) {
             if (applied) {
                 applied = false;
+                stride = 0.0;
                 player.setNoGravity(false);
             }
-            jumpWasDown = false;
             return;
         }
         Input input = event.getInput();
+        if (!applied) {
+            applied = true;
+            RealmFloat.setGroundY(player.getY());
+        }
         boolean jump = input.jumping;
-        boolean pressed = jump && !jumpWasDown;
-        jumpWasDown = jump;
+        boolean shift = input.shiftKeyDown;
         input.jumping = false;
-        applied = true;
+        input.shiftKeyDown = false;
         player.noPhysics = true;
         player.fallDistance = 0.0F;
-        player.setOnGround(false);
-
-        if (player.isFallFlying()) {
-            player.setNoGravity(false);
-            return;
-        }
-        if (pressed) {
-            if (player.tickCount - lastPress <= DOUBLE_TAP_TICKS && startGlide(player)) {
-                lastPress = -100;
-                return;
-            }
-            lastPress = player.tickCount;
-        }
+        player.setOnGround(true);
+        player.setNoGravity(true);
 
         if (player.isCrouching()) {
             double slow = player.getAttributeValue(Attributes.SNEAKING_SPEED);
@@ -63,29 +53,31 @@ public class RealmFloatClient {
                 input.leftImpulse /= (float) slow;
             }
         }
-        double boost = player.isSprinting() ? 2.0 : 1.0;
-        double vertical = ((jump ? 1.0 : 0.0) - (input.shiftKeyDown ? 1.0 : 0.0)) * RealmFloat.VERTICAL_SPEED * boost;
-        player.setNoGravity(true);
-        Vec3 motion = player.getDeltaMovement();
-        player.setDeltaMovement(motion.x, vertical, motion.z);
-    }
 
-    private static boolean startGlide(Player player) {
-        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (!chest.canElytraFly(player) || !player.tryToStartFallFlying()) {
-            return false;
+        double ground = RealmFloat.getGroundY();
+        if (Math.abs(player.getY() - ground) > 2.0) {
+            ground = player.getY();
         }
-        var connection = Minecraft.getInstance().getConnection();
-        if (connection != null) {
-            connection.send(new ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
+        double boost = player.isSprinting() ? 2.0 : 1.0;
+        ground += ((jump ? 1.0 : 0.0) - (shift ? 1.0 : 0.0)) * RealmFloat.VERTICAL_SPEED * boost;
+        ground = Mth.clamp(ground, player.level().getMinBuildHeight(), player.level().getMaxBuildHeight());
+        RealmFloat.setGroundY(ground);
+        Vec3 motion = player.getDeltaMovement();
+        player.setDeltaMovement(motion.x, 0.0, motion.z);
+
+        double dx = player.getX() - player.xo;
+        double dz = player.getZ() - player.zo;
+        stride += Math.sqrt(dx * dx + dz * dz);
+        if (stride >= STRIDE) {
+            stride -= STRIDE;
+            player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_STEP, SoundSource.PLAYERS, 0.4F, 0.85F + player.getRandom().nextFloat() * 0.3F, false);
         }
-        return true;
     }
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         RealmFloat.setClientFloating(false);
         applied = false;
-        jumpWasDown = false;
+        stride = 0.0;
     }
 }

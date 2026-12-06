@@ -964,6 +964,38 @@ public final class RubinateRealmRenderer {
 		drawRealmQuad(view, false, masked, state.progress(), state.culled(), state.broken(), state.occupancy(), state.fill(), RADIUS, OCCLUSION_RADIUS);
 		RealmLight.drawAmbient();
 		drawForced(level, view, altars, false, true);
+		drawPlayers(level, view);
+	}
+	private static void drawPlayers(ClientLevel level, View view) {
+		Minecraft mc = Minecraft.getInstance();
+		boolean thirdPerson = mc.gameRenderer.getMainCamera().isDetached();
+		net.minecraft.client.renderer.entity.EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
+		Vec3 camera = view.camera();
+		float partial = view.partial();
+		Matrix4fStack modelView = RenderSystem.getModelViewStack();
+		modelView.pushMatrix();
+		modelView.set(view.modelView());
+		RenderSystem.applyModelViewMatrix();
+		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+		RenderSystem.enableDepthTest();
+		RenderSystem.depthFunc(GL11.GL_LEQUAL);
+		RenderSystem.depthMask(true);
+		mc.gameRenderer.lightTexture().turnOnLightLayer();
+		mc.gameRenderer.overlayTexture().setupOverlayColor();
+		MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+		PoseStack stack = new PoseStack();
+		for (Player player : level.players()) {
+			if (player == mc.player && !thirdPerson) continue;
+			double x = Mth.lerp(partial, player.xOld, player.getX());
+			double y = Mth.lerp(partial, player.yOld, player.getY());
+			double z = Mth.lerp(partial, player.zOld, player.getZ());
+			dispatcher.render(player, x - camera.x, y - camera.y, z - camera.z, Mth.lerp(partial, player.yRotO, player.getYRot()), partial, stack, buffers, dispatcher.getPackedLightCoords(player, partial));
+		}
+		buffers.endBatch();
+		mc.gameRenderer.overlayTexture().teardownOverlayColor();
+		mc.gameRenderer.lightTexture().turnOffLightLayer();
+		modelView.popMatrix();
+		RenderSystem.applyModelViewMatrix();
 	}
 	private record RealmState(float progress, float culled, float broken, float occupancy, float fill) {
 	}
@@ -1234,11 +1266,17 @@ public final class RubinateRealmRenderer {
 		}
 		positions.addAll(IMMUNE_BLOCKS);
 		List<Forced> out = new ArrayList<>();
+		BlockState essence = RNBlocks.RUBINATE_ESSENCE.get().defaultBlockState();
+		boolean seesEssence = RubinateEssenceRenderer.seesEssence();
 		for (BlockPos pos : positions) {
-			if (!RealmImmunity.isBlockImmune(level.getBlockState(pos))) continue;
+			BlockState present = level.getBlockState(pos);
+			if (!RealmImmunity.isBlockImmune(present)) continue;
+			if (present.is(essence.getBlock())) {
+				if (seesEssence) out.add(new Forced(essence, pos, LightTexture.FULL_BRIGHT));
+				continue;
+			}
 			addForced(level, out, pos);
 		}
-		BlockState essence = RNBlocks.RUBINATE_ESSENCE.get().defaultBlockState();
 		for (BlockPos base : RUNESTONES) {
 			BlockPos top = base.above();
 			BlockState state = level.getBlockState(top);
@@ -1372,8 +1410,9 @@ public final class RubinateRealmRenderer {
 		for (Forced forced : entries) {
 			if (!isEssence(forced)) continue;
 			if (builder == null) {
-				builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+				builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 			}
+			drawnNow.add(forced.pos().immutable());
 			double cx = forced.pos().getX() + 0.5;
 			double cz = forced.pos().getZ() + 0.5;
 			stack.pushPose();
@@ -1381,19 +1420,17 @@ public final class RubinateRealmRenderer {
 			stack.mulPose(Axis.YP.rotation((float) Math.atan2(camera.x - cx, camera.z - cz)));
 			PoseStack.Pose pose = stack.last();
 			float half = RubinateEssenceRenderer.HALF_WIDTH;
-			int light = LightTexture.FULL_BRIGHT;
-			builder.addVertex(pose, -half, 0.0F, 0.0F).setColor(-1).setUv(sprite.getU0(), sprite.getV1()).setLight(light).setNormal(pose, 0.0F, 0.0F, 1.0F);
-			builder.addVertex(pose, half, 0.0F, 0.0F).setColor(-1).setUv(sprite.getU1(), sprite.getV1()).setLight(light).setNormal(pose, 0.0F, 0.0F, 1.0F);
-			builder.addVertex(pose, half, 1.0F, 0.0F).setColor(-1).setUv(sprite.getU1(), sprite.getV0()).setLight(light).setNormal(pose, 0.0F, 0.0F, 1.0F);
-			builder.addVertex(pose, -half, 1.0F, 0.0F).setColor(-1).setUv(sprite.getU0(), sprite.getV0()).setLight(light).setNormal(pose, 0.0F, 0.0F, 1.0F);
+			builder.addVertex(pose, -half, 0.0F, 0.0F).setUv(sprite.getU0(), sprite.getV1()).setColor(-1);
+			builder.addVertex(pose, half, 0.0F, 0.0F).setUv(sprite.getU1(), sprite.getV1()).setColor(-1);
+			builder.addVertex(pose, half, 1.0F, 0.0F).setUv(sprite.getU1(), sprite.getV0()).setColor(-1);
+			builder.addVertex(pose, -half, 1.0F, 0.0F).setUv(sprite.getU0(), sprite.getV0()).setColor(-1);
 			stack.popPose();
 		}
 		if (builder == null) return;
 		MeshData mesh = builder.build();
 		if (mesh == null) return;
-		RenderSystem.setShader(GameRenderer::getRendertypeCutoutShader);
+		RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
 		RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
-		mc.gameRenderer.lightTexture().turnOnLightLayer();
 		RenderSystem.depthFunc(GL11.GL_LEQUAL);
 		RenderSystem.depthMask(true);
 		RenderSystem.disableCull();

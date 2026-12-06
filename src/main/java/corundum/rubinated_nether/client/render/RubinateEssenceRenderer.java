@@ -35,6 +35,7 @@ public class RubinateEssenceRenderer implements BlockEntityRenderer<RubinateEsse
 	@Override
 	public void render(RubinateEssenceBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
 		if (!seesEssence()) return;
+		if (RubinateRealmRenderer.altarItemDrawnByRealm(blockEntity.getBlockPos())) return;
 		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
 		BlockPos pos = blockEntity.getBlockPos();
 		float yaw = (float) Math.atan2(camera.x - (pos.getX() + 0.5), camera.z - (pos.getZ() + 0.5));

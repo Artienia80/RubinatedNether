@@ -19,9 +19,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class RealmFloat {
-    public static final float ACCELERATION = 0.05F;
     public static final double VERTICAL_SPEED = 0.3;
+    private static final float GROUND_FRICTION = 0.6F * 0.91F;
     private static volatile boolean clientFloating;
+    private static volatile double groundY;
 
     private RealmFloat() {
     }
@@ -32,6 +33,14 @@ public final class RealmFloat {
 
     public static void setClientFloating(boolean floating) {
         clientFloating = floating;
+    }
+
+    public static double getGroundY() {
+        return groundY;
+    }
+
+    public static void setGroundY(double y) {
+        groundY = y;
     }
 
     public static boolean isFloating(Entity entity) {
@@ -48,10 +57,14 @@ public final class RealmFloat {
         if (!self.level().isClientSide()) {
             return;
         }
-        self.moveRelative(ACCELERATION * (self.isSprinting() ? 2.0F : 1.0F), input);
-        self.move(MoverType.SELF, self.getDeltaMovement());
+        float speed = self.getSpeed() * (0.21600002F / (GROUND_FRICTION * GROUND_FRICTION * GROUND_FRICTION));
+        self.moveRelative(speed, input);
         Vec3 motion = self.getDeltaMovement();
-        self.setDeltaMovement(motion.x * 0.91, motion.y, motion.z * 0.91);
+        self.move(MoverType.SELF, new Vec3(motion.x, groundY - self.getY(), motion.z));
+        self.setOnGround(true);
+        self.fallDistance = 0.0F;
+        motion = self.getDeltaMovement();
+        self.setDeltaMovement(motion.x * GROUND_FRICTION, 0.0, motion.z * GROUND_FRICTION);
         self.calculateEntityAnimation(false);
     }
 
