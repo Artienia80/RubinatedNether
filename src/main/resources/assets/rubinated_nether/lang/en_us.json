@@ -86,6 +86,7 @@
   "jade.rubinated_nether.accumulator.mode": "Mode: %s",
   "jade.rubinated_nether.accumulator.mode.clamped": "Clamped",
   "jade.rubinated_nether.accumulator.mode.wrapped": "Wrapped",
+  "config.jade.plugin_rubinated_nether.redstone_accumulator": "Redstone Accumulator",
   "block.rubinated_nether.moonphase_detector": "Moonphase Detector",
   "item.rubinated_nether.nether_morion": "Nether Morion",
   "item.rubinated_nether.petrified_boat": "Petrified Boat",
