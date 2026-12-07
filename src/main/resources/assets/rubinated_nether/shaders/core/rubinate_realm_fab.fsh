@@ -27,7 +27,7 @@ flat in float Fade[4];
 flat in vec4 Spin[4];
 flat in vec4 ScaleA[3];
 flat in vec4 ScaleB[3];
-flat in float ExtraO[24];
+flat in vec4 ExtraO[6];
 
 out vec4 fragColor;
 
@@ -37,7 +37,8 @@ out vec4 fragColor;
 void extraRune(inout vec3 color, vec3 rotated, uint salt, int grp, int j) {
     int i = grp * 8 + j;
     CELL_GRP = grp;
-    float o = ExtraO[i - 8];
+    int n = i - 8;
+    float o = ExtraO[n / 4][n % 4];
     if (o > 0.0 && float((i * 13) % 32) >= Culled) {
         color += COLORS[j] * (ExtraLite > 0.5 ? runeValueFast(rotated, j, o, salt) : runeValueBase(rotated, j, o, salt));
     }
