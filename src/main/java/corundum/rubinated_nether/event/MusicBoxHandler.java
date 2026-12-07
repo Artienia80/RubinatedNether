@@ -10,6 +10,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -23,6 +24,11 @@ public final class MusicBoxHandler {
         if (event.getPlayer() instanceof ServerPlayer player && event.getEntity().getItem().getItem() instanceof MusicBoxItem) {
             MusicBoxItem.onTossed(player, event.getEntity());
         }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        MusicBoxItem.clearAudiences();
     }
 
     @SubscribeEvent

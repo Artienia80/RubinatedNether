@@ -6,6 +6,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import corundum.rubinated_nether.networking.MusicBoxPlayPayload;
 import corundum.rubinated_nether.networking.MusicBoxRetargetPayload;
+import corundum.rubinated_nether.networking.MusicBoxStopPayload;
 import net.minecraft.nbt.CompoundTag;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.resources.ResourceLocation;
@@ -38,10 +39,14 @@ import net.minecraft.world.item.JukeboxSong;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.level.Level;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 public class MusicBoxItem extends BundleItem {
     private static final int GAP_TICKS = 20;
@@ -57,6 +62,10 @@ public class MusicBoxItem extends BundleItem {
     /** On a freshly dropped box: the id of the player whose song it is taking over. */
     private static final String FROM_KEY = "rubinated_nether_music_from";
     private static final double SOUND_RANGE = 64.0;
+    private static final int AUDIENCE_INTERVAL = 5;
+    private static final int REALM_GRACE_CHECKS = 2;
+    private static final Map<UUID, Map<UUID, Integer>> REALM_PENDING = new HashMap<>();
+    private static final Map<UUID, Set<UUID>> REALM_CUT = new HashMap<>();
 
     private static final int DISC_WEIGHT_STACK_SIZE = 64;
 
@@ -204,6 +213,9 @@ public class MusicBoxItem extends BundleItem {
             retarget(level, itemEntity, hostData.getInt(FROM_KEY), itemEntity.getId());
             hostData.remove(FROM_KEY);
         }
+        if (hosted && itemEntity.tickCount % AUDIENCE_INTERVAL == 0) {
+            reconcileAudience(level, itemEntity);
+        }
         if (contents.isEmpty() || (hosted && discChanged(itemEntity, contents, state.current()))) {
             stopHost(level, itemEntity);
             work.set(RNDataComponents.MUSIC_BOX_DATA.get(), state.stopped());
@@ -236,6 +248,7 @@ public class MusicBoxItem extends BundleItem {
         to.putString(DISC_KEY, from.getString(DISC_KEY));
         to.putString(SOUND_KEY, from.getString(SOUND_KEY));
         to.putInt(FROM_KEY, player.getId());
+        transferAudience(player, dropped);
         from.remove(DISC_KEY);
         from.remove(SOUND_KEY);
         from.remove(SOOTHING_KEY);
@@ -260,6 +273,7 @@ public class MusicBoxItem extends BundleItem {
         from.remove(DISC_KEY);
         from.remove(SOUND_KEY);
         from.remove(FROM_KEY);
+        transferAudience(picked, player);
         retarget(level, player, picked.getId(), player.getId());
     }
 
@@ -288,8 +302,15 @@ public class MusicBoxItem extends BundleItem {
             return;
         }
         CompoundTag data = player.getPersistentData();
-        if (!data.contains(SOUND_KEY) || holdsPlayingBox(player)) {
+        if (!data.contains(SOUND_KEY)) {
             data.remove(MISSING_KEY);
+            return;
+        }
+        if (holdsPlayingBox(player)) {
+            data.remove(MISSING_KEY);
+            if (player.level() instanceof ServerLevel level) {
+                reconcileAudience(level, player);
+            }
             return;
         }
         // Not stopped on the first miss: the box can be briefly out of sight of the server (creative menu cursor)
@@ -301,6 +322,54 @@ public class MusicBoxItem extends BundleItem {
             }
         } else {
             data.putInt(MISSING_KEY, missed);
+        }
+    }
+
+    public static void clearAudiences() {
+        REALM_PENDING.clear();
+        REALM_CUT.clear();
+    }
+
+    private static void transferAudience(Entity from, Entity to) {
+        Map<UUID, Integer> pending = REALM_PENDING.remove(from.getUUID());
+        if (pending != null) {
+            REALM_PENDING.put(to.getUUID(), pending);
+        }
+        Set<UUID> cut = REALM_CUT.remove(from.getUUID());
+        if (cut != null) {
+            REALM_CUT.put(to.getUUID(), cut);
+        }
+    }
+
+    private static void reconcileAudience(ServerLevel level, Entity host) {
+        String sound = host.getPersistentData().getString(SOUND_KEY);
+        ResourceLocation location = sound.isEmpty() ? null : ResourceLocation.tryParse(sound);
+        if (location == null) {
+            return;
+        }
+        Map<UUID, Integer> pending = REALM_PENDING.computeIfAbsent(host.getUUID(), id -> new HashMap<>());
+        Set<UUID> cut = REALM_CUT.computeIfAbsent(host.getUUID(), id -> new HashSet<>());
+        for (ServerPlayer listener : level.players()) {
+            if (listener == host) {
+                continue;
+            }
+            UUID id = listener.getUUID();
+            boolean inRange = listener.distanceToSqr(host) <= SOUND_RANGE * SOUND_RANGE;
+            if (!RealmIsolation.crosses(host, listener)) {
+                pending.remove(id);
+                if (cut.remove(id) && inRange) {
+                    PacketDistributor.sendToPlayer(listener, new MusicBoxPlayPayload(host.getId(), location));
+                }
+            } else if (inRange && !cut.contains(id)) {
+                int missed = pending.merge(id, 1, Integer::sum);
+                if (missed >= REALM_GRACE_CHECKS) {
+                    pending.remove(id);
+                    cut.add(id);
+                    PacketDistributor.sendToPlayer(listener, new MusicBoxStopPayload(host.getId()));
+                }
+            } else {
+                pending.remove(id);
+            }
         }
     }
 
@@ -336,6 +405,8 @@ public class MusicBoxItem extends BundleItem {
     private static void stopHost(ServerLevel level, Entity host) {
         CompoundTag data = host.getPersistentData();
         String sound = data.getString(SOUND_KEY);
+        REALM_PENDING.remove(host.getUUID());
+        REALM_CUT.remove(host.getUUID());
         data.remove(SOUND_KEY);
         data.remove(DISC_KEY);
         if (host instanceof Player) {

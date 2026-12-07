@@ -2,6 +2,7 @@ package corundum.rubinated_nether.client;
 
 import corundum.rubinated_nether.networking.MusicBoxPlayPayload;
 import corundum.rubinated_nether.networking.MusicBoxRetargetPayload;
+import corundum.rubinated_nether.networking.MusicBoxStopPayload;
 import corundum.rubinated_nether.utils.RealmFloat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -59,6 +60,14 @@ public class MusicBoxSoundInstance extends AbstractTickableSoundInstance {
             if (!instance.isStopped() && instance.targetId == payload.fromEntityId()) {
                 instance.targetId = payload.toEntityId();
                 instance.ticksWithoutTarget = 0;
+            }
+        }
+    }
+
+    public static void handleStop(MusicBoxStopPayload payload) {
+        for (MusicBoxSoundInstance instance : ACTIVE) {
+            if (!instance.isStopped() && instance.targetId == payload.entityId()) {
+                instance.stop();
             }
         }
     }
