@@ -691,13 +691,49 @@ public class BronzeEntity extends TarnishingEntity {
         boolean wasAlive = victim.isAlive();
         boolean hurt = victim.hurt(source, amount);
         if (wasAlive && victim instanceof BronzeEntity && !victim.isAlive() && !victim.level().isClientSide()) {
+            if (musicBox) {
+                victim.level().addFreshEntity(new ItemEntity(
+                        victim.level(),
+                        victim.getX(), victim.getY(), victim.getZ(),
+                        new ItemStack(RNItems.MUSIC_DISC_SINNER_MUSIC_BOX.get())
+                ));
+            } else {
+                recordSinnerKill(source.getEntity(), victim);
+            }
+        }
+        return hurt;
+    }
+
+    private static final int SINNER_KILLS_REQUIRED = 3;
+    private static final int SINNER_KILL_WINDOW_TICKS = 20;
+    // attacker -> {kills in the current streak, game tick the streak started}
+    private static final java.util.Map<java.util.UUID, long[]> SINNER_STREAKS = new java.util.HashMap<>();
+
+    // The SINNER disc only drops when a single bronze kills several bronzes at once (a slam, an ambush, a ram
+    // that pierces a whole wave): SINNER_KILLS_REQUIRED kills within SINNER_KILL_WINDOW_TICKS.
+    public static void recordSinnerKill(@Nullable Entity attacker, LivingEntity victim) {
+        if (attacker == null || victim.level().isClientSide()) return;
+
+        long now = victim.level().getGameTime();
+        if (SINNER_STREAKS.size() > 64) {
+            SINNER_STREAKS.values().removeIf(streak -> now - streak[1] > SINNER_KILL_WINDOW_TICKS);
+        }
+
+        long[] streak = SINNER_STREAKS.computeIfAbsent(attacker.getUUID(), id -> new long[]{0L, now});
+        if (now - streak[1] > SINNER_KILL_WINDOW_TICKS) {
+            streak[0] = 0L;
+            streak[1] = now;
+        }
+        streak[0]++;
+
+        if (streak[0] >= SINNER_KILLS_REQUIRED) {
+            SINNER_STREAKS.remove(attacker.getUUID());
             victim.level().addFreshEntity(new ItemEntity(
                     victim.level(),
                     victim.getX(), victim.getY(), victim.getZ(),
-                    new ItemStack(musicBox ? RNItems.MUSIC_DISC_SINNER_MUSIC_BOX.get() : RNItems.MUSIC_DISC_SINNER.get())
+                    new ItemStack(RNItems.MUSIC_DISC_SINNER.get())
             ));
         }
-        return hurt;
     }
 
     public static boolean isSoothed(@Nullable Entity entity) {

@@ -283,17 +283,7 @@ public class CorrodedHideAndAmbushGoal extends Goal {
                 continue;
             }
 
-            hit.hurt(entity.damageSources().mobAttack(entity), MOB_DAMAGE);
-
-            if (hit instanceof BronzeEntity && !hit.isAlive()) {
-                ItemStack disc = new ItemStack(RNItems.MUSIC_DISC_SINNER.get());
-                ItemEntity itemEntity = new ItemEntity(
-                        entity.level(),
-                        hit.getX(), hit.getY(), hit.getZ(),
-                        disc
-                );
-                entity.level().addFreshEntity(itemEntity);
-            }
+            BronzeEntity.hurtWithSinnerDrop(hit, entity.damageSources().mobAttack(entity), MOB_DAMAGE);
         }
     }
 

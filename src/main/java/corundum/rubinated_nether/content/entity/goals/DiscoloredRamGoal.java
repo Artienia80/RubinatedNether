@@ -51,6 +51,9 @@ public class DiscoloredRamGoal extends Goal {
     private static final double HIT_REACH = 1.5;
     private static final double HIT_BODY_MARGIN = 0.1;
     private static final int HIT_HOLD_TICKS = 6;
+    private static final int PIERCE_TAIL_TICKS = 6;
+    private static final int MAX_PIERCE_DASH_TICKS = 48;
+    private final java.util.Set<java.util.UUID> pierced = new java.util.HashSet<>();
     private static final double STEEP_ANGLE_TAN = Math.tan(Math.toRadians(75.0));
     private static final double SIDESTEP_ANGLE_TAN = Math.tan(Math.toRadians(60.0));
     private static final double STEEP_MIN_HEIGHT = 1.5;
@@ -174,7 +177,9 @@ public class DiscoloredRamGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return (phase > 0 || isStunned) && target != null && target.isAlive() && !BronzeEntity.isSoothed(target) && entity.getTarnishLevel().equals(TarnishStage.DISCOLORED);
+        if (!entity.getTarnishLevel().equals(TarnishStage.DISCOLORED)) return false;
+        if (phase == 2) return true;
+        return (phase > 0 || isStunned) && target != null && target.isAlive() && !BronzeEntity.isSoothed(target);
     }
 
     @Override
@@ -224,6 +229,7 @@ public class DiscoloredRamGoal extends Goal {
                     double dashDistance = targetCenter().distanceTo(rodOrigin());
                     dashTime = Mth.clamp(Mth.ceil(dashDistance / RAM_SPEED) + 3, DASH_TIME, MAX_DASH_TIME);
                     hopping = false;
+                    pierced.clear();
                     planRam();
                     phase = 2;
                     phaseTicks = 0;
@@ -268,10 +274,12 @@ public class DiscoloredRamGoal extends Goal {
                 java.util.List<net.minecraft.world.entity.LivingEntity> nearbyEntities = entity.level().getEntitiesOfClass(
                         net.minecraft.world.entity.LivingEntity.class,
                         hitArea,
-                        e -> e != entity && e.isAlive()
+                        e -> e != entity && e.isAlive() && !e.isSpectator()
                 );
 
                 for (net.minecraft.world.entity.LivingEntity hitEntity : nearbyEntities) {
+                    if (pierced.contains(hitEntity.getUUID())) continue;
+
                     AABB victimBox = hitEntity.getBoundingBox();
                     boolean touching = victimBox.intersects(bodyBox)
                             || victimBox.contains(rodStart)
@@ -289,17 +297,8 @@ public class DiscoloredRamGoal extends Goal {
                         }
                     }
 
-                    boolean damageDealt = hitEntity.hurt(entity.damageSources().mobAttack(entity), 6.0F);
-
-                    if (hitEntity instanceof BronzeEntity && !hitEntity.isAlive() && !entity.level().isClientSide) {
-                        ItemStack disc = new ItemStack(RNItems.MUSIC_DISC_SINNER.get());
-                        ItemEntity itemEntity = new ItemEntity(
-                                entity.level(),
-                                hitEntity.getX(), hitEntity.getY(), hitEntity.getZ(),
-                                disc
-                        );
-                        entity.level().addFreshEntity(itemEntity);
-                    }
+                    pierced.add(hitEntity.getUUID());
+                    BronzeEntity.hurtWithSinnerDrop(hitEntity, entity.damageSources().mobAttack(entity), 6.0F);
 
                     if (shouldStun) {
                         if (hitEntity instanceof Player player) {
@@ -311,16 +310,10 @@ public class DiscoloredRamGoal extends Goal {
                         return;
                     }
 
-                    if (damageDealt || !shouldStun) {
-                        double knockbackStrength = 0.5;
-                        hitEntity.knockback(knockbackStrength,
-                                -dashDirection.x,
-                                -dashDirection.z);
-                    }
+                    hitEntity.knockback(0.5, -dashDirection.x, -dashDirection.z);
 
-                    stop();
-                    entity.holdAfterRam(HIT_HOLD_TICKS);
-                    return;
+                    // Keep going: a hit never ends the ram, so it plows through a whole wave.
+                    dashTime = Math.min(MAX_PIERCE_DASH_TICKS, Math.max(dashTime, phaseTicks + PIERCE_TAIL_TICKS));
                 }
 
                 if (arcMode && airborneSeen && entity.onGround() && arcTick > 3) {
@@ -518,6 +511,9 @@ public class DiscoloredRamGoal extends Goal {
             }
         }
         entity.setDeltaMovement(Vec3.ZERO);
+        if (phase == 2 && !pierced.isEmpty()) {
+            entity.holdAfterRam(HIT_HOLD_TICKS);
+        }
         entity.resetFallDistance();
         phase = 0;
         hopping = false;
