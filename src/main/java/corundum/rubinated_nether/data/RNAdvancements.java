@@ -435,7 +435,7 @@ public class RNAdvancements extends AdvancementProvider {
 
 			AdvancementHolder rubinousOmen = Advancement.Builder.advancement()
 					.parent(rubinateItem)
-					.display(Items.OMINOUS_BOTTLE,
+					.display(RNItems.RUBINOUS_OMEN_ICON.get(),
 							Component.translatable("advancements.rubinated_nether.rubinous_omen.title"),
 							Component.translatable("advancements.rubinated_nether.rubinous_omen.description"),
 							null,

@@ -28,7 +28,7 @@
     },
     "icon": {
       "count": 1,
-      "id": "minecraft:ominous_bottle"
+      "id": "rubinated_nether:rubinous_omen_icon"
     },
     "title": {
       "translate": "advancements.rubinated_nether.rubinous_omen.title"
