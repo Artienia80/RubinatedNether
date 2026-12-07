@@ -5,7 +5,12 @@ import corundum.rubinated_nether.content.RNEffects;
 import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.networking.RealmFloatPayload;
 import corundum.rubinated_nether.utils.RealmIsolation;
-import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
+import corundum.rubinated_nether.utils.RubinatedText;
+import io.netty.buffer.Unpooled;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.chat.Style;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,8 +54,8 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -114,8 +119,8 @@ public class RealmIsolationHandler {
             if (other == joined || RealmIsolation.canSee(joined, other)) {
                 continue;
             }
-            joined.connection.send(new ClientboundPlayerInfoRemovePacket(List.of(other.getUUID())));
-            other.connection.send(new ClientboundPlayerInfoRemovePacket(List.of(joined.getUUID())));
+            setScript(joined, other, true);
+            setScript(other, joined, true);
         }
     }
 
@@ -148,13 +153,27 @@ public class RealmIsolationHandler {
             if (wasVisible == nowVisible) {
                 continue;
             }
-            if (nowVisible) {
-                other.connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(player)));
-                player.connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(other)));
-            } else {
-                other.connection.send(new ClientboundPlayerInfoRemovePacket(List.of(player.getUUID())));
-                player.connection.send(new ClientboundPlayerInfoRemovePacket(List.of(other.getUUID())));
+            setScript(other, player, !nowVisible);
+            setScript(player, other, !nowVisible);
+        }
+    }
+
+    private static void setScript(ServerPlayer viewer, ServerPlayer subject, boolean scripted) {
+        Component name = scripted
+                ? Component.literal(subject.getGameProfile().getName()).withStyle(Style.EMPTY.withFont(RubinatedText.RUBIN_FONT))
+                : subject.getTabListDisplayName();
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), viewer.server.registryAccess());
+        try {
+            buf.writeEnumSet(EnumSet.of(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME), ClientboundPlayerInfoUpdatePacket.Action.class);
+            buf.writeVarInt(1);
+            buf.writeUUID(subject.getUUID());
+            buf.writeBoolean(name != null);
+            if (name != null) {
+                ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, name);
             }
+            viewer.connection.send(ClientboundPlayerInfoUpdatePacket.STREAM_CODEC.decode(buf));
+        } finally {
+            buf.release();
         }
     }
 

@@ -68,9 +68,11 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
+import java.nio.FloatBuffer;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.system.MemoryUtil;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -177,6 +179,7 @@ public final class RubinateRealmRenderer {
 	private static int cellTexId = -1;
 	private static int cellTexW;
 	private static int cellTexH;
+	private static FloatBuffer cellUpload;
 	private static int cellGeneration = -1;
 	private static float cellTime = Float.NaN;
 	private static float cellProgress = Float.NaN;
@@ -701,6 +704,10 @@ public final class RubinateRealmRenderer {
 			cellTexW = 0;
 			cellTexH = 0;
 		}
+		if (cellUpload != null) {
+			MemoryUtil.memFree(cellUpload);
+			cellUpload = null;
+		}
 	}
 	private static TextureTarget syncTarget(TextureTarget target, RenderTarget main) {
 		if (target == null) {
@@ -1039,18 +1046,21 @@ public final class RubinateRealmRenderer {
 			float pix = 2.0F * baseTan / (float) Math.max(1, Minecraft.getInstance().getWindow().getHeight());
 			if (CELLS.configure(pix, RealmCellData.layerMask(progress, culled))) {
 				float time = RenderSystem.getShaderGameTime();
+				boolean ready = true;
 				if (cellTexId == -1 || cellGeneration != CELLS.generation || time != cellTime || progress != cellProgress
 						|| culled != cellCulled || occupancy != cellOccupancy || fill != cellFill) {
 					CELLS.update(time, progress, culled, occupancy, fill);
-					uploadCells();
-					cellGeneration = CELLS.generation;
-					cellTime = time;
-					cellProgress = progress;
-					cellCulled = culled;
-					cellOccupancy = occupancy;
-					cellFill = fill;
+					ready = uploadCells();
+					if (ready) {
+						cellGeneration = CELLS.generation;
+						cellTime = time;
+						cellProgress = progress;
+						cellCulled = culled;
+						cellOccupancy = occupancy;
+						cellFill = fill;
+					}
 				}
-				on = true;
+				on = ready;
 			}
 		}
 		shader.safeGetUniform("CellOn").set(on ? 1.0F : 0.0F);
@@ -1059,24 +1069,42 @@ public final class RubinateRealmRenderer {
 			shader.setSampler("CellData", cellTexId);
 		}
 	}
-	private static void uploadCells() {
+	private static boolean uploadCells() {
+		int count = CELLS.width * CELLS.height * 4;
+		if (count <= 0 || CELLS.texels.length < count) {
+			return false;
+		}
+		if (cellUpload == null || cellUpload.capacity() < count) {
+			if (cellUpload != null) {
+				MemoryUtil.memFree(cellUpload);
+			}
+			cellUpload = MemoryUtil.memAllocFloat(count);
+		}
+		cellUpload.clear();
+		cellUpload.put(CELLS.texels, 0, count);
+		cellUpload.flip();
 		if (cellTexId == -1) {
 			cellTexId = GlStateManager._genTexture();
 			cellTexW = 0;
 			cellTexH = 0;
 		}
 		GlStateManager._bindTexture(cellTexId);
+		GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+		GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+		GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+		GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
 		if (cellTexW != CELLS.width || cellTexH != CELLS.height) {
 			GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
 			GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
 			GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
 			GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-			GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA32F, CELLS.width, CELLS.height, 0, GL11.GL_RGBA, GL11.GL_FLOAT, CELLS.texels);
+			GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA32F, CELLS.width, CELLS.height, 0, GL11.GL_RGBA, GL11.GL_FLOAT, cellUpload);
 			cellTexW = CELLS.width;
 			cellTexH = CELLS.height;
 		} else {
-			GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, CELLS.width, CELLS.height, GL11.GL_RGBA, GL11.GL_FLOAT, CELLS.texels);
+			GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, CELLS.width, CELLS.height, GL11.GL_RGBA, GL11.GL_FLOAT, cellUpload);
 		}
+		return true;
 	}
 	private static boolean runningAt(Event event, double now) {
 		if (event.mode == RubinateRealmPayload.MODE_HOLD) return true;
