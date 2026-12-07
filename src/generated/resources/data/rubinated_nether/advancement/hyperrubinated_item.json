@@ -27,8 +27,11 @@
       "translate": "advancements.rubinated_nether.hyperrubinated_item.description"
     },
     "icon": {
+      "components": {
+        "minecraft:rarity": "rubinated_nether:ruby"
+      },
       "count": 1,
-      "id": "rubinated_nether:ruby"
+      "id": "minecraft:netherite_sword"
     },
     "title": {
       "translate": "advancements.rubinated_nether.hyperrubinated_item.title"

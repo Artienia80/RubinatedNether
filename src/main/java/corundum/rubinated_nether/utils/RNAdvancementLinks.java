@@ -32,7 +32,7 @@ public final class RNAdvancementLinks {
 
 	private static final Map<ResourceLocation, List<ResourceLocation>> EXTRA_PARENTS = Map.of(
 			RubinatedNether.id("offer_ritual_offering"), List.of(RubinatedNether.id("baptise_rod")),
-			RubinatedNether.id("add_module"), List.of(RubinatedNether.id("drill_endurance"), RubinatedNether.id("jackhammer_obsidian"))
+			RubinatedNether.id("fuel_up"), List.of(RubinatedNether.id("drill_endurance"), RubinatedNether.id("chainsaw_timber"))
 	);
 
 	private static final Map<ResourceLocation, ResourceLocation> ALIGNED_CHILD = Map.of(

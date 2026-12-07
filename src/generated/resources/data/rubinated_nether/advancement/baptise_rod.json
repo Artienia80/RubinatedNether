@@ -27,6 +27,9 @@
       "translate": "advancements.rubinated_nether.baptise_rod.description"
     },
     "icon": {
+      "components": {
+        "minecraft:custom_model_data": 1
+      },
       "count": 1,
       "id": "rubinated_nether:ruby_brazier"
     },

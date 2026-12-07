@@ -25,6 +25,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.BlockItemStateProperties;
@@ -136,7 +137,7 @@ public class RNAdvancements extends AdvancementProvider {
 							Component.translatable("advancements.rubinated_nether.construct_gearbox.title"),
 							Component.translatable("advancements.rubinated_nether.construct_gearbox.description"),
 							null,
-							AdvancementType.TASK, true, true, false)
+							AdvancementType.GOAL, true, true, false)
 					.requirements(AdvancementRequirements.Strategy.AND)
 					.addCriterion("construct_gearbox", RecipeCraftedTrigger.TriggerInstance.craftedItem(RubinatedNether.id("bronze_gearbox")))
 					.save(consumer, RubinatedNether.id("construct_gearbox"), existingFileHelper);
@@ -147,7 +148,7 @@ public class RNAdvancements extends AdvancementProvider {
 							Component.translatable("advancements.rubinated_nether.construct_strongbox.title"),
 							Component.translatable("advancements.rubinated_nether.construct_strongbox.description"),
 							null,
-							AdvancementType.TASK, true, true, false)
+							AdvancementType.GOAL, true, true, false)
 					.requirements(AdvancementRequirements.Strategy.AND)
 					.addCriterion("construct_strongbox", RecipeCraftedTrigger.TriggerInstance.craftedItem(RubinatedNether.id("bronze_strongbox")))
 					.save(consumer, RubinatedNether.id("construct_strongbox"), existingFileHelper);
@@ -192,7 +193,7 @@ public class RNAdvancements extends AdvancementProvider {
 							Component.translatable("advancements.rubinated_nether.carry_sealed_vase.title"),
 							Component.translatable("advancements.rubinated_nether.carry_sealed_vase.description"),
 							null,
-							AdvancementType.TASK, true, true, false)
+							AdvancementType.CHALLENGE, true, true, false)
 					.requirements(AdvancementRequirements.Strategy.AND)
 					.addCriterion("carry_sealed_vase",
 							PlayerTrigger.TriggerInstance.located(
@@ -310,27 +311,13 @@ public class RNAdvancements extends AdvancementProvider {
 											.setY(MinMaxBounds.Doubles.atMost(-250314))))
 					.save(consumer, RubinatedNether.id("chainsaw_timber"), existingFileHelper);
 
-			AdvancementHolder addModule = Advancement.Builder.advancement()
-					.parent(chainsawTimber)
-					.display(Items.NETHERITE_SCRAP,
-							Component.translatable("advancements.rubinated_nether.add_module.title"),
-							Component.translatable("advancements.rubinated_nether.add_module.description"),
-							null,
-							AdvancementType.TASK, true, true, false)
-					.requirements(AdvancementRequirements.Strategy.AND)
-					.addCriterion("add_module",
-							PlayerTrigger.TriggerInstance.located(
-									LocationPredicate.Builder.location()
-											.setY(MinMaxBounds.Doubles.atMost(-250314))))
-					.save(consumer, RubinatedNether.id("add_module"), existingFileHelper);
-
 			AdvancementHolder fuelUp = Advancement.Builder.advancement()
-					.parent(addModule)
+					.parent(jackhammerObsidian)
 					.display(RNBlocks.MOLTEN_RUBY_BLOCK.get(),
 							Component.translatable("advancements.rubinated_nether.fuel_up.title"),
 							Component.translatable("advancements.rubinated_nether.fuel_up.description"),
 							null,
-							AdvancementType.TASK, true, true, false)
+							AdvancementType.CHALLENGE, true, true, false)
 					.requirements(AdvancementRequirements.Strategy.AND)
 					.addCriterion("fuel_up",
 							PlayerTrigger.TriggerInstance.located(
@@ -349,9 +336,12 @@ public class RNAdvancements extends AdvancementProvider {
 					.addCriterion("bronze_rod", InventoryChangeTrigger.TriggerInstance.hasItems(RNItems.BRONZE_ROD.get()))
 					.save(consumer, RubinatedNether.id("bronze_rod"), existingFileHelper);
 
+			ItemStack filledBrazierIcon = new ItemStack(RNBlocks.BRAZIER.get());
+			filledBrazierIcon.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(1));
+
 			AdvancementHolder baptiseRod = Advancement.Builder.advancement()
 					.parent(bronzeRod)
-					.display(RNBlocks.BRAZIER.get(),
+					.display(filledBrazierIcon,
 							Component.translatable("advancements.rubinated_nether.baptise_rod.title"),
 							Component.translatable("advancements.rubinated_nether.baptise_rod.description"),
 							null,
@@ -362,6 +352,34 @@ public class RNAdvancements extends AdvancementProvider {
 									LocationPredicate.Builder.location()
 											.setY(MinMaxBounds.Doubles.atMost(-250314))))
 					.save(consumer, RubinatedNether.id("baptise_rod"), existingFileHelper);
+
+			AdvancementHolder summerVacation = Advancement.Builder.advancement()
+					.parent(baptiseRod)
+					.display(Items.LAVA_BUCKET,
+							Component.translatable("advancements.rubinated_nether.summer_vacation.title"),
+							Component.translatable("advancements.rubinated_nether.summer_vacation.description"),
+							null,
+							AdvancementType.CHALLENGE, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("summer_vacation",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("summer_vacation"), existingFileHelper);
+
+			AdvancementHolder dowsing = Advancement.Builder.advancement()
+					.parent(ResourceLocation.withDefaultNamespace("nether/obtain_blaze_rod"))
+					.display(RNItems.DOWSING_ICON.get(),
+							Component.translatable("advancements.rubinated_nether.dowsing.title"),
+							Component.translatable("advancements.rubinated_nether.dowsing.description"),
+							null,
+							AdvancementType.GOAL, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("dowsing",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("dowsing"), existingFileHelper);
 
 			AdvancementHolder blankSlate = Advancement.Builder.advancement()
 					.parent(rubinatedNetherRoot)
@@ -472,6 +490,9 @@ public class RNAdvancements extends AdvancementProvider {
 					.addCriterion("reward", InventoryChangeTrigger.TriggerInstance.hasItems(RNBlocks.RUBINATE_ESSENCE.get()))
 					.save(consumer, RubinatedNether.id("reward"), existingFileHelper);
 
+			ItemStack hyperrubinatedIcon = new ItemStack(Items.NETHERITE_SWORD);
+			hyperrubinatedIcon.set(DataComponents.RARITY, RNRarity.RUBINATED_NETHER_RUBY.get());
+
 			AdvancementHolder rubinateRealm = Advancement.Builder.advancement()
 					.parent(reward)
 					.display(RNBlocks.PRIMORDIAL_RUBINATE.get(),
@@ -488,7 +509,7 @@ public class RNAdvancements extends AdvancementProvider {
 
 			AdvancementHolder hyperrubinatedItem = Advancement.Builder.advancement()
 					.parent(rubinateRealm)
-					.display(RNItems.RUBY.get(),
+					.display(hyperrubinatedIcon,
 							Component.translatable("advancements.rubinated_nether.hyperrubinated_item.title"),
 							Component.translatable("advancements.rubinated_nether.hyperrubinated_item.description"),
 							null,

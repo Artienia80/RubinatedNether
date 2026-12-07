@@ -1,5 +1,5 @@
 {
-  "parent": "rubinated_nether:add_module",
+  "parent": "rubinated_nether:jackhammer_obsidian",
   "criteria": {
     "fuel_up": {
       "conditions": {
@@ -26,6 +26,7 @@
     "description": {
       "translate": "advancements.rubinated_nether.fuel_up.description"
     },
+    "frame": "challenge",
     "icon": {
       "count": 1,
       "id": "rubinated_nether:molten_ruby_block"

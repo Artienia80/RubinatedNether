@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.content.dowsing;
 
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.utils.RNAdvancementAwards;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,6 +36,9 @@ public class DowsingServerHandler {
         }
 
         boolean tracked = TRACKED.containsKey(id);
+        if (!tracked) {
+            RNAdvancementAwards.award(player, "dowsing", "dowsing");
+        }
         if (tracked && player.tickCount % DowsingRods.SEARCH_INTERVAL != 0) {
             return;
         }

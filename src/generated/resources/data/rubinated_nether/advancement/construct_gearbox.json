@@ -12,6 +12,7 @@
     "description": {
       "translate": "advancements.rubinated_nether.construct_gearbox.description"
     },
+    "frame": "goal",
     "icon": {
       "count": 1,
       "id": "rubinated_nether:bronze_gearbox"
