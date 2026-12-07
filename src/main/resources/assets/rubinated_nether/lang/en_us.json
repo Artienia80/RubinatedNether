@@ -37,6 +37,8 @@
   "block.rubinated_nether.stripped_petrified_snag": "Stripped Petrified Snag",
   "block.rubinated_nether.petrified_rind": "Petrified Rind",
   "block.rubinated_nether.stripped_petrified_rind": "Stripped Petrified Rind",
+  "block.rubinated_nether.petrified_roots": "Petrified Roots",
+  "block.rubinated_nether.petrified_roots.rooted": "Rooted %s",
   "block.rubinated_nether.petrified_flags": "Petrified Flags",
   "block.rubinated_nether.petrified_slab": "Petrified Slab",
   "block.rubinated_nether.petrified_stairs": "Petrified Stairs",

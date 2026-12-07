@@ -151,6 +151,11 @@ public class RNBlockStates extends BlockStateProvider {
 		this.axisBlock(RNBlocks.STRIPPED_PETRIFIED_SNAG.get(), modLoc("block/petrified/stripped_petrified_snag"), modLoc("block/petrified/stripped_petrified_snag_top"));
 		this.axisBlock(RNBlocks.PETRIFIED_RIND.get(), modLoc("block/petrified/petrified_snag"), modLoc("block/petrified/petrified_snag"));
 		this.axisBlock(RNBlocks.STRIPPED_PETRIFIED_RIND.get(), modLoc("block/petrified/stripped_petrified_snag"), modLoc("block/petrified/stripped_petrified_snag"));
+		this.simpleBlock(
+				RNBlocks.PETRIFIED_ROOTS.get(),
+				this.models().cubeColumn("petrified_roots", modLoc("block/petrified/petrified_roots_side"), modLoc("block/petrified/petrified_roots_top"))
+						.renderType("minecraft:cutout")
+		);
 		this.subfolder("petrified/", RNBlocks.PETRIFIED_FLAGS);
 		this.slabBlock(
 				RNBlocks.PETRIFIED_SLAB.get(),

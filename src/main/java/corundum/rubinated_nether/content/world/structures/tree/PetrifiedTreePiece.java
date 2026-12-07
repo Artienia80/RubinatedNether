@@ -1,6 +1,8 @@
 package corundum.rubinated_nether.content.world.structures.tree;
 
 import corundum.rubinated_nether.content.RNBlocks;
+import corundum.rubinated_nether.content.blocks.PetrifiedRootsBlock;
+import corundum.rubinated_nether.content.blocks.entities.PetrifiedRootsBlockEntity;
 import corundum.rubinated_nether.content.world.structures.RNStructurePieceTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -209,13 +211,26 @@ public class PetrifiedTreePiece extends StructurePiece {
 				logPos = logPos.above(shift);
 				floor -= 1;
 			}
-			if (logPos.getY() >= floor) {
-				BlockState existing = level.getBlockState(logPos);
-				if (!existing.isAir() && !existing.canBeReplaced()) {
-					continue;
-				}
+			if (logPos.getY() < floor) {
+				placeRoots(level, logPos);
+				continue;
+			}
+			BlockState existing = level.getBlockState(logPos);
+			if (!existing.isAir() && !existing.canBeReplaced()) {
+				continue;
 			}
 			level.setBlock(logPos, RNBlocks.PETRIFIED_SNAG.get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, entry.getValue()), 2);
+		}
+	}
+
+	private static void placeRoots(WorldGenLevel level, BlockPos pos) {
+		BlockState existing = level.getBlockState(pos);
+		BlockState contained = existing.is(Blocks.SOUL_SAND) || existing.is(Blocks.SOUL_SOIL) || existing.is(RNBlocks.SOUL_STARVED_SAND.get())
+				? existing.getBlock().defaultBlockState()
+				: Blocks.SOUL_SAND.defaultBlockState();
+		level.setBlock(pos, RNBlocks.PETRIFIED_ROOTS.get().defaultBlockState().setValue(PetrifiedRootsBlock.FILLED, true), 2);
+		if (level.getBlockEntity(pos) instanceof PetrifiedRootsBlockEntity roots) {
+			roots.setContained(contained);
 		}
 	}
 

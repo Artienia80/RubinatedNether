@@ -83,6 +83,7 @@ public class RNItemModels extends ItemModelProvider {
 				RNBlocks.STRIPPED_PETRIFIED_SNAG,
 				RNBlocks.PETRIFIED_RIND,
 				RNBlocks.STRIPPED_PETRIFIED_RIND,
+				RNBlocks.PETRIFIED_ROOTS,
 				RNBlocks.PETRIFIED_FLAGS,
 				RNBlocks.PETRIFIED_SLAB,
 				RNBlocks.PETRIFIED_STAIRS,

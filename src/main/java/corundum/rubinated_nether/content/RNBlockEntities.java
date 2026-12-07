@@ -10,6 +10,7 @@ import corundum.rubinated_nether.content.blocks.entities.BronzeWinderBlockEntity
 import corundum.rubinated_nether.content.blocks.entities.CofferBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.BronzeHeadBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.FreezerBlockEntity;
+import corundum.rubinated_nether.content.blocks.entities.PetrifiedRootsBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.VaseBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.gearbox.GearboxBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.PrimordialRubinateBlockEntity;
@@ -113,6 +114,16 @@ public class RNBlockEntities {
 			).build(
                     Util.fetchChoiceType(References.BLOCK_ENTITY, "runestone")
             )
+	);
+
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PetrifiedRootsBlockEntity>> PETRIFIED_ROOTS = BLOCK_ENTITY_TYPES.register(
+			"petrified_roots",
+			() -> BlockEntityType.Builder.of(
+					PetrifiedRootsBlockEntity::new,
+					RNBlocks.PETRIFIED_ROOTS.get()
+			).build(
+					Util.fetchChoiceType(References.BLOCK_ENTITY, "petrified_roots")
+			)
 	);
 
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RubinationAltarBlockEntity>> RUBINATION_ALTAR = BLOCK_ENTITY_TYPES.register(

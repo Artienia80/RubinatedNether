@@ -37,6 +37,7 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.STRIPPED_PETRIFIED_SNAG.get(),
 				RNBlocks.PETRIFIED_RIND.get(),
 				RNBlocks.STRIPPED_PETRIFIED_RIND.get(),
+				RNBlocks.PETRIFIED_ROOTS.get(),
 				RNBlocks.PETRIFIED_FLAGS.get(),
 				RNBlocks.PETRIFIED_SLAB.get(),
 				RNBlocks.PETRIFIED_STAIRS.get(),
@@ -94,7 +95,34 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.PETRIFIED_SNAG.get(),
 				RNBlocks.STRIPPED_PETRIFIED_SNAG.get(),
 				RNBlocks.PETRIFIED_RIND.get(),
-				RNBlocks.STRIPPED_PETRIFIED_RIND.get()
+				RNBlocks.STRIPPED_PETRIFIED_RIND.get(),
+				RNBlocks.PETRIFIED_ROOTS.get()
+		);
+		this.tag(RNTags.Blocks.PETRIFIED_ROOTS_FILLERS).add(
+				Blocks.SAND,
+				Blocks.RED_SAND,
+				Blocks.GRAVEL,
+				Blocks.WHITE_CONCRETE_POWDER,
+				Blocks.ORANGE_CONCRETE_POWDER,
+				Blocks.MAGENTA_CONCRETE_POWDER,
+				Blocks.LIGHT_BLUE_CONCRETE_POWDER,
+				Blocks.YELLOW_CONCRETE_POWDER,
+				Blocks.LIME_CONCRETE_POWDER,
+				Blocks.PINK_CONCRETE_POWDER,
+				Blocks.GRAY_CONCRETE_POWDER,
+				Blocks.LIGHT_GRAY_CONCRETE_POWDER,
+				Blocks.CYAN_CONCRETE_POWDER,
+				Blocks.PURPLE_CONCRETE_POWDER,
+				Blocks.BLUE_CONCRETE_POWDER,
+				Blocks.BROWN_CONCRETE_POWDER,
+				Blocks.GREEN_CONCRETE_POWDER,
+				Blocks.RED_CONCRETE_POWDER,
+				Blocks.BLACK_CONCRETE_POWDER,
+				Blocks.SOUL_SAND,
+				Blocks.SOUL_SOIL,
+				RNBlocks.SOUL_STARVED_SAND.get(),
+				RNBlocks.CINDER.get(),
+				RNBlocks.SHRINE_STONE_RUBBLE.get()
 		);
 		this.tag(BlockTags.SLABS).add(RNBlocks.PETRIFIED_SLAB.get(), RNBlocks.MORION_SLAB.get(), RNBlocks.SMOOTH_MORION_SLAB.get(),
 				RNBlocks.QUARTZ_TILES_SLAB.get(), RNBlocks.MORION_TILES_SLAB.get(), RNBlocks.CHECKERED_TILES_SLAB.get(), RNBlocks.QUARTZ_MOSAIC_SLAB.get(), RNBlocks.MORION_MOSAIC_SLAB.get(), RNBlocks.CHECKERED_MOSAIC_SLAB.get(),

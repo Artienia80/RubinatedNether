@@ -66,6 +66,8 @@ public final class RNTags {
 
 		public static final TagKey<Block> SOUL_BLOCKS = createTag(Registries.BLOCK, "soul_blocks");
 
+		public static final TagKey<Block> PETRIFIED_ROOTS_FILLERS = createTag(Registries.BLOCK, "petrified_roots_fillers");
+
 		/** Ground Soul Muscari can survive on, generate on and be grown on. */
 		public static final TagKey<Block> SOUL_MUSCARI_PLANTABLE = createTag(Registries.BLOCK, "soul_muscari_plantable");
 

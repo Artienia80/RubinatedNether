@@ -11,6 +11,7 @@ import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNItems;
 import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.blocks.BronzeHeadBlock;
+import corundum.rubinated_nether.content.blocks.PetrifiedRootsBlock;
 import corundum.rubinated_nether.content.blocks.TarnishingBronze;
 import corundum.rubinated_nether.content.items.WaxableBlockItem;
 import net.minecraft.advancements.critereon.StatePropertiesPredicate;
@@ -55,6 +56,15 @@ public class RNBlockLoot extends BlockLootSubProvider {
 		this.petrifiedLogDrops(RNBlocks.STRIPPED_PETRIFIED_SNAG.get());
 		this.petrifiedLogDrops(RNBlocks.PETRIFIED_RIND.get());
 		this.petrifiedLogDrops(RNBlocks.STRIPPED_PETRIFIED_RIND.get());
+		this.add(
+				RNBlocks.PETRIFIED_ROOTS.get(),
+				LootTable.lootTable().withPool(
+						this.petrifiedLogPool(RNBlocks.PETRIFIED_ROOTS.get()).when(
+								LootItemBlockStatePropertyCondition.hasBlockStateProperties(RNBlocks.PETRIFIED_ROOTS.get())
+										.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(PetrifiedRootsBlock.STRIPPED, false))
+						)
+				)
+		);
 		this.dropSelf(RNBlocks.PETRIFIED_FLAGS.get());
 		this.dropSelf(RNBlocks.PETRIFIED_STAIRS.get());
 		this.dropSelf(RNBlocks.PETRIFIED_WALL.get());
@@ -403,21 +413,20 @@ public class RNBlockLoot extends BlockLootSubProvider {
 	}
 
 	private void petrifiedLogDrops(Block block) {
-		this.add(
-				block,
-				LootTable.lootTable().withPool(
-						LootPool.lootPool().add(
-								AlternativesEntry.alternatives(
-										LootItem.lootTableItem(block)
-												.when(MatchTool.toolMatches(ItemPredicate.Builder.item().of(ItemTags.PICKAXES)))
-												.when(ExplosionCondition.survivesExplosion()),
-										this.applyExplosionDecay(
-												block,
-												LootItem.lootTableItem(RNItems.NETHER_MORION.get())
-														.when(MatchTool.toolMatches(ItemPredicate.Builder.item().of(RNTags.Items.PETRIFIED_AXES)))
-														.apply(ApplyBonusCount.addOreBonusCount(registries.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE)))
-										)
-								)
+		this.add(block, LootTable.lootTable().withPool(this.petrifiedLogPool(block)));
+	}
+
+	private LootPool.Builder petrifiedLogPool(Block block) {
+		return LootPool.lootPool().add(
+				AlternativesEntry.alternatives(
+						LootItem.lootTableItem(block)
+								.when(MatchTool.toolMatches(ItemPredicate.Builder.item().of(ItemTags.PICKAXES)))
+								.when(ExplosionCondition.survivesExplosion()),
+						this.applyExplosionDecay(
+								block,
+								LootItem.lootTableItem(RNItems.NETHER_MORION.get())
+										.when(MatchTool.toolMatches(ItemPredicate.Builder.item().of(RNTags.Items.PETRIFIED_AXES)))
+										.apply(ApplyBonusCount.addOreBonusCount(registries.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE)))
 						)
 				)
 		);

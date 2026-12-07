@@ -271,6 +271,20 @@ public class RNBlocks {
 			() -> new PetrifiedLogBlock(STRIPPED_PETRIFIED_RIND, petrified())
 	);
 
+	public static final DeferredBlock<PetrifiedRootsBlock> PETRIFIED_ROOTS = registerBlockAndItem(
+			"petrified_roots",
+			() -> new PetrifiedRootsBlock(
+					BlockBehaviour.Properties.of()
+							.mapColor(MapColor.WOOD)
+							.instrument(NoteBlockInstrument.BASEDRUM)
+							.sound(SoundType.STONE)
+							.strength(2.0F, 6.0F)
+							.noOcclusion()
+							.isSuffocating((state, level, pos) -> state.getValue(PetrifiedRootsBlock.STRIPPED))
+							.isViewBlocking((state, level, pos) -> state.getValue(PetrifiedRootsBlock.STRIPPED))
+			)
+	);
+
 	public static final DeferredBlock<Block> PETRIFIED_FLAGS = registerBlockAndItem(
 			"petrified_flags",
 			() -> new Block(petrified())
