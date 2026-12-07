@@ -722,6 +722,9 @@
           }
         }
       ]
+    },
+    {
+      "processor_type": "rubinated_nether:center_pedestal_match"
     }
   ]
 }

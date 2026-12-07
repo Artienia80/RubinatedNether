@@ -13,14 +13,19 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.NoiseColumn;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
@@ -89,29 +94,23 @@ public class RubinationShrineStructure extends Structure {
 		}
 
 		Columns columns = new Columns(context);
-		int top = box.maxY();
-		for (int x = box.minX(); x <= box.maxX(); x++) {
-			for (int z = box.minZ(); z <= box.maxZ(); z++) {
-				NoiseColumn column = columns.get(x, z);
-				for (int y = top + 1; y <= top + clearanceHeight; y++) {
-					if (!column.getBlock(y).isAir()) {
-						return "obstructed above entrance at " + x + "," + y + "," + z;
-					}
+		String expectedFailure = null;
+		for (int offset = 0; offset <= levelSearchRange; offset++) {
+			int[] candidates = offset == 0
+					? new int[]{expectedLavaLevel}
+					: new int[]{expectedLavaLevel + offset, expectedLavaLevel - offset};
+			for (int level : candidates) {
+				String failure = openAreaFailure(columns, box, level);
+				if (failure == null) {
+					chosenLevel[0] = level;
+					return null;
+				}
+				if (offset == 0) {
+					expectedFailure = failure;
 				}
 			}
 		}
-
-		for (int offset = 0; offset <= levelSearchRange; offset++) {
-			if (ringIsOpenLava(columns, box, expectedLavaLevel + offset)) {
-				chosenLevel[0] = expectedLavaLevel + offset;
-				return null;
-			}
-			if (offset > 0 && ringIsOpenLava(columns, box, expectedLavaLevel - offset)) {
-				chosenLevel[0] = expectedLavaLevel - offset;
-				return null;
-			}
-		}
-		return "no open lava ring near level " + expectedLavaLevel;
+		return expectedFailure;
 	}
 
 	private boolean nearBasaltDeltas(GenerationContext context, BoundingBox box) {
@@ -134,27 +133,30 @@ public class RubinationShrineStructure extends Structure {
 		return false;
 	}
 
-	private boolean ringIsOpenLava(Columns columns, BoundingBox box, int level) {
+	private String openAreaFailure(Columns columns, BoundingBox box, int level) {
 		int width = perimeterWidth;
 		int top = box.maxY() + clearanceHeight;
 		for (int x = box.minX() - width; x <= box.maxX() + width; x++) {
 			for (int z = box.minZ() - width; z <= box.maxZ() + width; z++) {
 				boolean insideFootprint = x >= box.minX() && x <= box.maxX() && z >= box.minZ() && z <= box.maxZ();
-				if (insideFootprint) {
-					continue;
-				}
+				String area = insideFootprint ? "footprint" : "ring";
 				NoiseColumn column = columns.get(x, z);
 				if (!column.getBlock(level).is(Blocks.LAVA)) {
-					return false;
+					return area + " is not lava at " + x + "," + level + "," + z + " (level " + level + ")";
 				}
 				for (int y = level + 1; y <= top; y++) {
 					if (!column.getBlock(y).isAir()) {
-						return false;
+						return area + " obstructed at " + x + "," + y + "," + z + " (level " + level + ")";
 					}
 				}
 			}
 		}
-		return true;
+		return null;
+	}
+
+	@Override
+	public void afterPlace(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator, RandomSource random, BoundingBox box, ChunkPos chunkPos, PiecesContainer pieces) {
+		ShrineVariant.apply(level, box, pieces.pieces());
 	}
 
 	@Override

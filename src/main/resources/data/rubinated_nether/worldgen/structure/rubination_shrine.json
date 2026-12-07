@@ -1,5 +1,5 @@
 {
-  "type": "minecraft:jigsaw",
+  "type": "rubinated_nether:rubination_shrine",
   "biomes": "#rubinated_nether:has_structure/rubination_shrine",
   "step": "top_layer_modification",
   "spawn_overrides": {
@@ -43,5 +43,9 @@
     "absolute": 13
   },
   "max_distance_from_center": 128,
-  "use_expansion_hack": false
+  "use_expansion_hack": false,
+  "perimeter_width": 6,
+  "expected_lava_level": 31,
+  "lava_level_search_range": 0,
+  "clearance_height": 28
 }

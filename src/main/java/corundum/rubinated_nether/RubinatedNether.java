@@ -18,6 +18,7 @@ import corundum.rubinated_nether.content.recipe.RNRecipeCategories;
 import corundum.rubinated_nether.content.recipe.RNRecipeSerializers;
 import corundum.rubinated_nether.content.trim.RNTrimMaterials;
 import corundum.rubinated_nether.content.world.structures.RNStructurePieceTypes;
+import corundum.rubinated_nether.content.world.structures.RNStructureProcessorTypes;
 import corundum.rubinated_nether.content.world.structures.RNStructureTypes;
 import corundum.rubinated_nether.content.world.structures.shrine.RubinationShrineStructure;
 import corundum.rubinated_nether.data.RNData;
@@ -73,6 +74,7 @@ public class RubinatedNether {
             RNLootModifiers.LOOT_MODIFIERS,
             RNStructureTypes.STRUCTURE_TYPES,
             RNStructurePieceTypes.STRUCTURE_PIECE_TYPES,
+            RNStructureProcessorTypes.STRUCTURE_PROCESSOR_TYPES,
             RNFeatures.FEATURES,
             RNPotions.POTIONS
     );
