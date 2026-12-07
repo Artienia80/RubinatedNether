@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.content.entity.goals;
 
 import corundum.rubinated_nether.content.RNItems;
+import corundum.rubinated_nether.content.RNSoundEvents;
 import corundum.rubinated_nether.content.TarnishStage;
 import corundum.rubinated_nether.content.entity.BronzeEntity;
 import net.minecraft.core.BlockPos;
@@ -135,7 +136,12 @@ public class DiscoloredRamGoal extends Goal {
         // Put the rod into ram position right away so the whole aiming phase is visibly a wind-up
         if (!entity.level().isClientSide) {
             entity.level().broadcastEntityEvent(entity, BronzeEntity.RAM_START);
+            playSound(RNSoundEvents.BRONZE_RAM_CHARGE.get(), 1.2F);
         }
+    }
+
+    private void playSound(net.minecraft.sounds.SoundEvent sound, float volume) {
+        entity.level().playSound(null, entity.blockPosition(), sound, net.minecraft.sounds.SoundSource.HOSTILE, volume, 0.95F + entity.getRandom().nextFloat() * 0.1F);
     }
 
     // The player is almost straight overhead: ramming up at that angle is awkward, so prefer stepping aside first.
@@ -233,6 +239,7 @@ public class DiscoloredRamGoal extends Goal {
                     planRam();
                     phase = 2;
                     phaseTicks = 0;
+                    playSound(RNSoundEvents.BRONZE_RAM_LAUNCH.get(), 1.4F);
                 }
                 break;
 

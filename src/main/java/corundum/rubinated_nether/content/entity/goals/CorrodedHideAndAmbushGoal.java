@@ -1,12 +1,14 @@
 package corundum.rubinated_nether.content.entity.goals;
 
 import corundum.rubinated_nether.content.RNItems;
+import corundum.rubinated_nether.content.RNSoundEvents;
 import corundum.rubinated_nether.content.TarnishStage;
 import corundum.rubinated_nether.content.entity.BronzeEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -135,7 +137,12 @@ public class CorrodedHideAndAmbushGoal extends Goal {
 
         if (!entity.level().isClientSide) {
             entity.level().broadcastEntityEvent(entity, (byte) 76);
+            playSound(RNSoundEvents.BRONZE_BURROW.get(), 1.2F);
         }
+    }
+
+    private void playSound(net.minecraft.sounds.SoundEvent sound, float volume) {
+        entity.level().playSound(null, entity.blockPosition(), sound, SoundSource.HOSTILE, volume, 0.9F + entity.getRandom().nextFloat() * 0.2F);
     }
 
     @Override
@@ -188,6 +195,9 @@ public class CorrodedHideAndAmbushGoal extends Goal {
                 updatePhysics();
                 walkTo(route.get(routeIndex));
                 spawnDust(4, 0.2, 0.05, 0.02);
+                if (stateTicks % 6 == 0) {
+                    playSound(RNSoundEvents.BRONZE_TUNNEL.get(), 1.0F);
+                }
             }
 
             case 3 -> {
@@ -257,6 +267,7 @@ public class CorrodedHideAndAmbushGoal extends Goal {
 
         if (!entity.level().isClientSide) {
             entity.level().broadcastEntityEvent(entity, (byte) 81);
+            playSound(RNSoundEvents.BRONZE_BURROW_UP.get(), 1.5F);
         }
     }
 

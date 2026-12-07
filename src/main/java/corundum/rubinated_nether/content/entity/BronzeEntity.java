@@ -1516,17 +1516,21 @@ public class BronzeEntity extends TarnishingEntity {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.SILVERFISH_AMBIENT;
+        return RNSoundEvents.BRONZE_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource damageSource) {
-        return SoundEvents.SILVERFISH_HURT;
+        return RNSoundEvents.BRONZE_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.SILVERFISH_DEATH;
+        return switch (this.getTarnishLevel()) {
+            case DISCOLORED -> RNSoundEvents.BRONZE_DEATH_WEATHERED.get();
+            case CORRODED, TARNISHED -> RNSoundEvents.BRONZE_DEATH_OXIDIZED.get();
+            default -> RNSoundEvents.BRONZE_DEATH.get();
+        };
     }
 
     @Override

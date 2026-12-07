@@ -31,5 +31,148 @@
 				"type": "event"
 			}
 		]
+	},
+	"bronze_hurt": {
+		"subtitle": "subtitles.rubinated_nether.bronze_hurt",
+		"sounds": [
+			{
+				"name": "minecraft:entity.iron_golem.hurt",
+				"type": "event",
+				"pitch": 1.6
+			}
+		]
+	},
+	"bronze_death": {
+		"subtitle": "subtitles.rubinated_nether.bronze_death",
+		"sounds": [
+			{
+				"name": "minecraft:block.copper.break",
+				"type": "event",
+				"pitch": 1.5
+			},
+			{
+				"name": "minecraft:entity.iron_golem.death",
+				"type": "event",
+				"pitch": 1.8,
+				"volume": 0.7
+			}
+		]
+	},
+	"bronze_death_weathered": {
+		"subtitle": "subtitles.rubinated_nether.bronze_death",
+		"sounds": [
+			{
+				"name": "minecraft:block.copper.break",
+				"type": "event",
+				"pitch": 1.2
+			},
+			{
+				"name": "minecraft:entity.iron_golem.death",
+				"type": "event",
+				"pitch": 1.5,
+				"volume": 0.7
+			}
+		]
+	},
+	"bronze_death_oxidized": {
+		"subtitle": "subtitles.rubinated_nether.bronze_death",
+		"sounds": [
+			{
+				"name": "minecraft:block.copper.break",
+				"type": "event",
+				"pitch": 0.9
+			},
+			{
+				"name": "minecraft:entity.iron_golem.death",
+				"type": "event",
+				"pitch": 1.2,
+				"volume": 0.7
+			}
+		]
+	},
+	"bronze_burrow": {
+		"subtitle": "subtitles.rubinated_nether.bronze_burrow",
+		"sounds": [
+			{
+				"name": "minecraft:block.rooted_dirt.break",
+				"type": "event",
+				"pitch": 0.8,
+				"volume": 1.2
+			}
+		]
+	},
+	"bronze_tunnel": {
+		"subtitle": "subtitles.rubinated_nether.bronze_tunnel",
+		"sounds": [
+			{
+				"name": "minecraft:block.gravel.step",
+				"type": "event",
+				"pitch": 0.6,
+				"volume": 0.8
+			}
+		]
+	},
+	"bronze_burrow_up": {
+		"subtitle": "subtitles.rubinated_nether.bronze_burrow_up",
+		"sounds": [
+			{
+				"name": "minecraft:block.piston.extend",
+				"type": "event",
+				"pitch": 0.8
+			}
+		]
+	},
+	"bronze_ram_charge": {
+		"subtitle": "subtitles.rubinated_nether.bronze_ram_charge",
+		"sounds": [
+			{
+				"name": "minecraft:item.crossbow.loading_middle",
+				"type": "event",
+				"pitch": 0.8
+			}
+		]
+	},
+	"bronze_ram_launch": {
+		"subtitle": "subtitles.rubinated_nether.bronze_ram_launch",
+		"sounds": [
+			{
+				"name": "minecraft:item.trident.riptide_1",
+				"type": "event",
+				"pitch": 0.9
+			},
+			{
+				"name": "minecraft:item.trident.riptide_2",
+				"type": "event",
+				"pitch": 0.9
+			},
+			{
+				"name": "minecraft:item.trident.riptide_3",
+				"type": "event",
+				"pitch": 0.9
+			}
+		]
+	},
+	"bronze_ambient": {
+		"subtitle": "subtitles.rubinated_nether.bronze_ambient",
+		"sounds": [
+			{
+				"name": "minecraft:block.chain.step",
+				"type": "event",
+				"pitch": 0.9,
+				"volume": 0.7
+			},
+			{
+				"name": "minecraft:block.chain.hit",
+				"type": "event",
+				"pitch": 1.1,
+				"volume": 0.6
+			},
+			{
+				"name": "minecraft:block.copper.hit",
+				"type": "event",
+				"pitch": 1.4,
+				"volume": 0.5
+			}
+		]
 	}
 }
