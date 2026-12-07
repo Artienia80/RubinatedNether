@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 
 public class RubinateEssenceRenderer implements BlockEntityRenderer<RubinateEssenceBlockEntity> {
 	static final ResourceLocation SPRITE = RubinatedNether.id("block/rubinate_essence");
-	static final float HALF_WIDTH = 9.0F / 32.0F;
+	static final float HALF_WIDTH = 16.0F / 32.0F;
 
 	public RubinateEssenceRenderer(BlockEntityRendererProvider.Context context) {
 	}
