@@ -19,6 +19,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 @EventBusSubscriber(modid = RubinatedNether.MODID, value = Dist.CLIENT)
 public class RealmFloatClient {
     private static final double STRIDE = 1.67;
+    private static final double WALK_PER_SPEED = 2.158;
     private static boolean applied;
     private static double stride;
 
@@ -79,8 +80,12 @@ public class RealmFloatClient {
         }
         // Runs after the player has moved this tick, so xo/zo (start of tick) differ from getX/getZ.
         double dx = player.getX() - player.xo;
+        double dy = player.getY() - player.yo;
         double dz = player.getZ() - player.zo;
-        stride += Math.sqrt(dx * dx + dz * dz);
+        double horizontalSpeed = player.getAttributeValue(Attributes.MOVEMENT_SPEED) * WALK_PER_SPEED;
+        double verticalSpeed = RealmFloat.VERTICAL_SPEED * (player.isSprinting() ? 2.0 : 1.0);
+        double vertical = dy * horizontalSpeed / verticalSpeed;
+        stride += Math.sqrt(dx * dx + dz * dz + vertical * vertical);
         if (stride >= STRIDE) {
             stride -= STRIDE;
             player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_STEP, SoundSource.PLAYERS, 0.4F, 0.85F + player.getRandom().nextFloat() * 0.3F, false);

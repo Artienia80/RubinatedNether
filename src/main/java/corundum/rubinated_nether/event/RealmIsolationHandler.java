@@ -3,13 +3,17 @@ package corundum.rubinated_nether.event;
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNEffects;
 import corundum.rubinated_nether.content.RNTags;
+import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.networking.RealmFloatPayload;
 import corundum.rubinated_nether.utils.RealmIsolation;
 import corundum.rubinated_nether.utils.RubinatedText;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.chat.OutgoingChatMessage;
+import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
@@ -36,6 +40,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.ServerChatEvent;
 import net.neoforged.neoforge.event.VanillaGameEvent;
 import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
@@ -75,6 +80,7 @@ public class RealmIsolationHandler {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        RubinationAltarBlockEntity.tickHome(player);
         UUID id = player.getUUID();
         Object realm = RealmIsolation.realmOf(player);
         boolean realmed = realm != null;
@@ -280,6 +286,33 @@ public class RealmIsolationHandler {
             }
         } else if (RealmIsolation.crosses(victim, cause) || RealmIsolation.crosses(victim, direct)) {
             event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onChat(ServerChatEvent event) {
+        ServerPlayer sender = event.getPlayer();
+        var players = sender.server.getPlayerList().getPlayers();
+        boolean crossing = false;
+        for (ServerPlayer other : players) {
+            if (!RealmIsolation.canSee(sender, other)) {
+                crossing = true;
+                break;
+            }
+        }
+        if (!crossing) {
+            return;
+        }
+        event.setCanceled(true);
+        ChatType.Bound bound = ChatType.bind(ChatType.CHAT, sender);
+        PlayerChatMessage message = PlayerChatMessage.unsigned(sender.getUUID(), event.getRawText())
+                .withUnsignedContent(event.getMessage());
+        sender.server.logChatMessage(message.decoratedContent(), bound, null);
+        OutgoingChatMessage outgoing = OutgoingChatMessage.create(message);
+        for (ServerPlayer other : players) {
+            if (RealmIsolation.canSee(sender, other)) {
+                other.sendChatMessage(outgoing, sender.shouldFilterMessageTo(other), bound);
+            }
         }
     }
 

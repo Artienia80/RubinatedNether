@@ -27,10 +27,10 @@ public final class RealmIsolation {
 
     public static Object realmOf(Entity entity) {
         if (entity instanceof Player player) {
-            return RubinationAltarBlockEntity.realmOf(player);
+            return RubinationAltarBlockEntity.realmDimensionOf(player);
         }
         if (entity instanceof Projectile projectile && projectile.getOwner() instanceof Player owner) {
-            return RubinationAltarBlockEntity.realmOf(owner);
+            return RubinationAltarBlockEntity.realmDimensionOf(owner);
         }
         return null;
     }

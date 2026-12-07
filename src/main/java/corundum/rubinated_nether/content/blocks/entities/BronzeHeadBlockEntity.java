@@ -150,7 +150,7 @@ public class BronzeHeadBlockEntity extends BlockEntity implements TickableBlockE
 
 		boolean observed = false;
 		for (Entity entity : level.getEntities((Entity) null, area,
-				candidate -> !candidate.isSpectator() && !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(candidate) && (!crystallized || candidate instanceof Player))) {
+				candidate -> !candidate.isSpectator() && !candidate.isInvisible() && !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(candidate) && (!crystallized || candidate instanceof Player))) {
 			if (observed && !(entity instanceof ServerPlayer)) continue;
 			if (!cone.sees(entity.getBoundingBox(), worldPosition)) continue;
 

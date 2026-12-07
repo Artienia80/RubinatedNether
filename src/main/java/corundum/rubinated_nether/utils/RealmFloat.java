@@ -7,9 +7,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -66,6 +69,19 @@ public final class RealmFloat {
         motion = self.getDeltaMovement();
         self.setDeltaMovement(motion.x * GROUND_FRICTION, 0.0, motion.z * GROUND_FRICTION);
         self.calculateEntityAnimation(false);
+    }
+
+    public static HitResult pick(Entity entity, double distance, float partialTicks) {
+        Vec3 start = entity.getEyePosition(partialTicks);
+        Vec3 end = start.add(entity.getViewVector(partialTicks).scale(distance));
+        Level level = entity.level();
+        return BlockGetter.traverseBlocks(start, end, level, (blockLevel, pos) -> {
+            BlockState state = blockLevel.getBlockState(pos);
+            if (!state.is(RNTags.Blocks.REALM_IMMUNE)) {
+                return null;
+            }
+            return state.getShape(blockLevel, pos, CollisionContext.of(entity)).clip(start, end, pos);
+        }, blockLevel -> BlockHitResult.miss(end, Direction.getNearest(start.x - end.x, start.y - end.y, start.z - end.z), BlockPos.containing(end)));
     }
 
     public static Vec3 collideWithAltars(Entity entity, Vec3 movement) {

@@ -48,6 +48,9 @@ public class BronzeLaserBlockEntity extends AbstractLaserBlockEntity {
 			AtomicInteger entityPower = new AtomicInteger(0);
 			MutableDouble lastDistance = new MutableDouble(blockRange == -1 ? Double.MAX_VALUE : blockRange);
 			level.getEntities().get(range, entity -> {
+				if (entity.isInvisible() || corundum.rubinated_nether.utils.RealmIsolation.isRealmed(entity)) {
+					return;
+				}
 				double blockDistance = getEntityBlockDistance(entity, facing);
 
 				if(blockDistance < lastDistance.getValue()) {

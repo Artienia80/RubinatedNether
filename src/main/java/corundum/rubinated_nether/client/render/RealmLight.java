@@ -25,6 +25,7 @@ public final class RealmLight {
 	private static final float[] ADD = {0.012F, 0.0F, 0.002F};
 	private static final float[] BLACK = {0.0F, 0.0F, 0.0F};
 	private static final float HAND_DEPTH = 0.8F;
+	private static int lastOpen = -1;
 	private static final float KEPT_DEPTH = 0.99999F;
 
 	private RealmLight() {
@@ -49,6 +50,7 @@ public final class RealmLight {
 		net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
 		if (level == null) return light;
 		net.minecraft.core.BlockPos eye = net.minecraft.core.BlockPos.containing(entity.getEyePosition());
+		if (level.getBlockState(eye).isSolidRender(level, eye) && lastOpen >= 0) return lastOpen;
 		int block = LightTexture.block(light);
 		int sky = LightTexture.sky(light);
 		net.minecraft.core.BlockPos.MutableBlockPos probe = new net.minecraft.core.BlockPos.MutableBlockPos();
@@ -57,7 +59,8 @@ public final class RealmLight {
 			block = Math.max(block, LightTexture.block(sample));
 			sky = Math.max(sky, LightTexture.sky(sample));
 		}
-		return LightTexture.pack(Math.max(block, LightTexture.block(HAND)), sky);
+		lastOpen = LightTexture.pack(Math.max(block, LightTexture.block(HAND)), sky);
+		return lastOpen;
 	}
 
 	public static void drawAmbient() {

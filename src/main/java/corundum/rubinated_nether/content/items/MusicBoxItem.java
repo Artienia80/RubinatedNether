@@ -13,6 +13,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import corundum.rubinated_nether.utils.RealmIsolation;
 import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.server.level.ServerLevel;
@@ -262,8 +264,19 @@ public class MusicBoxItem extends BundleItem {
     }
 
     private static void retarget(ServerLevel level, Entity near, int fromId, int toId) {
-        PacketDistributor.sendToPlayersNear(level, null, near.getX(), near.getY(), near.getZ(), SOUND_RANGE,
-                new MusicBoxRetargetPayload(fromId, toId));
+        sendToRealm(level, near, new MusicBoxRetargetPayload(fromId, toId));
+    }
+
+    private static void sendToRealm(ServerLevel level, Entity host, CustomPacketPayload payload) {
+        for (ServerPlayer other : level.players()) {
+            if (other.distanceToSqr(host) > SOUND_RANGE * SOUND_RANGE) {
+                continue;
+            }
+            if (RealmIsolation.crosses(host, other)) {
+                continue;
+            }
+            PacketDistributor.sendToPlayer(other, payload);
+        }
     }
 
     /**
@@ -361,8 +374,7 @@ public class MusicBoxItem extends BundleItem {
                 }
             }
             // Played by our own client-side sound that follows the host, so it can change hands without restarting
-            PacketDistributor.sendToPlayersNear(level, null, host.getX(), host.getY(), host.getZ(), SOUND_RANGE,
-                    new MusicBoxPlayPayload(host.getId(), song.soundEvent().value().getLocation()));
+            sendToRealm(level, host, new MusicBoxPlayPayload(host.getId(), song.soundEvent().value().getLocation()));
 
             CompoundTag data = host.getPersistentData();
             data.putString(DISC_KEY, BuiltInRegistries.ITEM.getKey(disc.getItem()).toString());

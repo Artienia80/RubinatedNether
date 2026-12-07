@@ -148,7 +148,7 @@ public class PocketwatchDeathHandler {
         SAVING.remove(event.getEntity().getUUID());
     }
 
-    private static void teleportToSpawn(ServerPlayer player) {
+    public static void teleportToSpawn(ServerPlayer player) {
         DimensionTransition transition = player.findRespawnPositionAndUseSpawnBlock(false, DimensionTransition.DO_NOTHING);
         ServerLevel level = transition.newLevel();
         Vec3 pos = transition.pos();

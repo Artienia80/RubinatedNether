@@ -2,6 +2,7 @@ package corundum.rubinated_nether.client;
 
 import corundum.rubinated_nether.networking.MusicBoxPlayPayload;
 import corundum.rubinated_nether.networking.MusicBoxRetargetPayload;
+import corundum.rubinated_nether.utils.RealmFloat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -23,10 +24,16 @@ public class MusicBoxSoundInstance extends AbstractTickableSoundInstance {
 
     private int targetId;
     private int ticksWithoutTarget;
+    private final boolean realmSong;
+
+    public boolean isRealmSong() {
+        return this.realmSong;
+    }
 
     private MusicBoxSoundInstance(SoundEvent sound, int targetId) {
         super(sound, SoundSource.RECORDS, SoundInstance.createUnseededRandom());
         this.targetId = targetId;
+        this.realmSong = RealmFloat.isClientFloating();
         this.volume = 4.0F;
         this.pitch = 1.0F;
         Entity target = target();
@@ -70,6 +77,10 @@ public class MusicBoxSoundInstance extends AbstractTickableSoundInstance {
     @Override
     public void tick() {
         if (Minecraft.getInstance().level == null) {
+            stop();
+            return;
+        }
+        if (this.realmSong && !RealmFloat.isClientFloating()) {
             stop();
             return;
         }

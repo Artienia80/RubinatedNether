@@ -38,6 +38,7 @@ public final class RealmImmunity {
 
 	public static boolean isSoundImmune(SoundInstance sound) {
 		if (sound.getSource() == SoundSource.PLAYERS) return true;
+		if (sound instanceof corundum.rubinated_nether.client.MusicBoxSoundInstance box && box.isRealmSong()) return true;
 		return BuiltInRegistries.SOUND_EVENT.getHolder(sound.getLocation())
 				.map(holder -> holder.is(RNTags.Sounds.REALM_IMMUNE))
 				.orElse(false);
