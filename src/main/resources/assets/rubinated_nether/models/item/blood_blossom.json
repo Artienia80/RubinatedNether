@@ -1,5 +1,13 @@
 {
   "parent": "rubinated_nether:block/blood_blossom_empty",
+  "overrides": [
+    {
+      "predicate": {
+        "minecraft:custom_model_data": 1.0
+      },
+      "model": "rubinated_nether:item/blood_blossom_ripe"
+    }
+  ],
   "display": {
     "gui": {
       "rotation": [

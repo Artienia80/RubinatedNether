@@ -65,6 +65,15 @@ public class RNAdvancements extends AdvancementProvider {
 			Holder<Structure> rubinationShrine = Holder.Reference.createStandAlone(
 					structureOwner,
 					ResourceKey.create(Registries.STRUCTURE, RubinatedNether.id("rubination_shrine")));
+			Holder<Structure> petrifiedTree0 = Holder.Reference.createStandAlone(
+					structureOwner,
+					ResourceKey.create(Registries.STRUCTURE, RubinatedNether.id("petrified_tree_standing")));
+			Holder<Structure> petrifiedTree1 = Holder.Reference.createStandAlone(
+					structureOwner,
+					ResourceKey.create(Registries.STRUCTURE, RubinatedNether.id("petrified_tree_fallen")));
+			Holder<Structure> petrifiedTree2 = Holder.Reference.createStandAlone(
+					structureOwner,
+					ResourceKey.create(Registries.STRUCTURE, RubinatedNether.id("petrified_tree_chopped")));
 
 			AdvancementHolder rubinatedNetherRoot = Advancement.Builder.advancement()
 					.display(RNBlocks.RUBINATED_CHISELED_SHRINE_STONE_BRICKS.get(),
@@ -492,6 +501,8 @@ public class RNAdvancements extends AdvancementProvider {
 
 			ItemStack hyperrubinatedIcon = new ItemStack(Items.NETHERITE_SWORD);
 			hyperrubinatedIcon.set(DataComponents.RARITY, RNRarity.RUBINATED_NETHER_RUBY.get());
+			hyperrubinatedIcon.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+			hyperrubinatedIcon.set(RNDataComponents.HYPERRUBINATED.get(), true);
 
 			AdvancementHolder rubinateRealm = Advancement.Builder.advancement()
 					.parent(reward)
@@ -602,6 +613,129 @@ public class RNAdvancements extends AdvancementProvider {
 									LocationPredicate.Builder.location()
 											.setY(MinMaxBounds.Doubles.atMost(-250314))))
 					.save(consumer, RubinatedNether.id("repair_pocketwatch"), existingFileHelper);
+
+			AdvancementHolder petrifyingSight = Advancement.Builder.advancement()
+					.parent(rubinatedNetherRoot)
+					.display(RNBlocks.PETRIFIED_RIND.get(),
+							Component.translatable("advancements.rubinated_nether.petrifying_sight.title"),
+							Component.translatable("advancements.rubinated_nether.petrifying_sight.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.OR)
+					.addCriterion("petrified_tree_standing", PlayerTrigger.TriggerInstance.located(LocationPredicate.Builder.inStructure(petrifiedTree0)))
+					.addCriterion("petrified_tree_fallen", PlayerTrigger.TriggerInstance.located(LocationPredicate.Builder.inStructure(petrifiedTree1)))
+					.addCriterion("petrified_tree_chopped", PlayerTrigger.TriggerInstance.located(LocationPredicate.Builder.inStructure(petrifiedTree2)))
+					.save(consumer, RubinatedNether.id("petrifying_sight"), existingFileHelper);
+
+			AdvancementHolder hardAsRock = Advancement.Builder.advancement()
+					.parent(petrifyingSight)
+					.display(RNBlocks.PETRIFIED_SNAG.get(),
+							Component.translatable("advancements.rubinated_nether.hard_as_rock.title"),
+							Component.translatable("advancements.rubinated_nether.hard_as_rock.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("trigger",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("hard_as_rock"), existingFileHelper);
+
+			AdvancementHolder morionTree = Advancement.Builder.advancement()
+					.parent(petrifyingSight)
+					.display(RNItems.NETHER_MORION.get(),
+							Component.translatable("advancements.rubinated_nether.morion_tree.title"),
+							Component.translatable("advancements.rubinated_nether.morion_tree.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("trigger",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("morion_tree"), existingFileHelper);
+
+			AdvancementHolder stridersUnemployed = Advancement.Builder.advancement()
+					.parent(hardAsRock)
+					.display(RNItems.PETRIFIED_BOAT.get(),
+							Component.translatable("advancements.rubinated_nether.striders_unemployed.title"),
+							Component.translatable("advancements.rubinated_nether.striders_unemployed.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.OR)
+					.addCriterion("petrified_boat", InventoryChangeTrigger.TriggerInstance.hasItems(RNItems.PETRIFIED_BOAT.get()))
+					.addCriterion("petrified_chest_boat", InventoryChangeTrigger.TriggerInstance.hasItems(RNItems.PETRIFIED_CHEST_BOAT.get()))
+					.save(consumer, RubinatedNether.id("striders_unemployed"), existingFileHelper);
+
+			AdvancementHolder bloodshed = Advancement.Builder.advancement()
+					.parent(petrifyingSight)
+					.display(RNBlocks.BLOOD_BLOSSOM.get(),
+							Component.translatable("advancements.rubinated_nether.bloodshed.title"),
+							Component.translatable("advancements.rubinated_nether.bloodshed.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("trigger",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("bloodshed"), existingFileHelper);
+
+			ItemStack ripeBlossomIcon = new ItemStack(RNBlocks.BLOOD_BLOSSOM.get());
+			ripeBlossomIcon.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(1));
+
+			AdvancementHolder bloodSweatAndTears = Advancement.Builder.advancement()
+					.parent(bloodshed)
+					.display(ripeBlossomIcon,
+							Component.translatable("advancements.rubinated_nether.blood_sweat_and_tears.title"),
+							Component.translatable("advancements.rubinated_nether.blood_sweat_and_tears.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("trigger",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("blood_sweat_and_tears"), existingFileHelper);
+
+			AdvancementHolder pomegranateADay = Advancement.Builder.advancement()
+					.parent(bloodSweatAndTears)
+					.display(RNItems.POMEGRANATE.get(),
+							Component.translatable("advancements.rubinated_nether.pomegranate_a_day.title"),
+							Component.translatable("advancements.rubinated_nether.pomegranate_a_day.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("trigger",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("pomegranate_a_day"), existingFileHelper);
+
+			AdvancementHolder veryRedDiet = Advancement.Builder.advancement()
+					.parent(pomegranateADay)
+					.display(RNItems.RUBINATED_POMEGRANATE.get(),
+							Component.translatable("advancements.rubinated_nether.very_red_diet.title"),
+							Component.translatable("advancements.rubinated_nether.very_red_diet.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("trigger", ConsumeItemTrigger.TriggerInstance.usedItem(RNItems.RUBINATED_POMEGRANATE.get()))
+					.save(consumer, RubinatedNether.id("very_red_diet"), existingFileHelper);
+
+			AdvancementHolder doctorsNeedNot = Advancement.Builder.advancement()
+					.parent(veryRedDiet)
+					.display(RNItems.REAPING_ICON.get(),
+							Component.translatable("advancements.rubinated_nether.doctors_need_not.title"),
+							Component.translatable("advancements.rubinated_nether.doctors_need_not.description"),
+							null,
+							AdvancementType.GOAL, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("trigger",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("doctors_need_not"), existingFileHelper);
 		}
 	}
 }

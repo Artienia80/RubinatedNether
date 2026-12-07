@@ -28,7 +28,9 @@
     },
     "icon": {
       "components": {
-        "minecraft:rarity": "rubinated_nether:ruby"
+        "minecraft:enchantment_glint_override": true,
+        "minecraft:rarity": "rubinated_nether:ruby",
+        "rubinated_nether:hyperrubinated": true
       },
       "count": 1,
       "id": "minecraft:netherite_sword"
