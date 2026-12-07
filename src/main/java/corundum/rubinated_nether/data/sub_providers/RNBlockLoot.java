@@ -32,6 +32,7 @@ import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.functions.CopyBlockState;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
+import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
@@ -154,6 +155,15 @@ public class RNBlockLoot extends BlockLootSubProvider {
         this.dropSelf(RNBlocks.CRYSTALLIZED_BRONZE_CHANDELIER.get());
 
 		this.dropSelf(RNBlocks.SOUL_MUSCARI.get());
+		this.add(
+				RNBlocks.BLOOD_BLOSSOM.get(),
+				block -> LootTable.lootTable().withPool(
+						LootPool.lootPool()
+								.setRolls(ConstantValue.exactly(1.0F))
+								.when(HAS_SHEARS.or(this.hasSilkTouch()))
+								.add(LootItem.lootTableItem(block))
+				)
+		);
 		this.dropSelf(RNBlocks.PUMICE.get());
 		this.dropSelf(RNBlocks.CINDER.get());
 		this.add(RNBlocks.SOUL_STARVED_SAND.get(), (block) -> this.createSingleItemTableWithSilkTouch(block, Blocks.SOUL_SAND));

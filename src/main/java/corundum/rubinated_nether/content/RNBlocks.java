@@ -251,6 +251,19 @@ public class RNBlocks {
 			block -> new SoulMuscariItem(block, new Item.Properties())
 	);
 
+	public static final DeferredBlock<BloodBlossomBlock> BLOOD_BLOSSOM = registerBlockAndItem(
+			"blood_blossom",
+			() -> new BloodBlossomBlock(
+					Block.Properties.of()
+							.mapColor(MapColor.COLOR_RED)
+							.noCollission()
+							.noOcclusion()
+							.instabreak()
+							.sound(SoundType.NETHER_SPROUTS)
+							.pushReaction(PushReaction.DESTROY)
+			)
+	);
+
 	public static final DeferredBlock<RotatedPillarBlock> STRIPPED_PETRIFIED_SNAG = registerBlockAndItem(
 			"stripped_petrified_snag",
 			() -> new RotatedPillarBlock(petrified())

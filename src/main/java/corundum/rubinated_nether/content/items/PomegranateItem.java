@@ -1,6 +1,8 @@
 package corundum.rubinated_nether.content.items;
 
 import corundum.rubinated_nether.event.ReapingHandler;
+import corundum.rubinated_nether.utils.RNAdvancementAwards;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -20,7 +22,9 @@ public class PomegranateItem extends Item {
 	public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
 		if (!level.isClientSide) {
 			applyEffects(entity);
-			ReapingHandler.lowerSoulStarved(entity);
+			if (ReapingHandler.lowerSoulStarved(entity) && entity instanceof ServerPlayer player) {
+				RNAdvancementAwards.award(player, "pomegranate_a_day", "trigger");
+			}
 
 			float room = Math.max(0.0F, entity.getMaxHealth() - entity.getHealth());
 			float healed = Math.min(HEAL_AMOUNT, room);

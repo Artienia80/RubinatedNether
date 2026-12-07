@@ -81,6 +81,10 @@ public class BleedingObsidianBlock extends Block {
                         if (targetState.is(Blocks.CAULDRON)) {
                             level.setBlockAndUpdate(targetPos, RNBlocks.MOLTEN_RUBY_CAULDRON.get().defaultBlockState());
                             level.levelEvent(1046, targetPos, 0);
+                        } else if (targetState.is(RNBlocks.BLOOD_BLOSSOM.get())) {
+                            if (BloodBlossomBlock.advance(level, targetPos, targetState)) {
+                                level.levelEvent(1046, targetPos, 0);
+                            }
                         } else if (targetState.is(RNBlocks.BRAZIER.get())
                                 && level.getBlockEntity(targetPos) instanceof BrazierBlockEntity brazier
                                 && brazier.fillToMax()) {
@@ -126,7 +130,7 @@ public class BleedingObsidianBlock extends Block {
         for (int i = 0; i < maxDistance; i++) {
             BlockState currentState = level.getBlockState(currentPos);
 
-            if (currentState.is(Blocks.CAULDRON) || currentState.is(RNBlocks.BRAZIER.get())) {
+            if (currentState.is(Blocks.CAULDRON) || currentState.is(RNBlocks.BRAZIER.get()) || currentState.is(RNBlocks.BLOOD_BLOSSOM.get())) {
                 return currentPos;
             }
 

@@ -39,13 +39,13 @@ public class RNCreativeTabs {
 					.displayItems((parameters, output) -> {
 						boolean showItems = RNConfig.tabDisplay != RNConfig.TabDisplay.VANILLA_ONLY;
 						// Ruby + molten ruby (items keep the VANILLA_ONLY gate)
-						addItems(output, RNBlocks.RUBY_BLOCK, RNBlocks.PRIMORDIAL_RUBINATE, RNBlocks.RUBINATE_ESSENCE);
+						addItems(output, RNBlocks.RUBY_BLOCK, RNBlocks.RUBINATE_ESSENCE);
 						if (showItems) addItems(output, RNItems.RUBY, RNItems.RUBY_SHARD);
 						addItems(output, RNBlocks.MOLTEN_RUBY_BLOCK);
 						if (showItems) addItems(output, RNItems.MOLTEN_RUBY, RNItems.MOLTEN_RUBY_NUGGET);
 						if (showItems) addItems(output, RNItems.POMEGRANATE, RNItems.RUBINATED_POMEGRANATE);
 						// Ore, obsidian, pumice, cinder
-						addItems(output, RNBlocks.MOLTEN_RUBY_ORE, RNBlocks.BLEEDING_OBSIDIAN, RNBlocks.PUMICE, RNBlocks.CINDER, RNBlocks.SOUL_STARVED_SAND, RNBlocks.SUSPICIOUS_CINDER);
+						addItems(output, RNBlocks.MOLTEN_RUBY_ORE, RNBlocks.BLEEDING_OBSIDIAN, RNBlocks.PUMICE, RNBlocks.CINDER, RNBlocks.SOUL_STARVED_SAND, RNBlocks.SUSPICIOUS_CINDER, RNBlocks.BLOOD_BLOSSOM);
 						// Ruby glass, then panes in the same order
 						addItems(
 								output,

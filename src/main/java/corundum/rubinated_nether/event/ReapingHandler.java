@@ -1,5 +1,6 @@
 package corundum.rubinated_nether.event;
 
+import corundum.rubinated_nether.utils.RNAdvancementAwards;
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNEffects;
 import corundum.rubinated_nether.content.effect.ReapingEffect;
@@ -99,6 +100,9 @@ public class ReapingHandler {
         }
 
         setBonus(maxHealth, bonus + granted);
+        if (entity instanceof ServerPlayer player && bonus + granted >= (float) maxHealth.getBaseValue()) {
+            RNAdvancementAwards.award(player, "doctors_need_not", "trigger");
+        }
         entity.heal(granted);
         return granted;
     }

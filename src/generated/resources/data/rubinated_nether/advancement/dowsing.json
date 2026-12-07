@@ -26,7 +26,7 @@
     "description": {
       "translate": "advancements.rubinated_nether.dowsing.description"
     },
-    "frame": "challenge",
+    "frame": "goal",
     "icon": {
       "count": 1,
       "id": "rubinated_nether:dowsing_icon"
