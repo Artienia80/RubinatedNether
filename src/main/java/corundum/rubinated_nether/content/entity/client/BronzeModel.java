@@ -29,7 +29,8 @@ public class BronzeModel<T extends BronzeEntity> extends HierarchicalModel<T> {
     private static final float ROD_REACH = 6.2F;
     private static final float FINAL_ROD_REACH = 5.0F;
     private static final float RAM_RADIUS = 18.0F;
-    private static final float RAM_MAX_PITCH = 85.0F;
+    private static final float RAM_MAX_PITCH = 89.9F;
+    private static final float HEAD_CENTER_OFFSET = 5.0F;
 
     public BronzeModel(ModelPart root) {
         this.root = root.getChild("root");
@@ -150,8 +151,10 @@ public class BronzeModel<T extends BronzeEntity> extends HierarchicalModel<T> {
         this.rods.xRot = (float) Math.atan2(pose[2][1], pose[2][2]);
         this.rods.yRot = (float) -Math.asin(Mth.clamp(pose[2][0], -1.0, 1.0));
         this.rods.zRot = (float) Math.atan2(pose[1][0], pose[0][0]);
-        this.rods.y += RAM_RADIUS * (float) Math.sin(pitch);
-        this.rods.z += RAM_RADIUS * (1.0F - (float) Math.cos(pitch));
+        // The head turns around its own pivot (the bottom of the head), not its centre, so the centre the
+        // bundle has to stay lined up with moves as the head pitches.
+        this.rods.y += RAM_RADIUS * (float) Math.sin(pitch) + HEAD_CENTER_OFFSET * (1.0F - (float) Math.cos(pitch));
+        this.rods.z += RAM_RADIUS * (1.0F - (float) Math.cos(pitch)) - HEAD_CENTER_OFFSET * (float) Math.sin(pitch);
     }
 
     private static double[][] rotX(double a) {

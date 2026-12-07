@@ -644,6 +644,11 @@ public class BronzeEntity extends TarnishingEntity {
 
     @Override
     public void aiStep() {
+        if (ramHoldTicks > 0) {
+            ramHoldTicks--;
+            Vec3 motion = getDeltaMovement();
+            setDeltaMovement(0.0, motion.y, 0.0);
+        }
         super.aiStep();
 
         if (pounceGoal != null && pounceGoal.isStunned) {
@@ -908,9 +913,15 @@ public class BronzeEntity extends TarnishingEntity {
         return super.causeFallDamage(fallDistance, multiplier, source);
     }
 
+    private int ramHoldTicks;
+
+    public void holdAfterRam(int ticks) {
+        this.ramHoldTicks = ticks;
+    }
+
     @Override
     public void knockback(double strength, double x, double z) {
-        if(this.isBurrowed() || this.isDefending()) return;
+        if(this.isBurrowed() || this.isDefending() || this.ramHoldTicks > 0) return;
 
         super.knockback(strength, x, z);
     }

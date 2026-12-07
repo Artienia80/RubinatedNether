@@ -48,6 +48,16 @@ public class DiscoloredRamGoal extends Goal {
     private static final int MIN_ARC_TICKS = 4;
     private static final int MAX_ARC_TICKS = 44;
     private static final double MAX_ARC_VY = 1.6;
+    private static final double HIT_REACH = 1.5;
+    private static final double HIT_BODY_MARGIN = 0.1;
+    private static final int HIT_HOLD_TICKS = 6;
+    private static final double STEEP_ANGLE_TAN = Math.tan(Math.toRadians(75.0));
+    private static final double SIDESTEP_ANGLE_TAN = Math.tan(Math.toRadians(60.0));
+    private static final double STEEP_MIN_HEIGHT = 1.5;
+    private static final int SIDESTEP_TIMEOUT = 40;
+    private static final double SIDESTEP_SPEED = 1.3;
+    private net.minecraft.world.level.pathfinder.Path sidestepPath;
+    private Vec3 sidestepSpot;
     private boolean lineMode = false;
     private boolean arcMode = false;
     private double arcVy0;
@@ -98,14 +108,68 @@ public class DiscoloredRamGoal extends Goal {
 
     @Override
     public void start() {
+        phaseTicks = 0;
+        lineMode = false;
+        arcMode = false;
+        sidestepPath = null;
+        sidestepSpot = null;
+        entity.getNavigation().stop();
+        if (isSteep() && planSidestep()) {
+            phase = 3;
+            entity.getNavigation().moveTo(sidestepPath, SIDESTEP_SPEED);
+        } else {
+            beginAim();
+        }
+    }
+
+    private void beginAim() {
         phase = 1;
         phaseTicks = 0;
+        sidestepPath = null;
+        sidestepSpot = null;
         entity.getNavigation().stop();
         entity.setDeltaMovement(0, entity.getDeltaMovement().y, 0);
         // Put the rod into ram position right away so the whole aiming phase is visibly a wind-up
         if (!entity.level().isClientSide) {
             entity.level().broadcastEntityEvent(entity, BronzeEntity.RAM_START);
         }
+    }
+
+    // The player is almost straight overhead: ramming up at that angle is awkward, so prefer stepping aside first.
+    private boolean isSteep() {
+        Vec3 delta = targetCenter().subtract(rodOrigin());
+        double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
+        return delta.y >= STEEP_MIN_HEIGHT && delta.y > horizontal * STEEP_ANGLE_TAN;
+    }
+
+    private boolean planSidestep() {
+        Level level = entity.level();
+        Vec3 center = targetCenter();
+        double rise = center.y - rodOrigin().y;
+        double radius = rise / SIDESTEP_ANGLE_TAN;
+
+        java.util.List<BlockPos> spots = new java.util.ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            double angle = i * (Math.PI / 6.0);
+            BlockPos pos = BlockPos.containing(center.x + Math.cos(angle) * radius, entity.getY(), center.z + Math.sin(angle) * radius);
+            if (level.getBlockState(pos.below()).getCollisionShape(level, pos.below()).isEmpty()) continue;
+            if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) continue;
+            if (!level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()) continue;
+            spots.add(pos);
+        }
+        spots.sort(java.util.Comparator.comparingDouble(pos -> pos.distSqr(entity.blockPosition())));
+
+        int checks = 0;
+        for (BlockPos pos : spots) {
+            if (checks++ >= 4) break;
+            net.minecraft.world.level.pathfinder.Path path = entity.getNavigation().createPath(pos, 0);
+            if (path != null && path.canReach()) {
+                sidestepPath = path;
+                sidestepSpot = Vec3.atBottomCenterOf(pos);
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -136,21 +200,26 @@ public class DiscoloredRamGoal extends Goal {
         }
 
         switch (phase) {
+            case 3:
+                phaseTicks++;
+                entity.getLookControl().setLookAt(target, 30.0F, 30.0F);
+                boolean arrived = sidestepSpot != null
+                        && entity.position().distanceToSqr(sidestepSpot.x, entity.getY(), sidestepSpot.z) < 0.6 * 0.6;
+                if (arrived || phaseTicks > SIDESTEP_TIMEOUT || entity.getNavigation().isDone() || !isSteep()) {
+                    beginAim();
+                }
+                break;
+
             case 1:
                 // Stay still, keep the whole body (not just the head) turned toward the player
                 entity.getNavigation().stop();
                 entity.setDeltaMovement(0, entity.getDeltaMovement().y, 0);
-                faceTarget(AIM_TURN_SPEED);
-                lookAt(targetCenter(), AIM_TURN_SPEED, AIM_TURN_SPEED);
+                aimAt(targetCenter().subtract(rodOrigin()).normalize(), AIM_TURN_SPEED, false);
 
                 phaseTicks++;
                 if (phaseTicks >= AIM_TIME) {
                     dashDirection = targetCenter().subtract(rodOrigin()).normalize();
-                    float yaw = (float) (Mth.atan2(dashDirection.z, dashDirection.x) * (180F / Math.PI)) - 90F;
-                    entity.setYRot(yaw);
-                    entity.yBodyRot = yaw;
-                    entity.yHeadRot = yaw;
-                    lookAt(rodOrigin().add(dashDirection.scale(16.0)), 360.0F, 90.0F);
+                    aimAt(dashDirection, 0.0F, true);
 
                     double dashDistance = targetCenter().distanceTo(rodOrigin());
                     dashTime = Mth.clamp(Mth.ceil(dashDistance / RAM_SPEED) + 3, DASH_TIME, MAX_DASH_TIME);
@@ -189,14 +258,12 @@ public class DiscoloredRamGoal extends Goal {
                     dashVelocity = new Vec3(dashVelocity.x, dashY, dashVelocity.z);
                     entity.setDeltaMovement(dashVelocity);
                 }
-                lookAt(rodOrigin().add(dashDirection.scale(16.0)), 360.0F, 90.0F);
+                aimAt(dashDirection, 0.0F, true);
 
-                boolean pitched = Math.abs(dashDirection.y) >= PITCHED_RAM;
-                Vec3 rodTip = rodOrigin().add(dashDirection.scale(ROD_REACH));
-                AABB hitArea = entity.getBoundingBox().inflate(1.2);
-                if (pitched) {
-                    hitArea = hitArea.minmax(new AABB(rodTip, rodTip).inflate(1.2));
-                }
+                Vec3 rodStart = rodOrigin();
+                Vec3 rodTip = rodStart.add(dashDirection.scale(HIT_REACH));
+                AABB bodyBox = entity.getBoundingBox().inflate(HIT_BODY_MARGIN);
+                AABB hitArea = bodyBox.minmax(new AABB(rodStart, rodTip)).inflate(1.0);
 
                 java.util.List<net.minecraft.world.entity.LivingEntity> nearbyEntities = entity.level().getEntitiesOfClass(
                         net.minecraft.world.entity.LivingEntity.class,
@@ -205,12 +272,11 @@ public class DiscoloredRamGoal extends Goal {
                 );
 
                 for (net.minecraft.world.entity.LivingEntity hitEntity : nearbyEntities) {
-                    double distance = entity.distanceTo(hitEntity);
-                    if (pitched) {
-                        distance = Math.min(distance, hitEntity.getBoundingBox().getCenter().distanceTo(rodTip));
-                    }
-
-                    if (distance > 2.0) continue;
+                    AABB victimBox = hitEntity.getBoundingBox();
+                    boolean touching = victimBox.intersects(bodyBox)
+                            || victimBox.contains(rodStart)
+                            || victimBox.clip(rodStart, rodTip).isPresent();
+                    if (!touching) continue;
 
                     boolean shouldStun = false;
                     if (hitEntity instanceof Player player && player.isBlocking()) {
@@ -241,6 +307,7 @@ public class DiscoloredRamGoal extends Goal {
                             player.stopUsingItem();
                         }
                         triggerStun();
+                        entity.holdAfterRam(HIT_HOLD_TICKS);
                         return;
                     }
 
@@ -252,6 +319,7 @@ public class DiscoloredRamGoal extends Goal {
                     }
 
                     stop();
+                    entity.holdAfterRam(HIT_HOLD_TICKS);
                     return;
                 }
 
@@ -401,14 +469,27 @@ public class DiscoloredRamGoal extends Goal {
         return false;
     }
 
-    private void faceTarget(float maxTurn) {
-        double dx = target.getX() - entity.getX();
-        double dz = target.getZ() - entity.getZ();
-        float targetYaw = (float) (Mth.atan2(dz, dx) * (180F / Math.PI)) - 90F;
-        float yaw = Mth.approachDegrees(entity.getYRot(), targetYaw, maxTurn);
+    // Turns the whole body and head to look exactly along `direction` (measured from the rod origin), so the rods
+    // and the head always agree. A negative or zero speed with snap=true turns instantly.
+    private void aimAt(Vec3 direction, float maxTurn, boolean snap) {
+        double horizontal = Math.sqrt(direction.x * direction.x + direction.z * direction.z);
+        float targetYaw = horizontal < 1.0E-4
+                ? entity.getYRot()
+                : (float) (Mth.atan2(direction.z, direction.x) * (180F / Math.PI)) - 90F;
+        float targetPitch = (float) -(Mth.atan2(direction.y, horizontal) * (180F / Math.PI));
+
+        float yaw = snap ? targetYaw : Mth.approachDegrees(entity.getYRot(), targetYaw, maxTurn);
+        float pitch = snap ? targetPitch : Mth.approach(entity.getXRot(), targetPitch, maxTurn);
+
         entity.setYRot(yaw);
         entity.yBodyRot = yaw;
         entity.yHeadRot = yaw;
+        entity.setXRot(pitch);
+
+        // Keep the look control pointing the same way so it does not fight the angles set above.
+        Vec3 look = Vec3.directionFromRotation(pitch, yaw);
+        Vec3 eye = entity.getEyePosition();
+        entity.getLookControl().setLookAt(eye.x + look.x * 16.0, eye.y + look.y * 16.0, eye.z + look.z * 16.0, 360.0F, 360.0F);
     }
 
     public boolean isDashing() {
