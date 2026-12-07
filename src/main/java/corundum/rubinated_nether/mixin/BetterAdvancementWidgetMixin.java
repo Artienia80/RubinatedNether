@@ -145,8 +145,18 @@ public abstract class BetterAdvancementWidgetMixin {
 		this.width = Math.max(this.width, labelWidth + RNProcessBars.TEXT_PADDING);
 	}
 
-	@Inject(method = "drawHover", at = @At("TAIL"), require = 0)
-	private void rubinated_nether$drawProcessBar(GuiGraphics graphics, int scrollX, int scrollY, float fade, int left, int top, float zoom, CallbackInfo ci) {
+	@Inject(method = "drawHover(Lnet/minecraft/client/gui/GuiGraphics;IIFIIF)V", at = @At("TAIL"), require = 0)
+	private void rubinated_nether$drawProcessBarZoom(GuiGraphics graphics, int scrollX, int scrollY, float fade, int left, int top, float zoom, CallbackInfo ci) {
+		rubinated_nether$drawProcessBar(graphics, scrollX, scrollY, fade, left, top, zoom, true);
+	}
+
+	@Inject(method = "drawHover(Lnet/minecraft/client/gui/GuiGraphics;IIFII)V", at = @At("TAIL"), require = 0)
+	private void rubinated_nether$drawProcessBarNoZoom(GuiGraphics graphics, int scrollX, int scrollY, float fade, int left, int top, CallbackInfo ci) {
+		rubinated_nether$drawProcessBar(graphics, scrollX, scrollY, fade, left, top, 1.0F, false);
+	}
+
+	@Unique
+	private void rubinated_nether$drawProcessBar(GuiGraphics graphics, int scrollX, int scrollY, float fade, int left, int top, float zoom, boolean hasZoom) {
 		if (this.rubinated_nether$barPass) return;
 		ResourceLocation id = this.advancementNode.holder().id();
 		RNAdvancementProcesses.Process process = RNAdvancementProcesses.get(id);
@@ -164,7 +174,11 @@ public abstract class BetterAdvancementWidgetMixin {
 		this.title = process.label(id).getString();
 		this.rubinated_nether$barPass = true;
 		try {
-			RNProcessBars.invokeHover(this, graphics, scrollX, scrollY - shift, fade, left, top, zoom);
+			if (hasZoom) {
+				RNProcessBars.invokeHover(this, graphics, scrollX, scrollY - shift, fade, left, top, zoom);
+			} else {
+				RNProcessBars.invokeHover(this, graphics, scrollX, scrollY - shift, fade, left, top);
+			}
 		} finally {
 			this.rubinated_nether$barPass = false;
 			this.title = originalTitle;
