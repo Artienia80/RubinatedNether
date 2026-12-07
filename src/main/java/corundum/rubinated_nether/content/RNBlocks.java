@@ -279,7 +279,6 @@ public class RNBlocks {
 							.instrument(NoteBlockInstrument.BASEDRUM)
 							.sound(SoundType.STONE)
 							.strength(2.0F, 6.0F)
-							.noOcclusion()
 							.isSuffocating((state, level, pos) -> state.getValue(PetrifiedRootsBlock.STRIPPED))
 							.isViewBlocking((state, level, pos) -> state.getValue(PetrifiedRootsBlock.STRIPPED))
 			)

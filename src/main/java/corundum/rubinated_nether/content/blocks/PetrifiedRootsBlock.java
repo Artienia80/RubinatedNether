@@ -5,15 +5,18 @@ import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.blocks.entities.PetrifiedRootsBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -32,6 +35,8 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
 import org.jetbrains.annotations.Nullable;
@@ -103,7 +108,26 @@ public class PetrifiedRootsBlock extends Block implements EntityBlock, SimpleWat
 	}
 
 	@Override
+	protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+		return state.getValue(FILLED) ? Shapes.block() : Shapes.empty();
+	}
+
+	@Override
+	protected boolean skipRendering(BlockState state, BlockState adjacentState, Direction direction) {
+		return adjacentState.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) || super.skipRendering(state, adjacentState, direction);
+	}
+
+	@Override
 	protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+		if (state.getValue(FILLED) && !state.getValue(STRIPPED) && stack.canPerformAction(ItemAbilities.SHEARS_HARVEST)) {
+			level.playSound(player, pos, SoundEvents.AXE_STRIP, SoundSource.BLOCKS, 1.0F, 1.0F);
+			if (!level.isClientSide) {
+				level.setBlock(pos, state.setValue(STRIPPED, true), Block.UPDATE_ALL_IMMEDIATE);
+				level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
+				stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+			}
+			return ItemInteractionResult.sidedSuccess(level.isClientSide);
+		}
 		if (state.getValue(FILLED) || !(stack.getItem() instanceof BlockItem blockItem)) {
 			return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
 		}
@@ -113,6 +137,7 @@ public class PetrifiedRootsBlock extends Block implements EntityBlock, SimpleWat
 		}
 		if (!level.isClientSide && level.getBlockEntity(pos) instanceof PetrifiedRootsBlockEntity roots) {
 			roots.setContained(inserted);
+			roots.setChanged();
 			level.setBlock(pos, state.setValue(FILLED, true), Block.UPDATE_ALL);
 			level.playSound(null, pos, inserted.getSoundType().getPlaceSound(), SoundSource.BLOCKS, (inserted.getSoundType().getVolume() + 1.0F) / 2.0F, inserted.getSoundType().getPitch() * 0.8F);
 			level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
