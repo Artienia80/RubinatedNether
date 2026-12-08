@@ -266,10 +266,11 @@ public class RNItems {
 
 	public static final DeferredItem<Item> SEXTANT = ITEMS.register(
 			"sextant",
-			() -> new Item(
+			() -> new SextantItem(
 					new Item.Properties()
 							.stacksTo(1)
-							.rarity(RNRarity.RUBINATED_NETHER_RUBY.get())
+							.component(RNDataComponents.SEXTANT_DATA, SextantData.EMPTY)
+							.component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY)
 			)
 	);
 

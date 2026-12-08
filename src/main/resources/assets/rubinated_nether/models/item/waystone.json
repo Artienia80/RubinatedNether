@@ -1,3 +1,11 @@
 {
-  "parent": "rubinated_nether:block/waystone"
+  "parent": "rubinated_nether:block/waystone",
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "rubinated_nether:block/rubinated_waystone"
+    }
+  ]
 }

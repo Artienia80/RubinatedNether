@@ -21,6 +21,7 @@ import corundum.rubinated_nether.content.RNBlocks;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import corundum.rubinated_nether.content.blocks.RunestoneBlock;
+import corundum.rubinated_nether.content.blocks.WaystoneBlock;
 import corundum.rubinated_nether.event.PocketwatchSavePayload;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
 import corundum.rubinated_nether.networking.RubinateRealmPayload;
@@ -164,6 +165,8 @@ public final class RubinateRealmRenderer {
 	private static List<Forced> forcedBoxEntries;
 	private static BlockPos forcedBoxOrigin = BlockPos.ZERO;
 	private static final List<BlockPos> RUNESTONES = new ArrayList<>();
+	private static final List<BlockPos> WAYSTONES = new ArrayList<>();
+	private static final List<BlockPos> WAYSTONE_PENDING = new ArrayList<>();
 	private static final List<BlockPos> IMMUNE_BLOCKS = new ArrayList<>();
 	private static final List<BlockPos> IMMUNE_PENDING = new ArrayList<>();
 	private static final Reference2IntOpenHashMap<BlockState> IMMUNE_STATES = new Reference2IntOpenHashMap<>();
@@ -579,6 +582,7 @@ public final class RubinateRealmRenderer {
 		hasScanned = false;
 		scanIndex = -1;
 		RUNESTONES.clear();
+		WAYSTONES.clear();
 		IMMUNE_BLOCKS.clear();
 		IMMUNE_STATES.clear();
 		lastRunestoneScan = -1L;
@@ -591,6 +595,9 @@ public final class RubinateRealmRenderer {
 			IMMUNE_STATES.put(state, cached);
 		}
 		return cached == 1;
+	}
+	private static boolean scannable(BlockState state) {
+		return state.getBlock() instanceof WaystoneBlock || RealmImmunity.isBlockImmune(state);
 	}
 	private static void scanChunk(ClientLevel level, ChunkPos chunkPos, Vec3 camera, double reachSq) {
 		if (!(level.getChunk(chunkPos.x, chunkPos.z, ChunkStatus.FULL, false) instanceof LevelChunk chunk)) return;
@@ -608,17 +615,22 @@ public final class RubinateRealmRenderer {
 		for (int index = 0; index < sections.length; index++) {
 			LevelChunkSection section = sections[index];
 			if (IMMUNE_PENDING.size() >= MAX_IMMUNE_BLOCKS) return;
-			if (section.hasOnlyAir() || !section.maybeHas(RealmImmunity::isBlockImmune)) continue;
+			if (section.hasOnlyAir() || !section.maybeHas(RubinateRealmRenderer::scannable)) continue;
 			int baseY = chunk.getSectionYFromSectionIndex(index) << 4;
 			for (int y = 0; y < 16; y++) {
 				for (int z = 0; z < 16; z++) {
 					for (int x = 0; x < 16; x++) {
-						if (!immuneState(section.getBlockState(x, y, z))) continue;
+						BlockState scanned = section.getBlockState(x, y, z);
+						boolean waystone = scanned.getBlock() instanceof WaystoneBlock;
+						if (!waystone && !immuneState(scanned)) continue;
 						cursor.set(chunkPos.getMinBlockX() + x, baseY + y, chunkPos.getMinBlockZ() + z);
-						if (cursor.distToCenterSqr(camera) <= reachSq) {
-							IMMUNE_PENDING.add(cursor.immutable());
-							if (IMMUNE_PENDING.size() >= MAX_IMMUNE_BLOCKS) return;
+						if (cursor.distToCenterSqr(camera) > reachSq) continue;
+						if (waystone) {
+							WAYSTONE_PENDING.add(cursor.immutable());
+							continue;
 						}
+						IMMUNE_PENDING.add(cursor.immutable());
+						if (IMMUNE_PENDING.size() >= MAX_IMMUNE_BLOCKS) return;
 					}
 				}
 			}
@@ -638,6 +650,7 @@ public final class RubinateRealmRenderer {
 			lastRunestoneScan = tick;
 			SCAN_QUEUE.clear();
 			SCAN_PENDING.clear();
+			WAYSTONE_PENDING.clear();
 			IMMUNE_PENDING.clear();
 			IMMUNE_STATES.clear();
 			int minChunkX = Mth.floor(camera.x - reach) >> 4;
@@ -667,6 +680,8 @@ public final class RubinateRealmRenderer {
 		if (done || !hasScanned) {
 			RUNESTONES.clear();
 			RUNESTONES.addAll(SCAN_PENDING);
+			WAYSTONES.clear();
+			WAYSTONES.addAll(WAYSTONE_PENDING);
 			IMMUNE_BLOCKS.clear();
 			IMMUNE_BLOCKS.addAll(IMMUNE_PENDING);
 			scanVersion++;
@@ -1318,6 +1333,12 @@ public final class RubinateRealmRenderer {
 			BlockPos top = base.above();
 			BlockState state = level.getBlockState(top);
 			if (!(state.getBlock() instanceof RunestoneBlock) || state.getValue(RunestoneBlock.HALF) != DoubleBlockHalf.UPPER) continue;
+			out.add(new Forced(essence, top, LightTexture.FULL_BRIGHT));
+		}
+		for (BlockPos base : WAYSTONES) {
+			if (!(level.getBlockState(base).getBlock() instanceof WaystoneBlock)) continue;
+			BlockPos top = base.above();
+			if (level.getBlockState(top).canOcclude()) continue;
 			out.add(new Forced(essence, top, LightTexture.FULL_BRIGHT));
 		}
 		return out;

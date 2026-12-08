@@ -525,10 +525,9 @@ public class RNBlocks {
 			() -> new HangingSignItem(PETRIFIED_HANGING_SIGN.get(), PETRIFIED_WALL_HANGING_SIGN.get(), new Item.Properties().stacksTo(16))
 	);
 
-	public static final DeferredBlock<Block> WAYSTONE = registerBlockAndItemWithRarity(
+	public static final DeferredBlock<Block> WAYSTONE = registerBlockAndItem(
 			"waystone",
-			() -> new WaystoneBlock(Block.Properties.ofFullCopy(Blocks.LODESTONE)),
-			RNRarity.RUBINATED_NETHER_RUBY.get()
+			() -> new WaystoneBlock(Block.Properties.ofFullCopy(Blocks.LODESTONE))
 	);
 
 	public static final DeferredBlock<Block> RUNESTONE = registerBlockAndItemWithRarity(

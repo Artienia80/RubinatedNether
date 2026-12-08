@@ -15,6 +15,10 @@ import corundum.rubinated_nether.content.items.MusicBoxItem;
 import corundum.rubinated_nether.content.module.ToolModules;
 import corundum.rubinated_nether.misc.DatapackRegistry;
 import corundum.rubinated_nether.networking.CollectDiscsPayload;
+import corundum.rubinated_nether.networking.SextantCyclePayload;
+import corundum.rubinated_nether.content.blocks.WaystoneChunkLoader;
+import corundum.rubinated_nether.content.items.SextantItem;
+import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import corundum.rubinated_nether.networking.ConfigSync;
 import corundum.rubinated_nether.networking.ConfigSyncPayload;
 import corundum.rubinated_nether.networking.MusicBoxPlayPayload;
@@ -231,6 +235,24 @@ public class RNCommonSubscriber {
                 PocketwatchSavePayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> RNClientSubscriber.handlePocketwatchSave())
         );
+    }
+
+    @SubscribeEvent
+    public static void registerSextantCycle(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToServer(SextantCyclePayload.TYPE, SextantCyclePayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> {
+                    Player player = ctx.player();
+                    ItemStack held = player.getMainHandItem();
+                    if (held.getItem() instanceof SextantItem && player.getServer() != null) {
+                        SextantItem.cycle(player.getServer(), held);
+                    }
+                })
+        );
+    }
+
+    @SubscribeEvent
+    public static void registerWaystoneTickets(RegisterTicketControllersEvent event) {
+        event.register(WaystoneChunkLoader.CONTROLLER);
     }
 
     @SubscribeEvent

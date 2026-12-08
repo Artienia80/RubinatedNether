@@ -205,7 +205,11 @@ public class RNCreativeTabs {
 								output,
 								RNBlocks.RUBINATION_ALTAR,
 								RNBlocks.RUNESTONE,
-								RNBlocks.WAYSTONE,
+								RNBlocks.WAYSTONE
+						);
+						output.accept(WaystoneBlock.rubinatedStack());
+						addItems(
+								output,
 								RNItems.RITUAL_OFFERING,
 								RNBlocks.RUBINATE_ESSENCE,
 								RNItems.RUNE

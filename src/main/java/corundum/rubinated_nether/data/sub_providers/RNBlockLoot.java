@@ -12,6 +12,10 @@ import corundum.rubinated_nether.content.RNItems;
 import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.blocks.BronzeHeadBlock;
 import corundum.rubinated_nether.content.blocks.PetrifiedRootsBlock;
+import corundum.rubinated_nether.content.blocks.WaystoneBlock;
+import corundum.rubinated_nether.content.RNRarity;
+import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.level.storage.loot.functions.SetComponentsFunction;
 import corundum.rubinated_nether.content.blocks.TarnishingBronze;
 import corundum.rubinated_nether.content.items.WaxableBlockItem;
 import net.minecraft.advancements.critereon.StatePropertiesPredicate;
@@ -259,7 +263,7 @@ public class RNBlockLoot extends BlockLootSubProvider {
 		this.dropSelf(RNBlocks.FREEZER.get());
 		this.dropSelf(RNBlocks.BRAZIER.get());
 		this.dropSelf(RNBlocks.RUBINATION_ALTAR.get());
-		this.dropSelf(RNBlocks.WAYSTONE.get());
+		this.waystoneDrop();
 		this.strongboxDrop(RNBlocks.BRONZE_STRONGBOX);
 		this.strongboxDrop(RNBlocks.DISCOLORED_BRONZE_STRONGBOX);
 		this.strongboxDrop(RNBlocks.CORRODED_BRONZE_STRONGBOX);
@@ -578,6 +582,33 @@ public class RNBlockLoot extends BlockLootSubProvider {
 		add(
 				block.get(),
 				fn
+		);
+	}
+
+	private void waystoneDrop() {
+		var rubinated = LootItemBlockStatePropertyCondition
+				.hasBlockStateProperties(RNBlocks.WAYSTONE.get())
+				.setProperties(
+						StatePropertiesPredicate.Builder
+								.properties()
+								.hasProperty(WaystoneBlock.RUBINATED, true)
+				);
+
+		add(
+				RNBlocks.WAYSTONE.get(),
+				LootTable.lootTable()
+						.withPool(
+								this.applyExplosionCondition(
+										RNBlocks.WAYSTONE.get(),
+										LootPool.lootPool()
+												.setRolls(ConstantValue.exactly(1.0F))
+												.add(LootItem.lootTableItem(RNBlocks.WAYSTONE.get())
+														.apply(CopyBlockState.copyState(RNBlocks.WAYSTONE.get()).copy(WaystoneBlock.RUBINATED))
+														.apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY).include(DataComponents.CUSTOM_NAME))
+														.apply(SetComponentsFunction.setComponent(DataComponents.RARITY, RNRarity.RUBINATED_NETHER_RUBY.get()).when(rubinated))
+														.apply(SetComponentsFunction.setComponent(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(WaystoneBlock.RUBINATED_MODEL_VALUE)).when(rubinated)))
+								)
+						)
 		);
 	}
 

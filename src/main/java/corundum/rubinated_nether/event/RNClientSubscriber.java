@@ -419,6 +419,23 @@ public class RNClientSubscriber {
     }
 
     @SubscribeEvent
+    public static void onSextantAttack(InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isAttack()) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            return;
+        }
+        net.minecraft.world.item.ItemStack held = mc.player.getMainHandItem();
+        if (held.getItem() instanceof corundum.rubinated_nether.content.items.SextantItem
+                && !corundum.rubinated_nether.content.items.SextantItem.dataOf(held).bound().isEmpty()) {
+            PacketDistributor.sendToServer(new corundum.rubinated_nether.networking.SextantCyclePayload());
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
     public static void onRubinateRealmSound(net.neoforged.neoforge.client.event.sound.PlaySoundEvent event) {
         if (event.getSound() != null && RubinateRealmRenderer.shouldMute(event.getSound())) {
             event.setSound(null);
