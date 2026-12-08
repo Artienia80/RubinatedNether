@@ -72,4 +72,9 @@ public final class RNParticleTypes {
 			() -> new SimpleParticleType(false)
 	);
 
+	public static final Supplier<SimpleParticleType> STEAM_CRYSTALLIZED = PARTICLES.register(
+			"steam_crystallized",
+			() -> new SimpleParticleType(false)
+	);
+
 }

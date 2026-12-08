@@ -375,6 +375,7 @@ public class RNClientSubscriber {
         event.registerSpriteSet(RNParticleTypes.STEAM_COLD.get(), sprites -> new SteamParticle.Provider(sprites, SteamParticle.Tint.COLD));
         event.registerSpriteSet(RNParticleTypes.STEAM_HOT_HIGH.get(), sprites -> new SteamParticle.Provider(sprites, SteamParticle.Tint.HOT_HIGH));
         event.registerSpriteSet(RNParticleTypes.STEAM_COLD_HIGH.get(), sprites -> new SteamParticle.Provider(sprites, SteamParticle.Tint.COLD_HIGH));
+        event.registerSpriteSet(RNParticleTypes.STEAM_CRYSTALLIZED.get(), sprites -> new SteamParticle.Provider(sprites, SteamParticle.Tint.CRYSTALLIZED));
         event.registerSpriteSet(RNParticleTypes.RUBY_AURA.get(), RubyAuraParticle.Provider::new);
         event.registerSpriteSet(RNParticleTypes.RUBY_SPIRIT.get(), RubySpiritParticle.Provider::new);
         event.registerSpriteSet(RNParticleTypes.RUBINOUS_OMEN_SPIRIT.get(), RubinousOmenSpiritParticle.Provider::new);
