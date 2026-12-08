@@ -17,27 +17,143 @@ import java.util.concurrent.CompletableFuture;
 public class RNBlockTags extends BlockTagsProvider {
 	public RNBlockTags(
 			PackOutput output,
-			CompletableFuture<HolderLookup.Provider> lookupProvider,
+			CompletableFuture<Provider> lookupProvider,
 			ExistingFileHelper existingFileHelper
 	) {
 		super(output, lookupProvider, RubinatedNether.MODID, existingFileHelper);
 	}
 
-	@SuppressWarnings("unchecked") // TODO: Make Checked 
+	@SuppressWarnings("unchecked")
 	@Override
 	protected void addTags(Provider provider) {
 		// Mining tags 
+		this.tag(BlockTags.DRAGON_IMMUNE).add(RNBlocks.BLEEDING_OBSIDIAN.get(), RNBlocks.RUBINATE_ESSENCE.get(), RNBlocks.PRIMORDIAL_RUBINATE.get());
+		this.tag(BlockTags.WITHER_IMMUNE).add(RNBlocks.RUBINATE_ESSENCE.get(), RNBlocks.PRIMORDIAL_RUBINATE.get());
+		this.tag(BlockTags.MINEABLE_WITH_SHOVEL).add(RNBlocks.CINDER.get(), RNBlocks.SOUL_STARVED_SAND.get(), RNBlocks.SUSPICIOUS_CINDER.get());
+		this.tag(BlockTags.SOUL_SPEED_BLOCKS).add(RNBlocks.SOUL_STARVED_SAND.get());
+
+		this.tag(BlockTags.MINEABLE_WITH_PICKAXE).add(
+				RNBlocks.PETRIFIED_SNAG.get(),
+				RNBlocks.STRIPPED_PETRIFIED_SNAG.get(),
+				RNBlocks.PETRIFIED_RIND.get(),
+				RNBlocks.STRIPPED_PETRIFIED_RIND.get(),
+				RNBlocks.PETRIFIED_ROOTS.get(),
+				RNBlocks.PETRIFIED_FLAGS.get(),
+				RNBlocks.PETRIFIED_SLAB.get(),
+				RNBlocks.PETRIFIED_STAIRS.get(),
+				RNBlocks.PETRIFIED_WALL.get(),
+				RNBlocks.PETRIFIED_FENCE.get(),
+				RNBlocks.PETRIFIED_FENCE_GATE.get(),
+				RNBlocks.PETRIFIED_DOOR.get(),
+				RNBlocks.PETRIFIED_TRAPDOOR.get(),
+				RNBlocks.PETRIFIED_PRESSURE_PLATE.get(),
+				RNBlocks.PETRIFIED_BUTTON.get(),
+				RNBlocks.PETRIFIED_SIGN.get(),
+				RNBlocks.PETRIFIED_WALL_SIGN.get(),
+				RNBlocks.PETRIFIED_HANGING_SIGN.get(),
+				RNBlocks.PETRIFIED_WALL_HANGING_SIGN.get(),
+				RNBlocks.MORION_BLOCK.get(),
+				RNBlocks.CHISELED_MORION_BLOCK.get(),
+				RNBlocks.MORION_PILLAR.get(),
+				RNBlocks.MORION_BRICKS.get(),
+				RNBlocks.SMOOTH_MORION.get(),
+				RNBlocks.MORION_SLAB.get(),
+				RNBlocks.MORION_STAIRS.get(),
+				RNBlocks.SMOOTH_MORION_SLAB.get(),
+				RNBlocks.SMOOTH_MORION_STAIRS.get(),
+				RNBlocks.QUARTZ_TILES.get(),
+				RNBlocks.QUARTZ_TILES_STAIRS.get(),
+				RNBlocks.QUARTZ_TILES_SLAB.get(),
+				RNBlocks.MORION_TILES.get(),
+				RNBlocks.MORION_TILES_STAIRS.get(),
+				RNBlocks.MORION_TILES_SLAB.get(),
+				RNBlocks.CHECKERED_TILES.get(),
+				RNBlocks.CHECKERED_TILES_STAIRS.get(),
+				RNBlocks.CHECKERED_TILES_SLAB.get(),
+				RNBlocks.QUARTZ_MOSAIC.get(),
+				RNBlocks.QUARTZ_MOSAIC_STAIRS.get(),
+				RNBlocks.QUARTZ_MOSAIC_SLAB.get(),
+				RNBlocks.MORION_MOSAIC.get(),
+				RNBlocks.MORION_MOSAIC_STAIRS.get(),
+				RNBlocks.MORION_MOSAIC_SLAB.get(),
+				RNBlocks.CHECKERED_MOSAIC.get(),
+				RNBlocks.CHECKERED_MOSAIC_STAIRS.get(),
+				RNBlocks.CHECKERED_MOSAIC_SLAB.get(),
+				RNBlocks.QUARTZ_BRICKS_SLAB.get(),
+				RNBlocks.QUARTZ_BRICKS_STAIRS.get(),
+				RNBlocks.MORION_BRICKS_SLAB.get(),
+				RNBlocks.MORION_BRICKS_STAIRS.get()
+		);
+		this.tag(RNTags.Blocks.PETRIFIED_LOGS).add(
+				RNBlocks.PETRIFIED_SNAG.get(),
+				RNBlocks.STRIPPED_PETRIFIED_SNAG.get(),
+				RNBlocks.PETRIFIED_RIND.get(),
+				RNBlocks.STRIPPED_PETRIFIED_RIND.get()
+		);
+
+		this.tag(BlockTags.MINEABLE_WITH_AXE).add(
+				RNBlocks.PETRIFIED_SNAG.get(),
+				RNBlocks.STRIPPED_PETRIFIED_SNAG.get(),
+				RNBlocks.PETRIFIED_RIND.get(),
+				RNBlocks.STRIPPED_PETRIFIED_RIND.get(),
+				RNBlocks.PETRIFIED_ROOTS.get()
+		);
+		this.tag(RNTags.Blocks.PETRIFIED_ROOTS_FILLERS).add(
+				Blocks.SAND,
+				Blocks.RED_SAND,
+				Blocks.GRAVEL,
+				Blocks.WHITE_CONCRETE_POWDER,
+				Blocks.ORANGE_CONCRETE_POWDER,
+				Blocks.MAGENTA_CONCRETE_POWDER,
+				Blocks.LIGHT_BLUE_CONCRETE_POWDER,
+				Blocks.YELLOW_CONCRETE_POWDER,
+				Blocks.LIME_CONCRETE_POWDER,
+				Blocks.PINK_CONCRETE_POWDER,
+				Blocks.GRAY_CONCRETE_POWDER,
+				Blocks.LIGHT_GRAY_CONCRETE_POWDER,
+				Blocks.CYAN_CONCRETE_POWDER,
+				Blocks.PURPLE_CONCRETE_POWDER,
+				Blocks.BLUE_CONCRETE_POWDER,
+				Blocks.BROWN_CONCRETE_POWDER,
+				Blocks.GREEN_CONCRETE_POWDER,
+				Blocks.RED_CONCRETE_POWDER,
+				Blocks.BLACK_CONCRETE_POWDER,
+				Blocks.SOUL_SAND,
+				Blocks.SOUL_SOIL,
+				RNBlocks.SOUL_STARVED_SAND.get(),
+				RNBlocks.CINDER.get(),
+				RNBlocks.SHRINE_STONE_RUBBLE.get()
+		);
+		this.tag(BlockTags.SLABS).add(RNBlocks.PETRIFIED_SLAB.get(), RNBlocks.MORION_SLAB.get(), RNBlocks.SMOOTH_MORION_SLAB.get(),
+				RNBlocks.QUARTZ_TILES_SLAB.get(), RNBlocks.MORION_TILES_SLAB.get(), RNBlocks.CHECKERED_TILES_SLAB.get(), RNBlocks.QUARTZ_MOSAIC_SLAB.get(), RNBlocks.MORION_MOSAIC_SLAB.get(), RNBlocks.CHECKERED_MOSAIC_SLAB.get(),
+				RNBlocks.QUARTZ_BRICKS_SLAB.get(), RNBlocks.MORION_BRICKS_SLAB.get());
+		this.tag(BlockTags.STAIRS).add(RNBlocks.PETRIFIED_STAIRS.get(), RNBlocks.MORION_STAIRS.get(), RNBlocks.SMOOTH_MORION_STAIRS.get(),
+				RNBlocks.QUARTZ_TILES_STAIRS.get(), RNBlocks.MORION_TILES_STAIRS.get(), RNBlocks.CHECKERED_TILES_STAIRS.get(), RNBlocks.QUARTZ_MOSAIC_STAIRS.get(), RNBlocks.MORION_MOSAIC_STAIRS.get(), RNBlocks.CHECKERED_MOSAIC_STAIRS.get(),
+				RNBlocks.QUARTZ_BRICKS_STAIRS.get(), RNBlocks.MORION_BRICKS_STAIRS.get());
+		this.tag(BlockTags.WALLS).add(RNBlocks.PETRIFIED_WALL.get());
+		this.tag(BlockTags.FENCES).add(RNBlocks.PETRIFIED_FENCE.get());
+		this.tag(BlockTags.FENCE_GATES).add(RNBlocks.PETRIFIED_FENCE_GATE.get());
+		this.tag(BlockTags.DOORS).add(RNBlocks.PETRIFIED_DOOR.get());
+		this.tag(BlockTags.TRAPDOORS).add(RNBlocks.PETRIFIED_TRAPDOOR.get());
+		this.tag(BlockTags.PRESSURE_PLATES).add(RNBlocks.PETRIFIED_PRESSURE_PLATE.get());
+		this.tag(BlockTags.BUTTONS).add(RNBlocks.PETRIFIED_BUTTON.get());
+		this.tag(BlockTags.STANDING_SIGNS).add(RNBlocks.PETRIFIED_SIGN.get());
+		this.tag(BlockTags.WALL_SIGNS).add(RNBlocks.PETRIFIED_WALL_SIGN.get());
+		this.tag(BlockTags.CEILING_HANGING_SIGNS).add(RNBlocks.PETRIFIED_HANGING_SIGN.get());
+		this.tag(BlockTags.WALL_HANGING_SIGNS).add(RNBlocks.PETRIFIED_WALL_HANGING_SIGN.get());
+
 		this.tag(BlockTags.MINEABLE_WITH_PICKAXE).add(
 				RNBlocks.NETHER_RUBY_ORE.get(),
 				RNBlocks.MOLTEN_RUBY_ORE.get(),
 				RNBlocks.RUBINATED_BLACKSTONE.get(),
 
 				RNBlocks.RUBY_BLOCK.get(),
+				RNBlocks.PRIMORDIAL_RUBINATE.get(),
 				RNBlocks.MOLTEN_RUBY_BLOCK.get(),
 				RNBlocks.BLEEDING_OBSIDIAN.get(),
 
 				RNBlocks.DRY_ICE.get(),
-				RNBlocks.SOAKSTONE.get(),
+				RNBlocks.PUMICE.get(),
 
 				RNBlocks.RUBY_GLASS.get(),
 				RNBlocks.RUBY_GLASS_PANE.get(),
@@ -47,7 +163,6 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.MOLTEN_RUBY_GLASS_PANE.get(),
 
 				RNBlocks.FREEZER.get(),
-				RNBlocks.BRAZIER.get(),
 
 				RNBlocks.SHRINE_STONE.get(),
 				RNBlocks.SHRINE_STONE_STAIRS.get(),
@@ -82,6 +197,7 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.RUBINATED_SHRINE_STONE_TILES.get(),
 				RNBlocks.RUNESTONE.get(),
 				RNBlocks.SHRINE_STONE_COFFER.get(),
+				RNBlocks.RUBINATED_SHRINE_STONE_COFFER.get(),
 
 				RNBlocks.BRAZIER.get(),
 				RNBlocks.RUBINATION_ALTAR.get(),
@@ -125,6 +241,11 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.CORRODED_BRONZE_BULB.get(),
 				RNBlocks.TARNISHED_BRONZE_BULB.get(),
 				RNBlocks.CRYSTALLIZED_BRONZE_BULB.get(),
+				RNBlocks.BRONZE_REDSTONE_LAMP.get(),
+				RNBlocks.DISCOLORED_BRONZE_REDSTONE_LAMP.get(),
+				RNBlocks.CORRODED_BRONZE_REDSTONE_LAMP.get(),
+				RNBlocks.TARNISHED_BRONZE_REDSTONE_LAMP.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_REDSTONE_LAMP.get(),
 
 				RNBlocks.BRONZE_LANTERN.get(),
 				RNBlocks.DISCOLORED_BRONZE_LANTERN.get(),
@@ -155,6 +276,11 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.CORRODED_BRONZE_GRATE.get(),
 				RNBlocks.TARNISHED_BRONZE_GRATE.get(),
 				RNBlocks.CRYSTALLIZED_BRONZE_GRATE.get(),
+				RNBlocks.BRONZE_BUTTON.get(),
+				RNBlocks.DISCOLORED_BRONZE_BUTTON.get(),
+				RNBlocks.CORRODED_BRONZE_BUTTON.get(),
+				RNBlocks.TARNISHED_BRONZE_BUTTON.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_BUTTON.get(),
 
 				RNBlocks.BRONZE_SPRING.get(),
 				RNBlocks.DISCOLORED_BRONZE_SPRING.get(),
@@ -174,8 +300,36 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.TARNISHED_BRONZE_VASE.get(),
 				RNBlocks.CRYSTALLIZED_BRONZE_VASE.get(),
 
-				RNBlocks.CRYSTALLIZED_BRONZE_CRYSTAL.get(),
-				RNBlocks.CRYSTALLIZED_BRONZE_CLUSTER.get()
+				RNBlocks.BRONZE_STRONGBOX.get(),
+				RNBlocks.DISCOLORED_BRONZE_STRONGBOX.get(),
+				RNBlocks.CORRODED_BRONZE_STRONGBOX.get(),
+				RNBlocks.TARNISHED_BRONZE_STRONGBOX.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_STRONGBOX.get(),
+
+				RNBlocks.BRONZE_GEARBOX.get(),
+				RNBlocks.DISCOLORED_BRONZE_GEARBOX.get(),
+				RNBlocks.CORRODED_BRONZE_GEARBOX.get(),
+				RNBlocks.TARNISHED_BRONZE_GEARBOX.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_GEARBOX.get(),
+
+				RNBlocks.BRONZE_LASER.get(),
+				RNBlocks.DISCOLORED_BRONZE_LASER.get(),
+				RNBlocks.CORRODED_BRONZE_LASER.get(),
+				RNBlocks.TARNISHED_BRONZE_LASER.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_LASER.get(),
+				RNBlocks.BRONZE_HEAD.get(),
+				RNBlocks.DISCOLORED_BRONZE_HEAD.get(),
+				RNBlocks.CORRODED_BRONZE_HEAD.get(),
+				RNBlocks.TARNISHED_BRONZE_HEAD.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_HEAD.get(),
+
+				RNBlocks.BRONZE_WINDER.get(),
+				RNBlocks.DISCOLORED_BRONZE_WINDER.get(),
+				RNBlocks.CORRODED_BRONZE_WINDER.get(),
+				RNBlocks.TARNISHED_BRONZE_WINDER.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_WINDER.get(),
+
+				RNBlocks.CRYSTALLIZED_BRONZE_BLIGHT.get()
 
 				);
 
@@ -195,6 +349,7 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.RUBINATED_BLACKSTONE.get(),
 
 				RNBlocks.RUBY_BLOCK.get(),
+				RNBlocks.PRIMORDIAL_RUBINATE.get(),
 				RNBlocks.MOLTEN_RUBY_BLOCK.get(),
 				RNBlocks.BLEEDING_OBSIDIAN.get(),
 
@@ -233,6 +388,7 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.RUBINATED_SHRINE_STONE_TILES.get(),
 				RNBlocks.RUNESTONE.get(),
 				RNBlocks.SHRINE_STONE_COFFER.get(),
+				RNBlocks.RUBINATED_SHRINE_STONE_COFFER.get(),
 
 				RNBlocks.BRAZIER.get(),
 				RNBlocks.RUBINATION_ALTAR.get(),
@@ -276,12 +432,22 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.CORRODED_BRONZE_BULB.get(),
 				RNBlocks.TARNISHED_BRONZE_BULB.get(),
 				RNBlocks.CRYSTALLIZED_BRONZE_BULB.get(),
+				RNBlocks.BRONZE_REDSTONE_LAMP.get(),
+				RNBlocks.DISCOLORED_BRONZE_REDSTONE_LAMP.get(),
+				RNBlocks.CORRODED_BRONZE_REDSTONE_LAMP.get(),
+				RNBlocks.TARNISHED_BRONZE_REDSTONE_LAMP.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_REDSTONE_LAMP.get(),
 
 				RNBlocks.BRONZE_GRATE.get(),
 				RNBlocks.DISCOLORED_BRONZE_GRATE.get(),
 				RNBlocks.CORRODED_BRONZE_GRATE.get(),
 				RNBlocks.TARNISHED_BRONZE_GRATE.get(),
 				RNBlocks.CRYSTALLIZED_BRONZE_GRATE.get(),
+				RNBlocks.BRONZE_BUTTON.get(),
+				RNBlocks.DISCOLORED_BRONZE_BUTTON.get(),
+				RNBlocks.CORRODED_BRONZE_BUTTON.get(),
+				RNBlocks.TARNISHED_BRONZE_BUTTON.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_BUTTON.get(),
 
 				RNBlocks.BRONZE_LANTERN.get(),
 				RNBlocks.DISCOLORED_BRONZE_LANTERN.get(),
@@ -323,7 +489,36 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.DISCOLORED_BRONZE_VASE.get(),
 				RNBlocks.CORRODED_BRONZE_VASE.get(),
 				RNBlocks.TARNISHED_BRONZE_VASE.get(),
-				RNBlocks.CRYSTALLIZED_BRONZE_VASE.get()
+				RNBlocks.CRYSTALLIZED_BRONZE_VASE.get(),
+
+				RNBlocks.BRONZE_STRONGBOX.get(),
+				RNBlocks.DISCOLORED_BRONZE_STRONGBOX.get(),
+				RNBlocks.CORRODED_BRONZE_STRONGBOX.get(),
+				RNBlocks.TARNISHED_BRONZE_STRONGBOX.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_STRONGBOX.get(),
+
+				RNBlocks.BRONZE_GEARBOX.get(),
+				RNBlocks.DISCOLORED_BRONZE_GEARBOX.get(),
+				RNBlocks.CORRODED_BRONZE_GEARBOX.get(),
+				RNBlocks.TARNISHED_BRONZE_GEARBOX.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_GEARBOX.get(),
+
+				RNBlocks.BRONZE_LASER.get(),
+				RNBlocks.DISCOLORED_BRONZE_LASER.get(),
+				RNBlocks.CORRODED_BRONZE_LASER.get(),
+				RNBlocks.TARNISHED_BRONZE_LASER.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_LASER.get(),
+				RNBlocks.BRONZE_HEAD.get(),
+				RNBlocks.DISCOLORED_BRONZE_HEAD.get(),
+				RNBlocks.CORRODED_BRONZE_HEAD.get(),
+				RNBlocks.TARNISHED_BRONZE_HEAD.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_HEAD.get(),
+
+				RNBlocks.BRONZE_WINDER.get(),
+				RNBlocks.DISCOLORED_BRONZE_WINDER.get(),
+				RNBlocks.CORRODED_BRONZE_WINDER.get(),
+				RNBlocks.TARNISHED_BRONZE_WINDER.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_WINDER.get()
 		);
 
 		this.tag(RNTags.Blocks.COLDEST_ICE).add(
@@ -338,6 +533,13 @@ public class RNBlockTags extends BlockTagsProvider {
 				Blocks.SOUL_WALL_TORCH
 		);
 
+		this.tag(RNTags.Blocks.REALM_IMMUNE).add(
+				RNBlocks.RUBINATION_ALTAR.get(),
+				RNBlocks.RUBINATE_ESSENCE.get()
+		);
+
+		this.tag(RNTags.Blocks.REALM_INPUT).add(RNBlocks.RUBINATE_ESSENCE.get());
+
 		this.tag(RNTags.Blocks.CRYSTALLIZED_BLOCKS).add(
 				RNBlocks.CRYSTALLIZED_BRONZE_BLOCK.get(),
 				RNBlocks.CRYSTALLIZED_CHISELED_BRONZE.get(),
@@ -345,23 +547,76 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.CRYSTALLIZED_CUT_BRONZE_BRICKS_STAIRS.get(),
 				RNBlocks.CRYSTALLIZED_CUT_BRONZE_PILLAR.get(),
 				RNBlocks.CRYSTALLIZED_BRONZE_BULB.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_REDSTONE_LAMP.get(),
 				RNBlocks.CRYSTALLIZED_BRONZE_GRATE.get(),
 				RNBlocks.CRYSTALLIZED_CUT_BRONZE_BRICKS_SLAB.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_BUTTON.get(),
 				RNBlocks.CRYSTALLIZED_BRONZE_CHANDELIER.get(),
 				RNBlocks.CRYSTALLIZED_BRONZE_CHAIN.get(),
 				RNBlocks.CRYSTALLIZED_BRONZE_LANTERN.get(),
 				RNBlocks.CRYSTALLIZED_BRONZE_LAMP.get(),
 				RNBlocks.CRYSTALLIZED_BRONZE_LASER.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_HEAD.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_WINDER.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_GEARBOX.get(),
 				RNBlocks.CRYSTALLIZED_BRONZE_VENT.get(),
-				RNBlocks.CRYSTALLIZED_BRONZE_SPRING.get(),
-				RNBlocks.CRYSTALLIZED_BRONZE_CLUSTER.get()
+				RNBlocks.CRYSTALLIZED_BRONZE_SPRING.get()
 
 		);
 
-		this.tag(BlockTags.SOUL_FIRE_BASE_BLOCKS).addTag(RNTags.Blocks.CRYSTALLIZED_BLOCKS);
-
-		this.tag(RNTags.Blocks.CRYSTALLIZATION_CATALYST).addTag(RNTags.Blocks.LIT_SOUL_BLOCKS);
-		this.tag(RNTags.Blocks.CRYSTALLIZATION_CATALYST).addTag(RNTags.Blocks.CRYSTALLIZED_BLOCKS);
+		this.tag(BlockTags.SOUL_FIRE_BASE_BLOCKS).addTag(RNTags.Blocks.CRYSTALLIZED_BLOCKS).add(RNBlocks.SOUL_STARVED_SAND.get());
+		this.tag(RNTags.Blocks.SOUL_BLOCKS).add(Blocks.SOUL_SAND, Blocks.SOUL_SOIL);
+		this.tag(RNTags.Blocks.SOUL_MUSCARI_PLANTABLE).addTag(RNTags.Blocks.SOUL_BLOCKS).add(RNBlocks.SOUL_STARVED_SAND.get());
+		this.tag(BlockTags.SMALL_FLOWERS).add(RNBlocks.SOUL_MUSCARI.get());
+		this.tag(RNTags.Blocks.PETRIFICATION_CATALYST).add(Blocks.SOUL_FIRE);
+		this.tag(RNTags.Blocks.PETRIFIABLE_SNAGS).add(
+				Blocks.OAK_LOG,
+				Blocks.SPRUCE_LOG,
+				Blocks.BIRCH_LOG,
+				Blocks.JUNGLE_LOG,
+				Blocks.ACACIA_LOG,
+				Blocks.DARK_OAK_LOG,
+				Blocks.MANGROVE_LOG,
+				Blocks.CHERRY_LOG,
+				Blocks.CRIMSON_STEM,
+				Blocks.WARPED_STEM
+		);
+		this.tag(RNTags.Blocks.PETRIFIABLE_STRIPPED_SNAGS).add(
+				Blocks.STRIPPED_OAK_LOG,
+				Blocks.STRIPPED_SPRUCE_LOG,
+				Blocks.STRIPPED_BIRCH_LOG,
+				Blocks.STRIPPED_JUNGLE_LOG,
+				Blocks.STRIPPED_ACACIA_LOG,
+				Blocks.STRIPPED_DARK_OAK_LOG,
+				Blocks.STRIPPED_MANGROVE_LOG,
+				Blocks.STRIPPED_CHERRY_LOG,
+				Blocks.STRIPPED_CRIMSON_STEM,
+				Blocks.STRIPPED_WARPED_STEM
+		);
+		this.tag(RNTags.Blocks.PETRIFIABLE_RINDS).add(
+				Blocks.OAK_WOOD,
+				Blocks.SPRUCE_WOOD,
+				Blocks.BIRCH_WOOD,
+				Blocks.JUNGLE_WOOD,
+				Blocks.ACACIA_WOOD,
+				Blocks.DARK_OAK_WOOD,
+				Blocks.MANGROVE_WOOD,
+				Blocks.CHERRY_WOOD,
+				Blocks.CRIMSON_HYPHAE,
+				Blocks.WARPED_HYPHAE
+		);
+		this.tag(RNTags.Blocks.PETRIFIABLE_STRIPPED_RINDS).add(
+				Blocks.STRIPPED_OAK_WOOD,
+				Blocks.STRIPPED_SPRUCE_WOOD,
+				Blocks.STRIPPED_BIRCH_WOOD,
+				Blocks.STRIPPED_JUNGLE_WOOD,
+				Blocks.STRIPPED_ACACIA_WOOD,
+				Blocks.STRIPPED_DARK_OAK_WOOD,
+				Blocks.STRIPPED_MANGROVE_WOOD,
+				Blocks.STRIPPED_CHERRY_WOOD,
+				Blocks.STRIPPED_CRIMSON_HYPHAE,
+				Blocks.STRIPPED_WARPED_HYPHAE
+		);
 
 		this.tag(RNTags.Blocks.LASER_NO_SIGNAL).add(
 				Blocks.TINTED_GLASS
@@ -404,6 +659,7 @@ public class RNBlockTags extends BlockTagsProvider {
 		);
 
 
+
 		this.tag(RNTags.Blocks.LASER_TRANSPARENT).addTag(Tags.Blocks.GLASS_BLOCKS_CHEAP);
 		this.tag(RNTags.Blocks.LASER_TRANSPARENT).addTag(Tags.Blocks.GLASS_PANES);
 		this.tag(RNTags.Blocks.LASER_TRANSPARENT).addTag(RNTags.Blocks.RUBY_GLASS);
@@ -417,6 +673,13 @@ public class RNBlockTags extends BlockTagsProvider {
 
 		this.tag(RNTags.Blocks.SILLY_LASER).addTag(RNTags.Blocks.RUBY_GLASS);
 		this.tag(RNTags.Blocks.SILLY_LASER).addTag(RNTags.Blocks.RUBY_GLASS_PANES);
+
+		this.tag(RNTags.Blocks.CHAINSAW_NO_SELF_DROP)
+				.addTag(net.minecraft.tags.BlockTags.LEAVES)
+				.add(
+						Blocks.VINE,
+						Blocks.GLOW_LICHEN
+				);
 
 		this.tag(RNTags.Blocks.SMOKE_PASSTHROUGH).add(
 				Blocks.AIR,
@@ -449,9 +712,43 @@ public class RNBlockTags extends BlockTagsProvider {
 		this.tag(RNTags.Blocks.SMOKE_PASSTHROUGH)
 				.addTag(RNTags.Blocks.GRATES);
 
+		// Vent heat sources
+		this.tag(RNTags.Blocks.VENT_HOT_LOW).add(
+				Blocks.MAGMA_BLOCK,
+				Blocks.FIRE,
+				Blocks.SOUL_FIRE,
+				RNBlocks.MOLTEN_RUBY_ORE.get()
+		);
+
+		this.tag(RNTags.Blocks.VENT_HOT_HIGH).add(
+				Blocks.LAVA
+		);
+
+		this.tag(RNTags.Blocks.VENT_COLD_LOW).add(
+				Blocks.SNOW,
+				Blocks.SNOW_BLOCK,
+				Blocks.POWDER_SNOW,
+				Blocks.ICE,
+				Blocks.PACKED_ICE,
+				Blocks.FROSTED_ICE
+		);
+
+		this.tag(RNTags.Blocks.VENT_COLD_HIGH).add(
+				Blocks.BLUE_ICE,
+				RNBlocks.DRY_ICE.get()
+		);
+
 		this.tag(RNTags.Blocks.MINEABLE_WITH_DRILL).addTags(
 				BlockTags.MINEABLE_WITH_PICKAXE,
 				BlockTags.MINEABLE_WITH_SHOVEL
+		);
+
+		this.tag(BlockTags.BUTTONS).add(
+				RNBlocks.BRONZE_BUTTON.get(),
+				RNBlocks.DISCOLORED_BRONZE_BUTTON.get(),
+				RNBlocks.CORRODED_BRONZE_BUTTON.get(),
+				RNBlocks.TARNISHED_BRONZE_BUTTON.get(),
+				RNBlocks.CRYSTALLIZED_BRONZE_BUTTON.get()
 		);
 
 		this.tag(BlockTags.WALLS).add(
@@ -485,6 +782,11 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.SHRINE_STONE_BRICKS_WALL.get(),
 				RNBlocks.SHRINE_STONE_BRICKS_SLAB.get(),
 				RNBlocks.RUNESTONE.get()
+		);
+
+		this.tag(BlockTags.SNIFFER_DIGGABLE_BLOCK).add(
+				Blocks.CRIMSON_NYLIUM,
+				Blocks.WARPED_NYLIUM
 		);
 	}
 }

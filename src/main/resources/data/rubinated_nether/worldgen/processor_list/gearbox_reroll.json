@@ -1,0 +1,730 @@
+{
+  "processors": [
+    {
+      "processor_type": "minecraft:rule",
+      "rules": [
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "south"
+              }
+            },
+            "probability": 0.05
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:crystallized_bronze_gearbox",
+            "Properties": {
+              "broken": "true",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "south"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "south"
+              }
+            },
+            "probability": 0.065789
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:tarnished_bronze_gearbox",
+            "Properties": {
+              "broken": "true",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "south"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "south"
+              }
+            },
+            "probability": 0.197183
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:tarnished_bronze_gearbox",
+            "Properties": {
+              "broken": "false",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "south"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "south"
+              }
+            },
+            "probability": 0.087719
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:bronze_gearbox",
+            "Properties": {
+              "broken": "true",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "south"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "south"
+              }
+            },
+            "probability": 0.269231
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:bronze_gearbox",
+            "Properties": {
+              "broken": "false",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "south"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "south"
+              }
+            },
+            "probability": 0.131579
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:discolored_bronze_gearbox",
+            "Properties": {
+              "broken": "true",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "south"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "south"
+              }
+            },
+            "probability": 0.424242
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:discolored_bronze_gearbox",
+            "Properties": {
+              "broken": "false",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "south"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "south"
+              }
+            },
+            "probability": 0.263158
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:corroded_bronze_gearbox",
+            "Properties": {
+              "broken": "true",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "south"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "south"
+              }
+            }
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:corroded_bronze_gearbox",
+            "Properties": {
+              "broken": "false",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "south"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "west"
+              }
+            },
+            "probability": 0.05
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:crystallized_bronze_gearbox",
+            "Properties": {
+              "broken": "true",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "west"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "west"
+              }
+            },
+            "probability": 0.065789
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:tarnished_bronze_gearbox",
+            "Properties": {
+              "broken": "true",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "west"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "west"
+              }
+            },
+            "probability": 0.197183
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:tarnished_bronze_gearbox",
+            "Properties": {
+              "broken": "false",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "west"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "west"
+              }
+            },
+            "probability": 0.087719
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:bronze_gearbox",
+            "Properties": {
+              "broken": "true",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "west"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "west"
+              }
+            },
+            "probability": 0.269231
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:bronze_gearbox",
+            "Properties": {
+              "broken": "false",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "west"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "west"
+              }
+            },
+            "probability": 0.131579
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:discolored_bronze_gearbox",
+            "Properties": {
+              "broken": "true",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "west"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "west"
+              }
+            },
+            "probability": 0.424242
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:discolored_bronze_gearbox",
+            "Properties": {
+              "broken": "false",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "west"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "west"
+              }
+            },
+            "probability": 0.263158
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:corroded_bronze_gearbox",
+            "Properties": {
+              "broken": "true",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "west"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:blockstate_match",
+            "block_state": {
+              "Name": "rubinated_nether:tarnished_bronze_gearbox",
+              "Properties": {
+                "broken": "false",
+                "cooling_down": "false",
+                "waterlogged": "false",
+                "natural": "true",
+                "powered": "false",
+                "level": "0",
+                "lit": "false",
+                "waxed": "true",
+                "facing": "west"
+              }
+            }
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:corroded_bronze_gearbox",
+            "Properties": {
+              "broken": "false",
+              "cooling_down": "false",
+              "waterlogged": "false",
+              "natural": "true",
+              "powered": "false",
+              "level": "0",
+              "lit": "false",
+              "waxed": "true",
+              "facing": "west"
+            }
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:passthrough"
+          }
+        }
+      ]
+    },
+    {
+      "processor_type": "rubinated_nether:center_pedestal_match"
+    }
+  ]
+}

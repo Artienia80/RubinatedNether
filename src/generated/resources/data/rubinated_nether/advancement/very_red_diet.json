@@ -1,0 +1,31 @@
+{
+  "parent": "rubinated_nether:pomegranate_a_day",
+  "criteria": {
+    "trigger": {
+      "conditions": {
+        "item": {
+          "items": "rubinated_nether:rubinated_pomegranate"
+        }
+      },
+      "trigger": "minecraft:consume_item"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.rubinated_nether.very_red_diet.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "rubinated_nether:rubinated_pomegranate"
+    },
+    "title": {
+      "translate": "advancements.rubinated_nether.very_red_diet.title"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

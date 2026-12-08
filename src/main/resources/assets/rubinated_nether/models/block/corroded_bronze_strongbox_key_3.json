@@ -1,0 +1,118 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "east": {
+          "texture": "#key",
+          "uv": [
+            9.75,
+            11.25,
+            10.0,
+            11.875
+          ]
+        },
+        "north": {
+          "texture": "#key",
+          "uv": [
+            9.0,
+            11.25,
+            9.25,
+            11.875
+          ]
+        },
+        "south": {
+          "texture": "#key",
+          "uv": [
+            9.5,
+            11.25,
+            9.75,
+            11.875
+          ]
+        },
+        "up": {
+          "texture": "#key",
+          "uv": [
+            9.25,
+            11.0,
+            9.5,
+            11.25
+          ]
+        },
+        "west": {
+          "texture": "#key",
+          "uv": [
+            9.25,
+            11.25,
+            9.5,
+            11.875
+          ]
+        }
+      },
+      "from": [
+        7,
+        16,
+        7
+      ],
+      "rotation": {
+        "angle": 0.0,
+        "axis": "y",
+        "origin": [
+          8,
+          16,
+          8
+        ]
+      },
+      "to": [
+        9,
+        21,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#key",
+          "uv": [
+            9.0,
+            10.0,
+            10.25,
+            10.5
+          ]
+        },
+        "west": {
+          "texture": "#key",
+          "uv": [
+            9.0,
+            10.0,
+            10.25,
+            10.5
+          ]
+        }
+      },
+      "from": [
+        8,
+        18,
+        3
+      ],
+      "rotation": {
+        "angle": 0.0,
+        "axis": "y",
+        "origin": [
+          8,
+          16,
+          8
+        ]
+      },
+      "to": [
+        8,
+        22,
+        13
+      ]
+    }
+  ],
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "key": "rubinated_nether:block/bronze/bronze_strongbox/corroded_bronze_strongbox"
+  }
+}

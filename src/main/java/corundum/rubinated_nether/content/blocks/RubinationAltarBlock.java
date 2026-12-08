@@ -4,12 +4,21 @@ import com.mojang.serialization.MapCodec;
 import corundum.rubinated_nether.content.RNBlockEntities;
 import corundum.rubinated_nether.content.RNBlockStateProperties;
 import corundum.rubinated_nether.content.RNBlocks;
+import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.RNParticleTypes;
+import corundum.rubinated_nether.content.RubinousOmen;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
+import corundum.rubinated_nether.content.items.Hyperrubination;
+import corundum.rubinated_nether.content.items.PocketwatchItem;
 import corundum.rubinated_nether.content.items.Rubination;
 import corundum.rubinated_nether.content.menu.RubinationMenu;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -86,6 +95,16 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 		}
 	}
 
+	@Override
+	protected boolean hasAnalogOutputSignal(BlockState state) {
+		return true;
+	}
+
+	@Override
+	protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+		return level.getBlockEntity(pos) instanceof RubinationAltarBlockEntity altar && altar.isReady() ? 15 : 0;
+	}
+
 	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
 		return new RubinationAltarBlockEntity(pos, state);
 	}
@@ -96,7 +115,7 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 	}
 
 	private static <T extends BlockEntity> BlockEntityTicker<T> createTicker(Level level, BlockEntityType<T> serverType, BlockEntityType<? extends RubinationAltarBlockEntity> clientType) {
-		return level.isClientSide ? createTickerHelper(serverType, clientType, RubinationAltarBlockEntity::tick) : null;
+		return createTickerHelper(serverType, clientType, RubinationAltarBlockEntity::tick);
 	}
 
 	@Override
@@ -118,6 +137,13 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 			return InteractionResult.SUCCESS;
 		}
 
+		if (level.getBlockEntity(pos) instanceof RubinationAltarBlockEntity altar) {
+			InteractionResult altarResult = useRitualAltar(altar, level, pos, player, hand);
+			if (altarResult != InteractionResult.PASS) {
+				return altarResult;
+			}
+		}
+
 		InteractionResult ritualResult = RubinationMenu.handleRitualOffering(level, pos, player, hand);
 		if (ritualResult != InteractionResult.PASS) {
 			return ritualResult;
@@ -125,6 +151,110 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 
 		player.openMenu(state.getMenuProvider(level, pos));
 		return InteractionResult.CONSUME;
+	}
+
+	private static InteractionResult useRitualAltar(RubinationAltarBlockEntity altar, Level level, BlockPos pos, Player player, InteractionHand hand) {
+		switch (altar.getRitualState()) {
+			case RUNNING:
+				return InteractionResult.CONSUME;
+			case COMPLETE:
+				ItemStack collected = altar.collectRitualItem();
+				if (!collected.isEmpty()) {
+					player.getInventory().placeItemBackInInventory(collected);
+					level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.6F, 1.0F);
+				}
+				return InteractionResult.CONSUME;
+			case ESSENCE:
+				if (!RubinousOmen.hasOmen(player)) {
+					return InteractionResult.PASS;
+				}
+				ItemStack inHand = player.getItemInHand(hand);
+				boolean offering = !inHand.isEmpty()
+						&& (PocketwatchItem.isBroken(inHand)
+						|| inHand.is(RNTags.Items.REALM_INPUT)
+						|| (level instanceof ServerLevel sl && Hyperrubination.isEligible(sl.registryAccess(), inHand)));
+				if (!offering) {
+					ItemStack essence = altar.removeEssence();
+					if (!essence.isEmpty()) {
+						player.getInventory().placeItemBackInInventory(essence);
+					}
+					return InteractionResult.CONSUME;
+				}
+				break;
+			default:
+				break;
+		}
+
+		ItemStack held = player.getItemInHand(hand);
+		if (held.isEmpty() || !(player instanceof ServerPlayer serverPlayer) || !(level instanceof ServerLevel serverLevel)) {
+			return InteractionResult.PASS;
+		}
+
+		if (held.is(RNTags.Items.REALM_INPUT)) {
+			if (altar.getRitualState() != RubinationAltarBlockEntity.RitualState.EMPTY) {
+				return InteractionResult.PASS;
+			}
+			String refusal = altar.giveEssence(serverPlayer, held);
+			if (refusal != null) {
+				if (altar.isOmenRefusal(refusal) && !player.getAbilities().instabuild) {
+					held.shrink(1);
+					RubinateEssenceBlock.burst(serverLevel, pos.above());
+				}
+				serverPlayer.displayClientMessage(Component.translatable(refusal), true);
+				return InteractionResult.CONSUME;
+			}
+			if (!player.getAbilities().instabuild) {
+				held.shrink(1);
+			}
+			return InteractionResult.CONSUME;
+		}
+
+		if (Hyperrubination.isConversionInput(held) && altar.getRitualState() != RubinationAltarBlockEntity.RitualState.ESSENCE) {
+			return InteractionResult.PASS;
+		}
+
+		if (PocketwatchItem.isBroken(held) || Hyperrubination.isEligible(serverLevel.registryAccess(), held)) {
+			ItemStack single = held.copyWithCount(1);
+			RubinationAltarBlockEntity.BeginResult result = altar.beginHyperrubination(serverPlayer, single);
+			switch (result) {
+				case STARTED:
+					if (!player.getAbilities().instabuild) {
+						held.shrink(1);
+					}
+					return InteractionResult.CONSUME;
+				case NO_ESSENCE:
+					serverPlayer.displayClientMessage(Component.translatable("message.rubinated_nether.hyperrubination_needs_essence"), true);
+					return InteractionResult.CONSUME;
+				case NO_RUNE:
+					serverPlayer.displayClientMessage(Component.translatable("message.rubinated_nether.hyperrubination_missing_rune"), true);
+					return InteractionResult.CONSUME;
+				case NOT_READY:
+					serverPlayer.displayClientMessage(Component.translatable("message.rubinated_nether.hyperrubination_not_ready"), true);
+					return InteractionResult.CONSUME;
+				default:
+					return InteractionResult.PASS;
+			}
+		}
+
+		if (Hyperrubination.hasReconstitution(held) && held.isDamaged()) {
+			int consumed = Hyperrubination.reconstitute(serverLevel, pos, held);
+			if (consumed > 0) {
+				level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, 1.0F + level.random.nextFloat() * 0.2F);
+			} else {
+				serverPlayer.displayClientMessage(Component.translatable("message.rubinated_nether.reconstitution_no_blocks"), true);
+			}
+			return InteractionResult.CONSUME;
+		}
+
+		return InteractionResult.PASS;
+	}
+
+	@Override
+	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+		if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof RubinationAltarBlockEntity altar) {
+			altar.dropRitualItem(level, pos);
+		}
+		super.onRemove(state, level, pos, newState, movedByPiston);
 	}
 
 	@Nullable

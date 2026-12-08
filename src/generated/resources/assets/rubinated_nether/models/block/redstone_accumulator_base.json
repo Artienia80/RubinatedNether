@@ -1,0 +1,47 @@
+{
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#slab"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#slab"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#slab"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#slab"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#slab"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "rubinated_nether:block/redstone_accumulator_top",
+    "slab": "minecraft:block/smooth_stone",
+    "top": "rubinated_nether:block/redstone_accumulator_top"
+  }
+}

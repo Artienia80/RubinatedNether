@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.content.items;
 
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.utils.RNAdvancementAwards;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,8 +27,11 @@ public final class DrillHandler {
     private static final class Chain {
         long startTick;
         long lastActiveTick;
+        long maxSince = -1L;
         BlockPos pos;
     }
+
+    private static final long MAX_SPEED_AWARD_TICKS = 300L * 20L;
 
     private static final Map<UUID, Chain> CHAINS = new HashMap<>();
 
@@ -49,7 +53,8 @@ public final class DrillHandler {
                 Level level = player.level();
                 BlockPos pos = event.getPos();
                 BlockState state = level.getBlockState(pos);
-                if (isHoldingDrill(player) && !state.isAir() && state.getDestroySpeed(level, pos) >= 0f) {
+                if (isHoldingDrill(player) && player.getMainHandItem().getItem() instanceof DrillItem drill && drill.canWorkOn(state)
+                        && !state.isAir() && state.getDestroySpeed(level, pos) >= 0f) {
                     begin(id, pos, now);
                 } else {
                     Chain chain = CHAINS.get(id);
@@ -109,10 +114,22 @@ public final class DrillHandler {
 
         if (holdingDrill) {
             long elapsed = chain.lastActiveTick - chain.startTick;
-            int level = (int) Math.min(DrillItem.MAX_BOOST_VALUE, elapsed / DrillItem.TICKS_PER_LEVEL);
+            int level = (int) Math.min(DrillItem.maxBoost(held), elapsed / DrillItem.ticksPerLevel(held));
             if (DrillItem.getBoostLevel(held) != level) {
                 DrillItem.setBoostLevel(held, level);
             }
+
+            if (level >= DrillItem.maxBoost(held) && MechanicalFuel.hasFuel(held)) {
+                if (chain.maxSince < 0L) {
+                    chain.maxSince = now;
+                } else if (now - chain.maxSince >= MAX_SPEED_AWARD_TICKS) {
+                    RNAdvancementAwards.award(player, "drill_endurance", "drill_endurance");
+                }
+            } else {
+                chain.maxSince = -1L;
+            }
+        } else {
+            chain.maxSince = -1L;
         }
     }
 

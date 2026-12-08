@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNModelLayers;
+import corundum.rubinated_nether.content.blocks.RubinatedCofferBlock;
 import corundum.rubinated_nether.content.blocks.entities.CofferBlockEntity;
 import it.unimi.dsi.fastutil.ints.Int2IntFunction;
 import net.minecraft.client.model.geom.ModelPart;
@@ -14,6 +15,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -35,6 +37,8 @@ import net.neoforged.api.distmarker.OnlyIn;
 @OnlyIn(Dist.CLIENT)
 public class CofferRenderer implements BlockEntityRenderer<CofferBlockEntity> {
     public static final ResourceLocation COFFER_TEXTURE = RubinatedNether.id("textures/entity/coffer/shrine_stone_coffer.png");
+    public static final ResourceLocation RUBINATED_COFFER_TEXTURE = RubinatedNether.id("textures/entity/coffer/rubinated_shrine_stone_coffer.png");
+    public static final ResourceLocation RUBINATED_COFFER_EMISSIVE_TEXTURE = RubinatedNether.id("textures/entity/coffer/rubinated_shrine_stone_coffer_e.png");
 
     private static final String BOTTOM = "bottom";
     private static final String LID = "lid";
@@ -57,6 +61,7 @@ public class CofferRenderer implements BlockEntityRenderer<CofferBlockEntity> {
 
     @Override
     public void render(CofferBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource multiBufferSource, int packedLight, int packedOverlay) {
+        if (RubinateRealmRenderer.isWorldBlockEntityHidden(blockEntity)) return;
         Level level = blockEntity.getLevel();
         boolean flag = level != null;
 
@@ -69,7 +74,8 @@ public class CofferRenderer implements BlockEntityRenderer<CofferBlockEntity> {
             poseStack.mulPose(Axis.YP.rotationDegrees(-f));
             poseStack.translate(-0.5F, -0.5F, -0.5F);
 
-            VertexConsumer vertexconsumer = multiBufferSource.getBuffer(RenderType.entityCutout(COFFER_TEXTURE));
+            ResourceLocation texture = var12 instanceof RubinatedCofferBlock ? RUBINATED_COFFER_TEXTURE : COFFER_TEXTURE;
+            VertexConsumer vertexconsumer = multiBufferSource.getBuffer(RenderType.entityCutout(texture));
             DoubleBlockCombiner.NeighborCombineResult<? extends ChestBlockEntity> neighborcombineresult;
             neighborcombineresult = abstractchestblock.combine(blockstate, level, blockEntity.getBlockPos(), true);
             float f1 = neighborcombineresult.apply(ChestBlock.opennessCombiner(blockEntity)).get(partialTick);
@@ -78,6 +84,11 @@ public class CofferRenderer implements BlockEntityRenderer<CofferBlockEntity> {
             int i = ((Int2IntFunction) neighborcombineresult.apply(new BrightnessCombiner())).applyAsInt(packedLight);
 
             this.render(poseStack, vertexconsumer, this.lid, this.bottom, f1, i, packedOverlay);
+
+            if (var12 instanceof RubinatedCofferBlock) {
+                VertexConsumer glow = multiBufferSource.getBuffer(RenderType.entityCutout(RUBINATED_COFFER_EMISSIVE_TEXTURE));
+                this.render(poseStack, glow, this.lid, this.bottom, f1, LightTexture.FULL_BRIGHT, packedOverlay);
+            }
 
             poseStack.popPose();
         }

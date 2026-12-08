@@ -5,8 +5,10 @@ import corundum.rubinated_nether.content.items.*;
 import corundum.rubinated_nether.data.registries.RNJukeboxSongs;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -31,7 +33,29 @@ public class RNItems {
 	public static final DeferredItem<Item> MOLTEN_RUBY = basicItem("molten_ruby");
 	public static final DeferredItem<Item> RUBY_SHARD = basicItem("ruby_shard");
 	public static final DeferredItem<Item> MOLTEN_RUBY_NUGGET = basicItem("molten_ruby_nugget");
+	public static final DeferredItem<Item> NETHER_MORION = basicItem("nether_morion");
 
+	public static final DeferredItem<Item> POMEGRANATE = ITEMS.register(
+			"pomegranate",
+			() -> new PomegranateItem(new Item.Properties().food(new FoodProperties.Builder().nutrition(0).saturationModifier(0.0F).alwaysEdible().build()))
+	);
+	public static final DeferredItem<Item> RUBINATED_POMEGRANATE = ITEMS.register(
+			"rubinated_pomegranate",
+			() -> new RubinatedPomegranateItem(
+					new Item.Properties()
+							.food(new FoodProperties.Builder().nutrition(0).saturationModifier(0.0F).alwaysEdible().build())
+							.rarity(RNRarity.RUBINATED_NETHER_RUBY.get())
+			)
+	);
+
+	public static final DeferredItem<PetrifiedBoatItem> PETRIFIED_BOAT = ITEMS.register(
+			"petrified_boat",
+			() -> new PetrifiedBoatItem(false, new Item.Properties().stacksTo(1))
+	);
+	public static final DeferredItem<PetrifiedBoatItem> PETRIFIED_CHEST_BOAT = ITEMS.register(
+			"petrified_chest_boat",
+			() -> new PetrifiedBoatItem(true, new Item.Properties().stacksTo(1))
+	);
 	// Runes
 	public static final DeferredItem<Item> RUNE = ITEMS.register(
 			"rune",
@@ -133,10 +157,22 @@ public class RNItems {
 					.rarity(Rarity.RARE)
 					.jukeboxPlayable(RNJukeboxSongs.SINNER)
 	);
+	public static final DeferredItem<Item> MUSIC_DISC_SINNER_MUSIC_BOX = ITEMS.registerSimpleItem(
+			"music_disc_sinner_music_box",
+			new Item.Properties()
+					.stacksTo(1)
+					.rarity(Rarity.EPIC)
+					.jukeboxPlayable(RNJukeboxSongs.SINNER_MUSIC_BOX)
+	);
 
 	public static final DeferredItem<BlockItem> FROSTED_ICE = ITEMS.registerSimpleBlockItem(
 			"frosted_ice",
 			() -> Blocks.FROSTED_ICE
+	);
+
+	public static final DeferredItem<BlockItem> END_GATEWAY = ITEMS.registerSimpleBlockItem(
+			"end_gateway",
+			() -> Blocks.END_GATEWAY
 	);
 
 	public static final DeferredItem<BlockItem> POWDER_SNOW = ITEMS.registerSimpleBlockItem(
@@ -144,11 +180,19 @@ public class RNItems {
 			() -> Blocks.POWDER_SNOW
 	);
 
-	public static final DeferredItem<Item> BRONZE_ROD = basicItem("bronze_rod");
+	public static final DeferredItem<Item> BRONZE_ROD = ITEMS.register(
+			"bronze_rod",
+			() -> new BronzeRodItem(new Item.Properties())
+	);
 	public static final DeferredItem<Item> BRONZE_POWDER = basicItem("bronze_powder");
 	public static final DeferredItem<Item> BRONZE_SCRAP = basicItem("bronze_scrap");
 
-	public static final DeferredItem<Item> RITUAL_OFFERING = basicItem("ritual_offering");
+	public static final DeferredItem<Item> RITUAL_OFFERING = ITEMS.register(
+			"ritual_offering",
+			() -> new RitualOfferingItem(
+					new Item.Properties().rarity(RNRarity.RUBINATED_NETHER_RUBY.get())
+			)
+	);
 	public static final DeferredItem<Item> COGWHEEL = basicItem("cogwheel");
 	public static final DeferredItem<Item> WINDING_KEY = basicItem("winding_key");
 
@@ -163,23 +207,43 @@ public class RNItems {
 	);
 
 	public static final DeferredItem<Item> BRONZE_SPAWN_EGG = ITEMS.register("bronze_spawn_egg",
-			() -> new BronzeSpawnEgg(RNEntityCreator.BRONZE, TarnishStage.UNAFFECTED,
+			() -> new BronzeSpawnEgg(RNEntityCreator.BRONZE, TarnishStage.UNAFFECTED, false,
 					0xbf8142, 0x76422c, new Item.Properties()));
 
 	public static final DeferredItem<Item> DISCOLORED_BRONZE_SPAWN_EGG = ITEMS.register("discolored_bronze_spawn_egg",
-			() -> new BronzeSpawnEgg(RNEntityCreator.BRONZE, TarnishStage.DISCOLORED,
+			() -> new BronzeSpawnEgg(RNEntityCreator.BRONZE, TarnishStage.DISCOLORED, false,
 					0xC77459, 0x6D411C, new Item.Properties()));
 
 	public static final DeferredItem<Item> CORRODED_BRONZE_SPAWN_EGG = ITEMS.register("corroded_bronze_spawn_egg",
-			() -> new BronzeSpawnEgg(RNEntityCreator.BRONZE, TarnishStage.CORRODED,
+			() -> new BronzeSpawnEgg(RNEntityCreator.BRONZE, TarnishStage.CORRODED, false,
 					0xB25B4E, 0x662D1B, new Item.Properties()));
 
 	public static final DeferredItem<Item> TARNISHED_BRONZE_SPAWN_EGG = ITEMS.register("tarnished_bronze_spawn_egg",
-			() -> new BronzeSpawnEgg(RNEntityCreator.BRONZE, TarnishStage.TARNISHED,
+			() -> new BronzeSpawnEgg(RNEntityCreator.BRONZE, TarnishStage.TARNISHED, false,
 					0x6F4A4F, 0x352227, new Item.Properties()));
 
 	public static final DeferredItem<Item> CRYSTALLIZED_BRONZE_SPAWN_EGG = ITEMS.register("crystallized_bronze_spawn_egg",
-			() -> new BronzeSpawnEgg(RNEntityCreator.BRONZE, TarnishStage.CRYSTALLIZED,
+			() -> new BronzeSpawnEgg(RNEntityCreator.BRONZE, TarnishStage.CRYSTALLIZED, false,
+					0xACD1B0, 0x738E79, new Item.Properties()));
+
+	public static final DeferredItem<Item> WAXED_BRONZE_SPAWN_EGG = ITEMS.register("waxed_bronze_spawn_egg",
+			() -> new BronzeSpawnEgg(RNEntityCreator.BRONZE, TarnishStage.UNAFFECTED, true,
+					0xBF8142, 0x76422c, new Item.Properties()));
+
+	public static final DeferredItem<Item> WAXED_DISCOLORED_BRONZE_SPAWN_EGG = ITEMS.register("waxed_discolored_bronze_spawn_egg",
+			() -> new BronzeSpawnEgg(RNEntityCreator.BRONZE, TarnishStage.DISCOLORED, true,
+					0xC77459, 0x6D411C, new Item.Properties()));
+
+	public static final DeferredItem<Item> WAXED_CORRODED_BRONZE_SPAWN_EGG = ITEMS.register("waxed_corroded_bronze_spawn_egg",
+			() -> new BronzeSpawnEgg(RNEntityCreator.BRONZE, TarnishStage.CORRODED, true,
+					0xB25B4E, 0x662D1B, new Item.Properties()));
+
+	public static final DeferredItem<Item> WAXED_TARNISHED_BRONZE_SPAWN_EGG = ITEMS.register("waxed_tarnished_bronze_spawn_egg",
+			() -> new BronzeSpawnEgg(RNEntityCreator.BRONZE, TarnishStage.TARNISHED, true,
+					0x6F4A4F, 0x352227, new Item.Properties()));
+
+	public static final DeferredItem<Item> WAXED_CRYSTALLIZED_BRONZE_SPAWN_EGG = ITEMS.register("waxed_crystallized_bronze_spawn_egg",
+			() -> new BronzeSpawnEgg(RNEntityCreator.BRONZE, TarnishStage.CRYSTALLIZED, true,
 					0xACD1B0, 0x738E79, new Item.Properties()));
 
 	public static final DeferredItem<Item> MOLTEN_RUBY_BUCKET = ITEMS.register(
@@ -200,12 +264,31 @@ public class RNItems {
 			)
 	);
 
+	public static final DeferredItem<Item> MUSIC_BOX = ITEMS.register(
+			"music_box",
+			() -> new MusicBoxItem(
+					new Item.Properties()
+							.stacksTo(1)
+							.component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY)
+							.component(RNDataComponents.MUSIC_BOX_DATA, MusicBoxData.EMPTY)
+			)
+	);
+
 	//Not Actual Items
 
 	public static final DeferredItem<Item> BLESSED_ICON = ITEMS.register("blessed_icon",
 			() -> new Item(new Item.Properties()));
 
 	public static final DeferredItem<Item> RUBY_ICON = ITEMS.register("ruby_icon",
+			() -> new Item(new Item.Properties()));
+
+	public static final DeferredItem<Item> RUBINOUS_OMEN_ICON = ITEMS.register("rubinous_omen_icon",
+			() -> new Item(new Item.Properties()));
+
+	public static final DeferredItem<Item> DOWSING_ICON = ITEMS.register("dowsing_icon",
+			() -> new Item(new Item.Properties()));
+
+	public static final DeferredItem<Item> REAPING_ICON = ITEMS.register("reaping_icon",
 			() -> new Item(new Item.Properties()));
 
 	public static DeferredItem<Item> basicItem(String name) {

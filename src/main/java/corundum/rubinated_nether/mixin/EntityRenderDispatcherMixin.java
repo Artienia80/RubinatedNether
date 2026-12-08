@@ -1,66 +1,74 @@
 package corundum.rubinated_nether.mixin;
 
-import corundum.rubinated_nether.content.RNBlockEntities;
-import corundum.rubinated_nether.content.RNEffects;
-import corundum.rubinated_nether.utils.RNConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
+import corundum.rubinated_nether.client.render.RealmImmunity;
+import corundum.rubinated_nether.client.render.RealmLight;
+import corundum.rubinated_nether.client.render.RubinateRealmRenderer;
+import corundum.rubinated_nether.content.RNEffects;
+import corundum.rubinated_nether.utils.BrazierTracker;
+import corundum.rubinated_nether.utils.RNConfig;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.entity.player.Player;
 import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(EntityRenderDispatcher.class)
+@Mixin(value = EntityRenderDispatcher.class, priority = 900)
 public class EntityRenderDispatcherMixin {
 
-    @Inject(method = "renderFlame", at = @At("HEAD"), cancellable = true)
-    private void onRenderFlame(PoseStack poseStack, MultiBufferSource buffer, Entity entity, Quaternionf quaternion, CallbackInfo ci) {
-        // Cancel fire rendering for living entities with Brazier Power effect
-        if (RNConfig.brazierPowerDisableFireOverlay &&
-                entity instanceof LivingEntity livingEntity &&
-                livingEntity.hasEffect(RNEffects.BRAZIER_POWER)) {
-            ci.cancel();
-            return;
-        }
-
-        // Cancel fire rendering for items near braziers (when lava immunity is enabled)
-        if (RNConfig.brazierPowerLavaImmuneItems && RNConfig.brazierPowerDisableFireOverlay &&
-                entity instanceof ItemEntity itemEntity &&
-                isItemNearBrazier(itemEntity)) {
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
+    private void rubinated_nether$hideInRealm(Entity entity, double x, double y, double z, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
+        if (RubinateRealmRenderer.isActive() && !RealmImmunity.isEntityImmune(entity)) {
             ci.cancel();
         }
     }
 
-    private boolean isItemNearBrazier(ItemEntity itemEntity) {
-        if (itemEntity.level() == null) {
-            return false;
+    @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rubinated_nether$skipHiddenEntities(Entity entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
+        if (RNConfig.realmSkipWorldDrawing && RubinateRealmRenderer.isActive() && !RealmImmunity.isEntityImmune(entity)) {
+            cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "getPackedLightCoords", at = @At("RETURN"), cancellable = true)
+    private void rubinated_nether$realmShaderLight(Entity entity, float partialTick, CallbackInfoReturnable<Integer> cir) {
+        cir.setReturnValue(RealmLight.applyEntity(entity, cir.getReturnValueI()));
+    }
+
+    @Inject(method = "renderFlame", at = @At("HEAD"), cancellable = true)
+    private void rubinated_nether$onRenderFlame(PoseStack poseStack, MultiBufferSource buffer, Entity entity, Quaternionf quaternion, CallbackInfo ci) {
+        if (RubinateRealmRenderer.isActive()) {
+            ci.cancel();
+            return;
         }
 
-        BlockPos itemPos = itemEntity.blockPosition();
-        double range = RNConfig.brazierEffectRange;
-
-        for (BlockPos pos : BlockPos.betweenClosed(
-                itemPos.offset((int)-range, (int)-range, (int)-range),
-                itemPos.offset((int)range, (int)range, (int)range))) {
-
-            BlockEntity blockEntity = itemEntity.level().getBlockEntity(pos);
-
-            if (blockEntity != null && blockEntity.getType() == RNBlockEntities.BRAZIER.get()) {
-                double distanceSq = itemPos.distSqr(pos);
-
-                if (distanceSq <= range * range) {
-                    return true;
-                }
-            }
+        if (!RNConfig.brazierPowerDisableFireOverlay) {
+            return;
         }
 
-        return false;
+        if (entity instanceof LivingEntity livingEntity && livingEntity.hasEffect(RNEffects.BRAZIER_POWER)) {
+            ci.cancel();
+            return;
+        }
+
+        if (entity instanceof Player player
+                && BrazierTracker.anyInRange(player.level(), player.getX(), player.getY(), player.getZ(), RNConfig.brazierEffectRange)) {
+            ci.cancel();
+            return;
+        }
+
+        if (RNConfig.brazierPowerLavaImmuneItems
+                && entity instanceof ItemEntity itemEntity
+                && BrazierTracker.anyInRange(itemEntity.level(), itemEntity.getX(), itemEntity.getY(), itemEntity.getZ(), RNConfig.brazierEffectRange)) {
+            ci.cancel();
+        }
     }
 }

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "M": {
+      "item": "rubinated_nether:morion_tiles"
+    },
+    "Q": {
+      "item": "rubinated_nether:quartz_tiles"
+    }
+  },
+  "pattern": [
+    "QM",
+    "MQ"
+  ],
+  "result": {
+    "count": 4,
+    "id": "rubinated_nether:checkered_tiles"
+  }
+}

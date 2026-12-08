@@ -1,7 +1,9 @@
 package corundum.rubinated_nether.data;
 
 import corundum.rubinated_nether.content.RNBannerPatterns;
+import corundum.rubinated_nether.data.sub_providers.RNArchaeologyLoot;
 import corundum.rubinated_nether.data.sub_providers.RNBlockLoot;
+import corundum.rubinated_nether.data.sub_providers.RNStrongboxLoot;
 import corundum.rubinated_nether.data.tags.*;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.DataGenerator;
@@ -27,6 +29,8 @@ public class RNData {
 		datagen.addProvider(event.includeClient(), new RNItemModels(output, fileHelper));
 
 		datagen.addProvider(event.includeServer(), new RNRecipeProvider(output, lookupProvider));
+		datagen.addProvider(event.includeServer(), new RNGlobalLootModifiers(output, lookupProvider));
+		datagen.addProvider(event.includeServer(), new RNDataMapProvider(output, lookupProvider));
 
 		// Create datapack provider first so advancements can use its patched lookup,
 		// which includes custom banner patterns, trim patterns, etc.
@@ -45,10 +49,16 @@ public class RNData {
 
 		datagen.addProvider(event.includeClient(), new RNFluidTags(output, lookupProvider, fileHelper));
 		datagen.addProvider(event.includeClient(), new RNEntityTags(output, lookupProvider, fileHelper));
+		datagen.addProvider(event.includeClient(), new RNParticleTags(output, lookupProvider, fileHelper));
+		datagen.addProvider(event.includeClient(), new RNSoundTags(output, lookupProvider, fileHelper));
 		datagen.addProvider(event.includeClient(), new RNEnchantmentTags(output, lookupProvider, fileHelper));
 		datagen.addProvider(event.includeClient(), new RNLanguageProvider(output));
 
 		datagen.addProvider(event.includeServer(), new LootTableProvider(output, Set.of(),
-				List.of(new SubProviderEntry(RNBlockLoot::new, LootContextParamSets.BLOCK)), event.getLookupProvider()));
+				List.of(
+						new SubProviderEntry(RNBlockLoot::new, LootContextParamSets.BLOCK),
+						new SubProviderEntry(RNStrongboxLoot::new, LootContextParamSets.CHEST),
+						new SubProviderEntry(RNArchaeologyLoot::new, LootContextParamSets.ARCHAEOLOGY)
+				), datapackProvider.getRegistryProvider()));
 	}
 }

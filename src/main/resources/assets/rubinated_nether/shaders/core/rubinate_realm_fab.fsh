@@ -1,0 +1,114 @@
+#version 150
+
+uniform sampler2D DepthSampler;
+uniform sampler2D DepthBefore;
+uniform sampler2D ColorSampler;
+uniform sampler2D DepthTerrain;
+uniform sampler2D DepthLate;
+uniform float Post;
+uniform float Pass;
+uniform float Progress;
+uniform float Culled;
+uniform float Broken;
+uniform float ExtraLite;
+uniform sampler2D CellData;
+uniform float CellOn;
+uniform float CellRows;
+uniform float BaseTan;
+uniform float GameTime;
+uniform vec2 ScreenSize;
+uniform mat4 ProjMat;
+uniform mat4 InvProjMat;
+uniform mat4 InvViewMat;
+uniform vec4 Params;
+
+in vec2 uv;
+flat in float Fade[4];
+flat in vec4 Spin[4];
+flat in vec4 ScaleA[3];
+flat in vec4 ScaleB[3];
+flat in vec4 ExtraO[6];
+
+out vec4 fragColor;
+
+#define CELL_CACHE
+#moj_import <rubinated_core.glsl>
+
+void extraRune(inout vec3 color, vec3 rotated, uint salt, int grp, int j) {
+    int i = grp * 8 + j;
+    CELL_GRP = grp;
+    int n = i - 8;
+    float o = ExtraO[n / 4][n % 4];
+    if (o > 0.0 && float((i * 13) % 32) >= Culled) {
+        color += COLORS[j] * (ExtraLite > 0.5 ? runeValueFast(rotated, j, o, salt) : runeValueBase(rotated, j, o, salt));
+    }
+}
+
+void main() {
+    float depth = texture(DepthSampler, uv).r;
+    if (Post > 0.5) {
+        float terrain = texture(DepthTerrain, uv).r;
+        float early = texture(DepthBefore, uv).r;
+        float late = texture(DepthLate, uv).r;
+        if (early < terrain - 0.000001 || depth < late - 0.000001) {
+            discard;
+        }
+    }
+    if (Pass > 0.5) {
+        float before = texture(DepthBefore, uv).r;
+        if (depth >= before) {
+            discard;
+        }
+        if (Pass > 1.5) {
+            fragColor = vec4(texelFetch(ColorSampler, ivec2(gl_FragCoord.xy), 0).rgb, 1.0);
+            gl_FragDepth = before;
+            return;
+        }
+    }
+    bool sky = depth >= 1.0;
+    vec4 clip = vec4(uv * 2.0 - 1.0, sky ? 1.0 : depth * 2.0 - 1.0, 1.0);
+    vec4 vp = InvProjMat * clip;
+    vec3 viewPos = vp.xyz / vp.w;
+    float dist = sky ? 1.0e9 : length(viewPos);
+    float outDepth = depth;
+    if (dist <= Params.w) {
+        if (dist > Params.z) {
+            discard;
+        }
+        outDepth = 1.0;
+    } else {
+        vec4 shell = ProjMat * vec4(normalize(viewPos) * Params.w, 1.0);
+        outDepth = shell.z / shell.w * 0.5 + 0.5;
+    }
+    OCC = Params.x;
+    FILL = Params.y;
+    NO_DOTS = Broken >= 6.0;
+    vec4 rayClip = InvProjMat * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
+    vec3 d = normalize((InvViewMat * vec4(normalize(rayClip.xyz / rayClip.w), 0.0)).xyz);
+    PIX = 2.0 * BaseTan / ScreenSize.y;
+
+    vec3 color = rubinatedBackground(d);
+    color += rubinatedLayers(d, Culled, Broken);
+
+    for (int grp = 1; grp < 4; grp++) {
+        vec3 rotated = runeGroupRotation(grp) * d;
+        uint salt = 2654435769u * uint(grp);
+        extraRune(color, rotated, salt, grp, 0);
+        extraRune(color, rotated, salt, grp, 1);
+        extraRune(color, rotated, salt, grp, 2);
+        extraRune(color, rotated, salt, grp, 3);
+        extraRune(color, rotated, salt, grp, 4);
+        extraRune(color, rotated, salt, grp, 5);
+        extraRune(color, rotated, salt, grp, 6);
+        extraRune(color, rotated, salt, grp, 7);
+    }
+
+    if (Pass > 0.5) {
+        outDepth = texture(DepthBefore, uv).r;
+    }
+    fragColor = vec4(color, 1.0);
+    if (Post > 0.5) {
+        outDepth = 1.0;
+    }
+    gl_FragDepth = outDepth;
+}

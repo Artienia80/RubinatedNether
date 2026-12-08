@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "group": "petrified_pressure_plate",
+  "key": {
+    "F": {
+      "item": "rubinated_nether:petrified_flags"
+    }
+  },
+  "pattern": [
+    "FF"
+  ],
+  "result": {
+    "count": 1,
+    "id": "rubinated_nether:petrified_pressure_plate"
+  }
+}

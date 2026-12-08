@@ -1,7 +1,7 @@
 package corundum.rubinated_nether.content.blocks.entities;
 
 import corundum.rubinated_nether.RubinatedNether;
-import corundum.rubinated_nether.content.RNBlockEntities;
+import corundum.rubinated_nether.content.*;
 import corundum.rubinated_nether.content.RNDataComponents;
 import corundum.rubinated_nether.content.blocks.BronzeVaseBlock;
 import corundum.rubinated_nether.content.menu.VaseMenu;
@@ -22,18 +22,19 @@ import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
+import corundum.rubinated_nether.content.NestingRules;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 import java.util.stream.IntStream;
 
 public class VaseBlockEntity extends RandomizableContainerBlockEntity implements WorldlyContainer {
-    public static final int COLUMNS = 3;
-    public static final int ROWS = 3;
-    public static final int CONTAINER_SIZE = 9;
+    public static final int COLUMNS = 4;
+    public static final int ROWS = 4;
+    public static final int CONTAINER_SIZE = COLUMNS * ROWS;
     private static final int[] SLOTS = IntStream.range(0, CONTAINER_SIZE).toArray();
     private NonNullList<ItemStack> itemStacks;
 
@@ -104,7 +105,7 @@ public class VaseBlockEntity extends RandomizableContainerBlockEntity implements
     }
 
     @Override
-    protected void applyImplicitComponents(BlockEntity.DataComponentInput componentInput) {
+    protected void applyImplicitComponents(DataComponentInput componentInput) {
         super.applyImplicitComponents(componentInput);
         this.engraving = componentInput.get(RNDataComponents.VASE_ENGRAVING.get());
     }
@@ -131,12 +132,42 @@ public class VaseBlockEntity extends RandomizableContainerBlockEntity implements
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
+    private VaseBlockEntity owner() {
+        var state = this.getBlockState();
+        if (this.level == null || !state.hasProperty(BronzeVaseBlock.HALF) || state.getValue(BronzeVaseBlock.HALF) == DoubleBlockHalf.LOWER) {
+            return this;
+        }
+        return this.level.getBlockEntity(this.worldPosition.below()) instanceof VaseBlockEntity lower ? lower : this;
+    }
+
+    @Override
+    public void setChanged() {
+        super.setChanged();
+        var owner = this.owner();
+        if (owner != this) {
+            owner.setChanged();
+        }
+        if (this.level != null && !this.level.isClientSide) {
+            this.level.updateNeighbourForOutputSignal(this.worldPosition.above(), this.getBlockState().getBlock());
+        }
+    }
+
     protected NonNullList<ItemStack> getItems() {
-        return this.itemStacks;
+        var owner = this.owner();
+        if (owner == this) {
+            return this.itemStacks;
+        }
+        owner.unpackLootTable(null);
+        return owner.itemStacks;
     }
 
     protected void setItems(NonNullList<ItemStack> items) {
-        this.itemStacks = items;
+        var owner = this.owner();
+        if (owner == this) {
+            this.itemStacks = items;
+        } else {
+            owner.itemStacks = items;
+        }
     }
 
     public int[] getSlotsForFace(Direction side) {
@@ -144,7 +175,7 @@ public class VaseBlockEntity extends RandomizableContainerBlockEntity implements
     }
 
     public boolean canPlaceItemThroughFace(int index, ItemStack itemStack, @javax.annotation.Nullable Direction direction) {
-        return !(Block.byItem(itemStack.getItem()) instanceof BronzeVaseBlock) && itemStack.canFitInsideContainerItems();
+        return NestingRules.vaseAccepts(itemStack);
     }
 
     public boolean canTakeItemThroughFace(int index, ItemStack stack, Direction direction) {

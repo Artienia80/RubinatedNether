@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "petrified_boat",
+  "key": {
+    "#": {
+      "item": "rubinated_nether:petrified_flags"
+    }
+  },
+  "pattern": [
+    "# #",
+    "###"
+  ],
+  "result": {
+    "count": 1,
+    "id": "rubinated_nether:petrified_boat"
+  }
+}

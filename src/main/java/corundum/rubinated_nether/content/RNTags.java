@@ -2,8 +2,11 @@ package corundum.rubinated_nether.content;
 
 import corundum.rubinated_nether.RubinatedNether;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
@@ -33,7 +36,6 @@ public final class RNTags {
 
 		public static final TagKey<Block> CRYSTALLIZED_BLOCKS = createTag(Registries.BLOCK, "crystallized_blocks");
 
-		public static final TagKey<Block> CRYSTALLIZATION_CATALYST = createTag(Registries.BLOCK, "crystallization_catalyst");
 
 		public static final TagKey<Block> SILLY_LASER = createTag(Registries.BLOCK, "silly_laser");
 
@@ -45,14 +47,65 @@ public final class RNTags {
 
 		public static final TagKey<Block> SPRINGS = createTag(Registries.BLOCK, "springs");
 
+		/** Blocks that only drop themselves to shears / silk touch. The chainsaw breaks these like an axe unless it has Dampening. */
+		public static final TagKey<Block> CHAINSAW_NO_SELF_DROP = createTag(Registries.BLOCK, "chainsaw_no_self_drop");
+
 		public static final TagKey<Block> SMOKE_PASSTHROUGH = createTag(Registries.BLOCK, "smoke_passthrough");
+
+		/** Heat sources behind a vent: magma, fire, molten ruby ore. Low damage. */
+		public static final TagKey<Block> VENT_HOT_LOW = createTag(Registries.BLOCK, "vent_hot_low");
+
+		/** Lava directly behind a vent. High damage. */
+		public static final TagKey<Block> VENT_HOT_HIGH = createTag(Registries.BLOCK, "vent_hot_high");
+
+		/** Snow and ordinary ice behind a vent. Low damage. */
+		public static final TagKey<Block> VENT_COLD_LOW = createTag(Registries.BLOCK, "vent_cold_low");
+
+		/** Blue ice and dry ice behind a vent. High damage. */
+		public static final TagKey<Block> VENT_COLD_HIGH = createTag(Registries.BLOCK, "vent_cold_high");
+
+		public static final TagKey<Block> SOUL_BLOCKS = createTag(Registries.BLOCK, "soul_blocks");
+
+		public static final TagKey<Block> PETRIFIED_ROOTS_FILLERS = createTag(Registries.BLOCK, "petrified_roots_fillers");
+
+		/** Ground Soul Muscari can survive on, generate on and be grown on. */
+		public static final TagKey<Block> SOUL_MUSCARI_PLANTABLE = createTag(Registries.BLOCK, "soul_muscari_plantable");
+
+		public static final TagKey<Block> PETRIFICATION_CATALYST = createTag(Registries.BLOCK, "petrification_catalyst");
+
+		public static final TagKey<Block> PETRIFIABLE_SNAGS = createTag(Registries.BLOCK, "petrifiable_snags");
+
+		public static final TagKey<Block> PETRIFIABLE_STRIPPED_SNAGS = createTag(Registries.BLOCK, "petrifiable_stripped_snags");
+
+		public static final TagKey<Block> PETRIFIABLE_RINDS = createTag(Registries.BLOCK, "petrifiable_rinds");
+
+		public static final TagKey<Block> PETRIFIABLE_STRIPPED_RINDS = createTag(Registries.BLOCK, "petrifiable_stripped_rinds");
+
+		/** Petrified snags and rinds, stripped or not. Deliberately kept out of minecraft:logs; the chainsaw treats these as trunks. */
+		public static final TagKey<Block> PETRIFIED_LOGS = createTag(Registries.BLOCK, "petrified_logs");
+
+		public static final TagKey<Block> REALM_IMMUNE = createTag(Registries.BLOCK, "realm_immune");
+
+		public static final TagKey<Block> REALM_INPUT = createTag(Registries.BLOCK, "realm_input");
 
 
 	}
 
 	public static final class Items {
 
+		public static final TagKey<Item> WAX = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "wax"));
+
+		public static final TagKey<Item> CONCRETE_POWDER = createTag(Registries.ITEM, "concrete_powder");
+
+		public static final TagKey<Item> PETRIFIED_SNAGS = createTag(Registries.ITEM, "petrified_snags");
+
+		/** Tools that harvest Petrified logs for Nether Morion: all vanilla axes plus the chainsaw. */
+		public static final TagKey<Item> PETRIFIED_AXES = createTag(Registries.ITEM, "petrified_axes");
+
 		public static final TagKey<Item> RUBIES = createTag(Registries.ITEM, "rubies");
+
+		/** Anything that works like a Glow Ink Sac (glowing signs, glow item frames, ...). */
+		public static final TagKey<Item> GLOW_INK_SACS = createTag(Registries.ITEM, "glow_ink_sacs");
 
 		public static final TagKey<Item> RUBY_GLASS = createTag(Registries.ITEM, "ruby_glass_tag");
 
@@ -80,8 +133,10 @@ public final class RNTags {
 		public static final TagKey<Item> OFFERING_BRAZIER_ITEM = createTag(Registries.ITEM, "offering_brazier_item");
 
 		public static final TagKey<Item> ALTAR_OFFERING_ITEM = createTag(Registries.ITEM, "altar_offering_item");
-		public static final TagKey<Item> ALTAR_INSCRIPTION_ITEM = createTag(Registries.ITEM, "altar_inscription_item");
-		public static final TagKey<Item> ALTAR_RUBINATION_ITEM = createTag(Registries.ITEM, "altar_rubination_item");
+
+		public static final TagKey<Item> SHRINE_RUBBLE_CANDIDATE = createTag(Registries.ITEM, "shrine_rubble_candidate");
+
+		public static final TagKey<Item> PROCESSING_TO_SHRINE_RUBBLE = createTag(Registries.ITEM, "processing/to_shrine_rubble");
 
 		public static final TagKey<Item> SHRINE_STONE_CANDIDATE = createTag(Registries.ITEM, "shrine_stone_candidate");
 		public static final TagKey<Item> SHRINE_STONE_STAIRS_CANDIDATE = createTag(Registries.ITEM, "shrine_stone_stairs_candidate");
@@ -116,10 +171,27 @@ public final class RNTags {
 		public static final TagKey<Item> VASES = createTag(Registries.ITEM, "vases");
 		public static final TagKey<Item> VASE_ENGRAVING_MATERIALS = createTag(Registries.ITEM, "vase_engraving_materials");
 
+		public static final TagKey<Item> GEARBOXES = createTag(Registries.ITEM, "gearboxes");
+
+		public static final TagKey<Item> DOWSING_RODS = createTag(Registries.ITEM, "dowsing_rods");
+
+		public static final TagKey<Item> REALM_INPUT = createTag(Registries.ITEM, "realm_input");
+
+
 	}
 
 	public static final class EntityTypes {
 		public static final TagKey<EntityType<?>> NOT_AFFECTED_BY_VENTS = createTag(Registries.ENTITY_TYPE, "not_affected_by_vents");
+		public static final TagKey<EntityType<?>> SOUL_STARVED_SAND_IMMUNE = createTag(Registries.ENTITY_TYPE, "soul_starved_sand_immune");
+		public static final TagKey<EntityType<?>> REALM_IMMUNE = createTag(Registries.ENTITY_TYPE, "realm_immune");
+	}
+
+	public static final class Particles {
+		public static final TagKey<ParticleType<?>> REALM_IMMUNE = createTag(Registries.PARTICLE_TYPE, "realm_immune");
+	}
+
+	public static final class Sounds {
+		public static final TagKey<SoundEvent> REALM_IMMUNE = createTag(Registries.SOUND_EVENT, "realm_immune");
 	}
 
 	public static final class Enchantments {

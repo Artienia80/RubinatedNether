@@ -2,6 +2,7 @@ package corundum.rubinated_nether.content.entity.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import corundum.rubinated_nether.content.TarnishStage;
 import corundum.rubinated_nether.content.entity.BronzeEntity;
 import corundum.rubinated_nether.content.entity.animation.BronzeAnimations;
 import net.minecraft.client.model.HierarchicalModel;
@@ -20,12 +21,29 @@ public class BronzeModel<T extends BronzeEntity> extends HierarchicalModel<T> {
     private final ModelPart bronze;
     private final ModelPart head;
     private final ModelPart windup;
+    private final ModelPart rods;
+    private final ModelPart[] rodRoots = new ModelPart[6];
+    private final ModelPart[] rodCubes = new ModelPart[6];
+
+    private static final float ROD_LIFT = 18.72F;
+    private static final float ROD_REACH = 6.2F;
+    private static final float FINAL_ROD_REACH = 5.0F;
+    private static final float RAM_RADIUS = 18.0F;
+    private static final float RAM_MAX_PITCH = 89.9F;
+    private static final float HEAD_CENTER_OFFSET = 5.0F;
 
     public BronzeModel(ModelPart root) {
         this.root = root.getChild("root");
         this.bronze = this.root.getChild("bronze");
         this.head = this.bronze.getChild("head");
         this.windup = head.getChild("windup");
+        this.rods = this.bronze.getChild("rods");
+        for (int i = 0; i < this.rodRoots.length; i++) {
+            ModelPart rod = this.rods.getChild("rod" + (i + 1));
+            ModelPart holder = (i == 0 || i == 2) ? rod : rod.getChild("rod_" + (i + 1));
+            this.rodRoots[i] = rod;
+            this.rodCubes[i] = holder.getChild("cube_r" + (i + 1));
+        }
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -90,7 +108,9 @@ public class BronzeModel<T extends BronzeEntity> extends HierarchicalModel<T> {
             this.head.y = this.head.y + 2.3F;
         }
 
-        if(!entity.ramAnimationState.isStarted() && !entity.isBurrowed())
+        if(!entity.ramAnimationState.isStarted() && !entity.isBurrowed()
+                && !entity.crouchAnimationState.isStarted() && !entity.leapAnimationState.isStarted()
+                && !entity.diveAnimationState.isStarted() && !entity.isCrystallized())
             this.animateWalk(BronzeAnimations.MOVE, limbSwing, limbSwingAmount, 4f, 54);
 
         this.animate(entity.idleAnimationState, BronzeAnimations.IDLE, ageInTicks, 1f);
@@ -102,6 +122,109 @@ public class BronzeModel<T extends BronzeEntity> extends HierarchicalModel<T> {
         this.animate(entity.ambushAnimationState, BronzeAnimations.DRILL_UP, ageInTicks, 1f);
         this.animate(entity.shockwaveAnimationState, BronzeAnimations.SHOCKWAVE, ageInTicks, 1f);
         this.animate(entity.ramAnimationState, BronzeAnimations.RAM, ageInTicks, 1f);
+        this.animate(entity.crouchAnimationState, BronzeAnimations.CROUCH, ageInTicks, 1f);
+        this.animate(entity.leapAnimationState, BronzeAnimations.LEAP, ageInTicks, 1f);
+        this.animate(entity.diveAnimationState, BronzeAnimations.DIVE, ageInTicks, 1f);
+        this.animate(entity.slamAnimationState, BronzeAnimations.SLAM, ageInTicks, 1f);
+
+        if (entity.getTarnishLevel().equals(TarnishStage.CORRODED)
+                && !entity.undergroundWalkAnimationState.isStarted() && !entity.drillAnimationState.isStarted()) {
+            this.rods.yRot = -ageInTicks * 15.0F * Mth.DEG_TO_RAD;
+        }
+
+        if (entity.ramAnimationState.isStarted() && !entity.isCrystallized()) {
+            this.pitchRamBundle(headPitch);
+        }
+
+        if (entity.isCrystallized()) {
+            this.applyCrystallizedRods(entity, ageInTicks, netHeadYaw, headPitch);
+        } else {
+            for (ModelPart rod : this.rodRoots) {
+                rod.visible = true;
+            }
+        }
+    }
+
+    private void pitchRamBundle(float headPitch) {
+        double pitch = Mth.clamp(headPitch, -RAM_MAX_PITCH, RAM_MAX_PITCH) * Mth.DEG_TO_RAD;
+        double[][] pose = mul(rotX(pitch), mul(rotZ(this.rods.zRot), mul(rotY(this.rods.yRot), rotX(this.rods.xRot))));
+        this.rods.xRot = (float) Math.atan2(pose[2][1], pose[2][2]);
+        this.rods.yRot = (float) -Math.asin(Mth.clamp(pose[2][0], -1.0, 1.0));
+        this.rods.zRot = (float) Math.atan2(pose[1][0], pose[0][0]);
+        // The head turns around its own pivot (the bottom of the head), not its centre, so the centre the
+        // bundle has to stay lined up with moves as the head pitches.
+        this.rods.y += RAM_RADIUS * (float) Math.sin(pitch) + HEAD_CENTER_OFFSET * (1.0F - (float) Math.cos(pitch));
+        this.rods.z += RAM_RADIUS * (1.0F - (float) Math.cos(pitch)) - HEAD_CENTER_OFFSET * (float) Math.sin(pitch);
+    }
+
+    private static double[][] rotX(double a) {
+        double c = Math.cos(a);
+        double s = Math.sin(a);
+        return new double[][]{{1, 0, 0}, {0, c, -s}, {0, s, c}};
+    }
+
+    private static double[][] rotY(double a) {
+        double c = Math.cos(a);
+        double s = Math.sin(a);
+        return new double[][]{{c, 0, s}, {0, 1, 0}, {-s, 0, c}};
+    }
+
+    private static double[][] rotZ(double a) {
+        double c = Math.cos(a);
+        double s = Math.sin(a);
+        return new double[][]{{c, -s, 0}, {s, c, 0}, {0, 0, 1}};
+    }
+
+    private static double[][] mul(double[][] a, double[][] b) {
+        double[][] r = new double[3][3];
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                r[i][j] = a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j];
+            }
+        }
+        return r;
+    }
+
+    private void applyCrystallizedRods(BronzeEntity entity, float ageInTicks, float netHeadYaw, float headPitch) {
+        int count = Mth.clamp(entity.getRodCount(), 0, this.rodRoots.length);
+        float partial = ageInTicks - entity.tickCount;
+        float bodyYaw = Mth.rotLerp(partial, entity.yBodyRotO, entity.yBodyRot) * Mth.DEG_TO_RAD;
+        float spin = entity.getRodSpin(partial);
+        boolean aiming = count > 1 && entity.isRodAiming();
+        int aimSlot = entity.getRodAimSlot();
+        float aimProgress = entity.getRodAimProgress(partial);
+        float aimBlend = aiming ? aimProgress * aimProgress * (3.0F - 2.0F * aimProgress) : 0.0F;
+
+        this.rods.y = this.rods.getInitialPose().y - ROD_LIFT;
+
+        for (int i = 0; i < this.rodRoots.length; i++) {
+            boolean active = i < count;
+            this.rodRoots[i].visible = active;
+            if (!active) {
+                continue;
+            }
+
+            float yaw;
+            float pitch = 0.0F;
+            float reach;
+            if (count == 1) {
+                yaw = netHeadYaw * Mth.DEG_TO_RAD + Mth.HALF_PI;
+                pitch = Mth.clamp(headPitch * Mth.DEG_TO_RAD, -1.0F, 1.0F);
+                reach = FINAL_ROD_REACH;
+            } else {
+                yaw = spin + Mth.TWO_PI * entity.getRodSlot(i, count, partial) - bodyYaw;
+                reach = ROD_REACH;
+                if (aiming && i == aimSlot) {
+                    // Yaw needs no extra turn: the whole ring is already rotated so this rod faces the target.
+                    reach = Mth.lerp(aimBlend, ROD_REACH, FINAL_ROD_REACH);
+                    pitch = Mth.clamp(headPitch * Mth.DEG_TO_RAD, -1.0F, 1.0F) * aimBlend;
+                }
+            }
+
+            this.rodRoots[i].yRot = yaw;
+            this.rodCubes[i].x = reach;
+            this.rodCubes[i].zRot = Mth.HALF_PI + pitch;
+        }
     }
 
     private void applyHeadRotation(float headYaw, float headPitch) {

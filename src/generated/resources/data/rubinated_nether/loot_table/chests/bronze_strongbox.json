@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": "rubinated_nether:chests/bronze_strongbox_general",
+          "weight": 60
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "rubinated_nether:chests/bronze_strongbox_consumables",
+          "weight": 25
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "rubinated_nether:chests/bronze_strongbox_valuables",
+          "weight": 15
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "rubinated_nether:chests/bronze_strongbox"
+}

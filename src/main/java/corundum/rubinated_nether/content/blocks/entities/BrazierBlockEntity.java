@@ -2,6 +2,8 @@ package corundum.rubinated_nether.content.blocks.entities;
 
 import corundum.rubinated_nether.content.*;
 import corundum.rubinated_nether.content.blocks.BrazierBlock;
+import corundum.rubinated_nether.content.effect.BrazierPowerEffect;
+import corundum.rubinated_nether.utils.BrazierTracker;
 import corundum.rubinated_nether.utils.RNConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,6 +19,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,6 +40,7 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 	private int remainingFuelSeconds = 0;
 	private int tickCounter = 0;
 	private boolean levelJustChanged = false;
+	private boolean trackedLit = false;
 	private ItemStack virtualSlot = ItemStack.EMPTY;
 
 	public BrazierBlockEntity(BlockPos pos, BlockState blockState) {
@@ -50,7 +55,34 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 		blockEntity.clientTick(level, pos, state);
 	}
 
+	@Override
+	public void onLoad() {
+		super.onLoad();
+		if (this.level != null) {
+			this.trackedLit = this.getBlockState().getValue(BrazierBlock.LEVEL) > 0;
+			BrazierTracker.set(this.level, this.worldPosition, this.trackedLit);
+		}
+	}
+
+	@Override
+	public void setRemoved() {
+		super.setRemoved();
+		if (this.level != null) {
+			BrazierTracker.set(this.level, this.worldPosition, false);
+		}
+		this.trackedLit = false;
+	}
+
+	private void syncTracker(Level level, BlockPos pos, BlockState state) {
+		boolean lit = state.getValue(BrazierBlock.LEVEL) > 0;
+		if (lit != this.trackedLit) {
+			this.trackedLit = lit;
+			BrazierTracker.set(level, pos, lit);
+		}
+	}
+
 	private void serverTick(Level level, BlockPos pos, BlockState state) {
+		syncTracker(level, pos, state);
 		int currentLevel = state.getValue(BrazierBlock.LEVEL);
 
 		levelJustChanged = false;
@@ -89,7 +121,8 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 		int x = pos.getX(), y = pos.getY(), z = pos.getZ();
 		AABB area = new AABB(x, y, z, x + 1, y + 1, z + 1).inflate(RNConfig.brazierEffectRange);
 		Predicate<Entity> selector = EntitySelector.withinDistance(x + 0.5, y + 0.5, z + 0.5, RNConfig.brazierEffectRange)
-				.and(EntitySelector.NO_SPECTATORS);
+				.and(EntitySelector.NO_SPECTATORS)
+				.and(e -> !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(e));
 
 		int fuelDurationTicks = Math.max(20, remainingFuelSeconds * TICKS_PER_SECOND);
 		int newAmplifier = newLevel - 1;
@@ -97,7 +130,7 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 		for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, area, selector)) {
 			MobEffectInstance oldEffect = player.getEffect(RNEffects.BRAZIER_POWER);
 
-			if (oldEffect != null) {
+			if (BrazierPowerEffect.isFromBrazier(oldEffect)) {
 				player.removeEffect(RNEffects.BRAZIER_POWER);
 			}
 
@@ -119,7 +152,8 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 		AABB area = new AABB(x, y, z, x + 1, y + 1, z + 1).inflate(RNConfig.brazierEffectRange);
 
 		Predicate<Entity> selector = EntitySelector.withinDistance(x + 0.5, y + 0.5, z + 0.5, RNConfig.brazierEffectRange)
-				.and(EntitySelector.NO_SPECTATORS);
+				.and(EntitySelector.NO_SPECTATORS)
+				.and(e -> !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(e));
 
 		int fuelDurationTicks = Math.max(20, remainingFuelSeconds * TICKS_PER_SECOND);
 		int targetAmplifier = currentLevel - 1;
@@ -158,11 +192,11 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 		double rangeSquared = RNConfig.brazierEffectRange * RNConfig.brazierEffectRange;
 
 		for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
-			if (player.level() == level && player.hasEffect(RNEffects.BRAZIER_POWER)) {
+			if (player.level() == level && BrazierPowerEffect.isFromBrazier(player)) {
 				double distanceSq = player.distanceToSqr(x + 0.5, y + 0.5, z + 0.5);
 				if (distanceSq > rangeSquared) {
 					if (!isPlayerInRangeOfAnyBrazier(level, player)) {
-						player.removeEffect(RNEffects.BRAZIER_POWER);
+						BrazierPowerEffect.removeBrazierPower(player);
 					}
 				}
 			}
@@ -170,30 +204,11 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 	}
 
 	private boolean isPlayerInRangeOfAnyBrazier(Level level, ServerPlayer player) {
-		BlockPos playerPos = player.blockPosition();
-		int searchRadius = RNConfig.brazierEffectRange + 1;
-
-		for (BlockPos pos : BlockPos.betweenClosed(
-				playerPos.offset(-searchRadius, -searchRadius, -searchRadius),
-				playerPos.offset(searchRadius, searchRadius, searchRadius))) {
-
-			BlockEntity be = level.getBlockEntity(pos);
-			if (be instanceof BrazierBlockEntity brazier) {
-				BlockState state = level.getBlockState(pos);
-				int brazierLevel = state.getValue(BrazierBlock.LEVEL);
-
-				if (brazierLevel > 0 && brazier.remainingFuelSeconds > 0) {
-					double distSq = player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-					if (distSq <= RNConfig.brazierEffectRange * RNConfig.brazierEffectRange) {
-						return true;
-					}
-				}
-			}
-		}
-		return false;
+		return BrazierTracker.anyInRange(level, player.getX(), player.getY(), player.getZ(), RNConfig.brazierEffectRange);
 	}
 
 	private void clientTick(Level level, BlockPos pos, BlockState state) {
+		syncTracker(level, pos, state);
 		if (!RNConfig.brazierEffectParticles) return;
 
 		int fillLevel = state.getValue(BrazierBlock.LEVEL);
@@ -238,14 +253,11 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 				double sz = zPos + 0.3 + random.nextDouble() * 0.4;
 				double spawnY = surfaceY + 0.1;
 
-				net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-				if (mc != null && mc.particleEngine != null) {
-					mc.particleEngine.createParticle(
-							RNParticleTypes.RUBY_SPIRIT.get(),
-							sx, spawnY, sz,
-							0.0, 0.0, 0.0
-					);
-				}
+				level.addParticle(
+						RNParticleTypes.RUBY_SPIRIT.get(),
+						sx, spawnY, sz,
+						0.0, 0.0, 0.0
+				);
 			}
 		}
 	}
@@ -268,6 +280,16 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 		setChanged();
 	}
 
+	public boolean fillToMax() {
+		int maxSeconds = RNConfig.getBrazierSecondsPerLevel() * 9;
+		if (remainingFuelSeconds >= maxSeconds) {
+			return false;
+		}
+		remainingFuelSeconds = maxSeconds;
+		setChanged();
+		return true;
+	}
+
 	public void setFuelForLevel(int level) {
 		remainingFuelSeconds = level * RNConfig.getBrazierSecondsPerLevel();
 		setChanged();
@@ -276,6 +298,13 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 	// Replace the extractFuel() method in BrazierBlockEntity.java with this:
 
 	public ItemStack extractFuel() {
+		return extractFuel(Integer.MAX_VALUE);
+	}
+
+	/**
+	 * Extracts one Molten Ruby if a full level is available, otherwise up to {@code maxNuggets} Molten Ruby Nuggets.
+	 */
+	public ItemStack extractFuel(int maxNuggets) {
 		int secondsPerLevel = RNConfig.getBrazierSecondsPerLevel();
 
 		// Ruby blocks can only be extracted with buckets now
@@ -286,7 +315,7 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 			return new ItemStack(RNItems.MOLTEN_RUBY.get(), 1);
 		} else if (remainingFuelSeconds > 0) {
 			int secondsPerNugget = secondsPerLevel / 9;
-			int nuggetCount = remainingFuelSeconds / secondsPerNugget;
+			int nuggetCount = Math.min(remainingFuelSeconds / secondsPerNugget, maxNuggets);
 
 			if (nuggetCount > 0) {
 				int secondsToRemove = nuggetCount * secondsPerNugget;
@@ -331,43 +360,20 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 		AABB area = new AABB(x, y, z, x + 1, y + 1, z + 1).inflate(RNConfig.brazierEffectRange);
 
 		Predicate<Entity> selector = EntitySelector.withinDistance(x + 0.5, y + 0.5, z + 0.5, RNConfig.brazierEffectRange)
-				.and(EntitySelector.NO_SPECTATORS);
+				.and(EntitySelector.NO_SPECTATORS)
+				.and(e -> !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(e));
 
 		for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, area, selector)) {
-			if (player.hasEffect(RNEffects.BRAZIER_POWER)) {
+			if (BrazierPowerEffect.isFromBrazier(player)) {
 				if (!isPlayerInRangeOfAnyBrazierExcluding(level, player, excludePos)) {
-					player.removeEffect(RNEffects.BRAZIER_POWER);
+					BrazierPowerEffect.removeBrazierPower(player);
 				}
 			}
 		}
 	}
 
 	private boolean isPlayerInRangeOfAnyBrazierExcluding(Level level, ServerPlayer player, BlockPos excludePos) {
-		BlockPos playerPos = player.blockPosition();
-		int searchRadius = RNConfig.brazierEffectRange + 1;
-
-		for (BlockPos pos : BlockPos.betweenClosed(
-				playerPos.offset(-searchRadius, -searchRadius, -searchRadius),
-				playerPos.offset(searchRadius, searchRadius, searchRadius))) {
-
-			if (pos.equals(excludePos)) {
-				continue;
-			}
-
-			BlockEntity be = level.getBlockEntity(pos);
-			if (be instanceof BrazierBlockEntity brazier) {
-				BlockState state = level.getBlockState(pos);
-				int brazierLevel = state.getValue(BrazierBlock.LEVEL);
-
-				if (brazierLevel > 0 && brazier.remainingFuelSeconds > 0) {
-					double distSq = player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-					if (distSq <= RNConfig.brazierEffectRange * RNConfig.brazierEffectRange) {
-						return true;
-					}
-				}
-			}
-		}
-		return false;
+		return BrazierTracker.anyInRange(level, player.getX(), player.getY(), player.getZ(), RNConfig.brazierEffectRange, excludePos);
 	}
 
 	private boolean isGreatFuel(ItemStack stack) {
@@ -393,30 +399,75 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 		}
 	}
 
-	@Override
-	public boolean canPlaceItemThroughFace(int index, ItemStack stack, @Nullable Direction direction) {
-		if (index != 0) return false;
-
-		if (!isGreatFuel(stack) && !isStandardFuel(stack) && !isSmallFuel(stack)) {
-			return false;
-		}
-
+	/**
+	 * Seconds of fuel that one unit of {@code stack} would add if the brazier currently held {@code currentSeconds},
+	 * or -1 if it is not fuel or would not fit. This is the single source of truth for insertion, shared by the
+	 * container API, the item handler capability and {@link #setItem}.
+	 * <p>
+	 * Great fuel is accepted into an empty brazier with a 5% bonus (so it may exceed the normal maximum), which the
+	 * old predicate wrongly rejected.
+	 */
+	private int secondsAccepted(ItemStack stack, int currentSeconds) {
 		int secondsPerLevel = RNConfig.getBrazierSecondsPerLevel();
 		int maxSeconds = secondsPerLevel * 9;
 
 		if (isGreatFuel(stack)) {
+			if (currentSeconds == 0) {
+				return (int) (maxSeconds * 1.05f);
+			}
+			return currentSeconds + maxSeconds <= maxSeconds ? maxSeconds : -1;
+		} else if (isStandardFuel(stack)) {
+			return currentSeconds + secondsPerLevel <= maxSeconds ? secondsPerLevel : -1;
+		} else if (isSmallFuel(stack)) {
+			int secondsPerNugget = secondsPerLevel / 9;
+			return currentSeconds + secondsPerNugget <= maxSeconds ? secondsPerNugget : -1;
+		}
+		return -1;
+	}
+
+	/** How many items from {@code stack} would fit right now, one after another. */
+	private int acceptableCount(ItemStack stack) {
+		int seconds = remainingFuelSeconds;
+		int count = 0;
+		while (count < stack.getCount()) {
+			int added = secondsAccepted(stack, seconds);
+			if (added < 0) break;
+			seconds += added;
+			count++;
+		}
+		return count;
+	}
+
+	/** Adds one unit of fuel without touching the stack. Hands back an empty bucket when a Molten Ruby Bucket is used. */
+	private void addOneFuelUnit(ItemStack stack) {
+		if (isGreatFuel(stack)) {
 			if (remainingFuelSeconds == 0) {
-				int bonusSeconds = (int)(secondsPerLevel * 9 * 1.05f);
-				return bonusSeconds <= maxSeconds;
+				addFuelWithBonus(9, 1.05f);
 			} else {
-				return remainingFuelSeconds + (secondsPerLevel * 9) <= maxSeconds;
+				addFuel(9);
+			}
+			// Automation cannot hand the bucket back through the container API, so drop it on top of the brazier.
+			if (stack.is(RNItems.MOLTEN_RUBY_BUCKET.get()) && level != null && !level.isClientSide) {
+				Block.popResource(level, worldPosition.above(), new ItemStack(Items.BUCKET));
 			}
 		} else if (isStandardFuel(stack)) {
-			return remainingFuelSeconds + secondsPerLevel <= maxSeconds;
+			addFuel(1);
 		} else {
-			int secondsPerNugget = secondsPerLevel / 9;
-			return remainingFuelSeconds + secondsPerNugget <= maxSeconds;
+			addFuelNuggets(1);
 		}
+	}
+
+	private void refreshLevelState() {
+		if (level == null) return;
+		BlockState state = level.getBlockState(worldPosition);
+		if (!state.hasProperty(BrazierBlock.LEVEL)) return;
+		level.setBlock(worldPosition, state.setValue(BrazierBlock.LEVEL, Math.min(9, calculateLevelFromFuel())), 3);
+		setChanged();
+	}
+
+	@Override
+	public boolean canPlaceItemThroughFace(int index, ItemStack stack, @Nullable Direction direction) {
+		return index == 0 && secondsAccepted(stack, remainingFuelSeconds) >= 0;
 	}
 
 	@Override
@@ -452,7 +503,7 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 			return ItemStack.EMPTY;
 		}
 
-		ItemStack extracted = extractFuel();
+		ItemStack extracted = extractFuel(amount);
 
 		if (!extracted.isEmpty()) {
 			int newLevel = calculateLevelFromFuel();
@@ -491,40 +542,10 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 			return;
 		}
 
-		int secondsPerLevel = RNConfig.getBrazierSecondsPerLevel();
-		int maxSeconds = secondsPerLevel * 9;
-
-		boolean added = false;
-		if (isGreatFuel(stack)) {
-			if (remainingFuelSeconds == 0) {
-				addFuelWithBonus(9, 1.05f);
-				stack.shrink(1);
-				added = true;
-			} else if (remainingFuelSeconds + (secondsPerLevel * 9) <= maxSeconds) {
-				addFuel(9);
-				stack.shrink(1);
-				added = true;
-			}
-		} else if (isStandardFuel(stack)) {
-			if (remainingFuelSeconds + secondsPerLevel <= maxSeconds) {
-				addFuel(1);
-				stack.shrink(1);
-				added = true;
-			}
-		} else if (isSmallFuel(stack)) {
-			int secondsPerNugget = secondsPerLevel / 9;
-			if (remainingFuelSeconds + secondsPerNugget <= maxSeconds) {
-				addFuelNuggets(1);
-				stack.shrink(1);
-				added = true;
-			}
-		}
-
-		if (added) {
-			int newLevel = calculateLevelFromFuel();
-			BlockState state = level.getBlockState(worldPosition);
-			level.setBlock(worldPosition, state.setValue(BrazierBlock.LEVEL, Math.min(9, newLevel)), 3);
-			setChanged();
+		if (secondsAccepted(stack, remainingFuelSeconds) >= 0) {
+			addOneFuelUnit(stack);
+			stack.shrink(1);
+			refreshLevelState();
 		}
 
 		virtualSlot = stack.isEmpty() ? ItemStack.EMPTY : stack;
@@ -546,13 +567,14 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 		int x = worldPosition.getX(), y = worldPosition.getY(), z = worldPosition.getZ();
 		AABB area = new AABB(x, y, z, x + 1, y + 1, z + 1).inflate(RNConfig.brazierEffectRange);
 		Predicate<Entity> selector = EntitySelector.withinDistance(x + 0.5, y + 0.5, z + 0.5, RNConfig.brazierEffectRange)
-				.and(EntitySelector.NO_SPECTATORS);
+				.and(EntitySelector.NO_SPECTATORS)
+				.and(e -> !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(e));
 
 		int ticksToReduce = secondsRemoved * 20;
 
 		for (ServerPlayer serverPlayer : level.getEntitiesOfClass(ServerPlayer.class, area, selector)) {
 			MobEffectInstance currentEffect = serverPlayer.getEffect(RNEffects.BRAZIER_POWER);
-			if (currentEffect != null) {
+			if (BrazierPowerEffect.isFromBrazier(currentEffect)) {
 				int currentDuration = currentEffect.getDuration();
 				int newDuration = Math.max(0, currentDuration - ticksToReduce);
 
@@ -567,7 +589,7 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 							currentEffect.showIcon()
 					));
 				} else {
-					serverPlayer.removeEffect(RNEffects.BRAZIER_POWER);
+					BrazierPowerEffect.removeBrazierPower(serverPlayer);
 				}
 			}
 		}
@@ -591,20 +613,24 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 					return stack;
 				}
 
-				if (!canPlaceItemThroughFace(0, stack, side)) {
+				int accepted = acceptableCount(stack);
+				if (accepted <= 0) {
 					return stack;
 				}
 
 				if (!simulate) {
-					setItem(0, stack.copy());
+					for (int i = 0; i < accepted; i++) {
+						addOneFuelUnit(stack);
+					}
+					refreshLevelState();
 				}
 
-				return ItemStack.EMPTY;
+				return accepted >= stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - accepted);
 			}
 
 			@Override
 			public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate) {
-				if (slot != 0 || side != Direction.DOWN) {
+				if (slot != 0 || amount <= 0 || side != Direction.DOWN) {
 					return ItemStack.EMPTY;
 				}
 
@@ -613,20 +639,16 @@ public class BrazierBlockEntity extends BlockEntity implements WorldlyContainer 
 				}
 
 				BlockState state = level.getBlockState(worldPosition);
-				int currentLevel = state.getValue(BrazierBlock.LEVEL);
-
-				if (currentLevel <= 0) {
+				if (state.getValue(BrazierBlock.LEVEL) <= 0) {
 					return ItemStack.EMPTY;
 				}
 
 				int secondsPerLevel = RNConfig.getBrazierSecondsPerLevel();
-				if (remainingFuelSeconds >= secondsPerLevel * 9) {
-					return new ItemStack(RNBlocks.MOLTEN_RUBY_BLOCK.get().asItem(), 1);
-				} else if (remainingFuelSeconds >= secondsPerLevel) {
+				if (remainingFuelSeconds >= secondsPerLevel) {
 					return new ItemStack(RNItems.MOLTEN_RUBY.get(), 1);
 				} else if (remainingFuelSeconds > 0) {
 					int secondsPerNugget = secondsPerLevel / 9;
-					int nuggetCount = remainingFuelSeconds / secondsPerNugget;
+					int nuggetCount = Math.min(remainingFuelSeconds / secondsPerNugget, amount);
 					if (nuggetCount > 0) {
 						return new ItemStack(RNItems.MOLTEN_RUBY_NUGGET.get(), nuggetCount);
 					}

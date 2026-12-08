@@ -1,0 +1,69 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#under"
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            4.0,
+            6.0,
+            12.0,
+            10.0
+          ]
+        },
+        "north": {
+          "texture": "#side",
+          "uv": [
+            4.0,
+            6.0,
+            12.0,
+            10.0
+          ]
+        },
+        "south": {
+          "texture": "#side",
+          "uv": [
+            4.0,
+            6.0,
+            12.0,
+            10.0
+          ]
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            4.0,
+            6.0,
+            12.0,
+            10.0
+          ]
+        }
+      },
+      "from": [
+        4,
+        0,
+        4
+      ],
+      "to": [
+        12,
+        4,
+        12
+      ]
+    }
+  ],
+  "gui_light": "side",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "rubinated_nether:block/bronze/bronze_block/crystallized_bronze_block",
+    "side": "rubinated_nether:block/bronze/bronze_block/crystallized_bronze_block",
+    "top": "rubinated_nether:block/bronze/bronze_block/crystallized_bronze_block",
+    "under": "rubinated_nether:block/bronze/bronze_block/crystallized_bronze_block"
+  }
+}

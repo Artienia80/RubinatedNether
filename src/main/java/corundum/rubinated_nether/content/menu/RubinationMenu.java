@@ -7,6 +7,7 @@ import corundum.rubinated_nether.content.items.PocketwatchData;
 import corundum.rubinated_nether.content.items.PocketwatchItem;
 import corundum.rubinated_nether.content.items.Rubination;
 import corundum.rubinated_nether.content.items.RuneItem;
+import corundum.rubinated_nether.utils.RNAdvancementAwards;
 import corundum.rubinated_nether.utils.RNConfig;
 import net.minecraft.Util;
 import net.minecraft.advancements.AdvancementHolder;
@@ -124,7 +125,7 @@ public class RubinationMenu extends AbstractContainerMenu {
 
     public void refreshRubinatedBlockStatus() {
         this.access.execute((level, blockPos) -> {
-            hasEnoughRubinatedBlocks = RubinationConverter.hasEnoughBlocksForInscription(level, blockPos);
+            hasEnoughRubinatedBlocks = RubinationConverter.hasEnoughRubinatedBlocks(level, blockPos);
         });
     }
 
@@ -135,7 +136,7 @@ public class RubinationMenu extends AbstractContainerMenu {
 
         ItemStack heldItem = player.getItemInHand(hand);
 
-        if (!heldItem.is(corundum.rubinated_nether.content.RNTags.Items.ALTAR_OFFERING_ITEM)) {
+        if (!heldItem.is(RNTags.Items.ALTAR_OFFERING_ITEM)) {
             return InteractionResult.PASS;
         }
 
@@ -183,8 +184,6 @@ public class RubinationMenu extends AbstractContainerMenu {
         int share = durationTicks / pocketwatches.size();
         int remainder = durationTicks % pocketwatches.size();
         long gameTime = player.level().getGameTime();
-        long thresholdTicks = RNConfig.altarFullBlessingThreshold * 60L * 20L;
-        boolean reachedThreshold = false;
 
         for (int i = 0; i < pocketwatches.size(); i++) {
             ItemStack watch = pocketwatches.get(i);
@@ -203,21 +202,10 @@ public class RubinationMenu extends AbstractContainerMenu {
 
             PocketwatchItem.syncModelFrame(watch, gameTime);
 
-            if (newAmount >= thresholdTicks) {
-                reachedThreshold = true;
-            }
-        }
-
-        if (reachedThreshold && player instanceof ServerPlayer serverPlayer) {
-            AdvancementHolder advancementHolder = serverPlayer.server.getAdvancements()
-                    .get(RubinatedNether.id("divine_favor"));
-
-            if (advancementHolder != null) {
-                var progress = serverPlayer.getAdvancements().getOrStartProgress(advancementHolder);
-                if (!progress.isDone()) {
-                    for (String criterion : progress.getRemainingCriteria()) {
-                        serverPlayer.getAdvancements().award(advancementHolder, criterion);
-                    }
+            if (player instanceof ServerPlayer serverPlayer) {
+                RNAdvancementAwards.award(serverPlayer, "charge_pocketwatch", "charge_pocketwatch");
+                if (newAmount > RNConfig.altarFullBlessingThreshold * 60L * 20L) {
+                    RNAdvancementAwards.award(serverPlayer, "overcharge_pocketwatch", "overcharge_pocketwatch");
                 }
             }
         }
@@ -229,7 +217,7 @@ public class RubinationMenu extends AbstractContainerMenu {
     public int countRubinatedBlocks() {
         final int[] count = {0};
         this.access.execute((level, blockPos) -> {
-            count[0] = RubinationConverter.countRubinatedBlocks(level, blockPos, 20);
+            count[0] = RubinationConverter.countRubinatedBlocks(level, blockPos, RubinationConverter.ALTAR_SCAN_RADIUS);
         });
         return count[0];
     }
@@ -255,8 +243,7 @@ public class RubinationMenu extends AbstractContainerMenu {
         final boolean[] success = {false};
 
         this.access.execute((level, blockPos) -> {
-            if (!isCreative && !RubinationConverter.hasEnoughBlocksForInscription(level, blockPos)) {
-                // reuses the generic "enough rubinated blocks nearby" check (see RNConfig.altarRubinationCost)
+            if (!isCreative && !RubinationConverter.hasEnoughRubinatedBlocks(level, blockPos)) {
                 return;
             }
 
@@ -328,9 +315,9 @@ public class RubinationMenu extends AbstractContainerMenu {
                 Rubination rubination = rune.getRubination();
 
                 if(stack.is(rubination.getItemTag())) {
-                    if (rubination.getItemTag().equals(corundum.rubinated_nether.content.RNTags.Items.RUBINATION_TOOL)) {
+                    if (rubination.getItemTag().equals(RNTags.Items.RUBINATION_TOOL)) {
                         toolRubinations.add(rubination);
-                    } else if (rubination.getItemTag().equals(corundum.rubinated_nether.content.RNTags.Items.RUBINATION_WEAPON)) {
+                    } else if (rubination.getItemTag().equals(RNTags.Items.RUBINATION_WEAPON)) {
                         weaponRubinations.add(rubination);
                     }
                 }

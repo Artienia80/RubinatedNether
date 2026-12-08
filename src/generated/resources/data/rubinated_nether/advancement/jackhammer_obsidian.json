@@ -1,0 +1,49 @@
+{
+  "parent": "rubinated_nether:create_jackhammer",
+  "criteria": {
+    "jackhammer_obsidian": {
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "position": {
+                  "y": {
+                    "max": -250314.0
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:location"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.rubinated_nether.jackhammer_obsidian.description"
+    },
+    "icon": {
+      "components": {
+        "minecraft:rarity": "rubinated_nether:ruby",
+        "rubinated_nether:mechanical_fuel": {
+          "droplets": 1
+        }
+      },
+      "count": 1,
+      "id": "rubinated_nether:bronze_jackhammer"
+    },
+    "title": {
+      "translate": "advancements.rubinated_nether.jackhammer_obsidian.title"
+    }
+  },
+  "requirements": [
+    [
+      "jackhammer_obsidian"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

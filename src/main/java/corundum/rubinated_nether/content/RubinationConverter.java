@@ -1,8 +1,12 @@
 package corundum.rubinated_nether.content;
 
+import corundum.rubinated_nether.content.blocks.CofferBlock;
+import corundum.rubinated_nether.content.blocks.entities.CofferBlockEntity;
+import corundum.rubinated_nether.content.recipe.BlockSwaps;
 import corundum.rubinated_nether.utils.RNConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -13,9 +17,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.JukeboxBlock;
+import net.minecraft.world.level.block.entity.BrushableBlockEntity;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -24,19 +31,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 
 
 public class RubinationConverter {
 
     private static final double MIN_REPLACEMENT_CHANCE = 0.0;
     private static final double MAX_REPLACEMENT_CHANCE = 1.0;
-
-    private static final Map<Block, Block> RUBINATED_TO_NORMAL_MAP = Map.of(
-            RNBlocks.RUBINATED_SHRINE_STONE_TILES.get(), RNBlocks.SHRINE_STONE_TILES.get(),
-            RNBlocks.RUBINATED_SHRINE_STONE_PILLAR.get(), RNBlocks.SHRINE_STONE_PILLAR.get(),
-            RNBlocks.RUBINATED_SHRINE_STONE_BRICKS.get(), RNBlocks.SHRINE_STONE_BRICKS.get(),
-            RNBlocks.RUBINATED_CHISELED_SHRINE_STONE_BRICKS.get(), RNBlocks.CHISELED_SHRINE_STONE_BRICKS.get()
-    );
 
     public static class ConversionRule {
         private final Block inputBlock;
@@ -92,95 +93,132 @@ public class RubinationConverter {
             }
             return false;
         };
-
-        public static BiPredicate<Level, BlockPos> withinYRange(int minY, int maxY) {
-            return (level, pos) -> pos.getY() >= minY && pos.getY() <= maxY;
-        }
-
-        public static BiPredicate<Level, BlockPos> and(BiPredicate<Level, BlockPos>... conditions) {
-            return (level, pos) -> {
-                for (BiPredicate<Level, BlockPos> condition : conditions) {
-                    if (!condition.test(level, pos)) return false;
-                }
-                return true;
-            };
-        }
-
-        public static BiPredicate<Level, BlockPos> or(BiPredicate<Level, BlockPos>... conditions) {
-            return (level, pos) -> {
-                for (BiPredicate<Level, BlockPos> condition : conditions) {
-                    if (condition.test(level, pos)) return true;
-                }
-                return false;
-            };
-        }
     }
 
-    public static int countRubinatedBlocks(Level level, BlockPos centerPos, int radius) {
-        int count = 0;
-        for (int x = -radius; x <= radius; x++) {
-            for (int y = -radius; y <= radius; y++) {
-                for (int z = -radius; z <= radius; z++) {
-                    BlockPos pos = centerPos.offset(x, y, z);
-                    Block block = level.getBlockState(pos).getBlock();
-                    if (RUBINATED_TO_NORMAL_MAP.containsKey(block)) {
-                        count++;
+    public static final int ALTAR_SCAN_RADIUS = 20;
+
+    private static Map<Block, Block> derubinationMap(Level level) {
+        return BlockSwaps.map(level, RNRecipes.DERUBINATION.get());
+    }
+
+    @FunctionalInterface
+    public interface RubinatedVisitor {
+        boolean visit(BlockPos.MutableBlockPos pos);
+    }
+
+    public static void forEachRubinatedBlock(Level level, BlockPos centerPos, int radius, RubinatedVisitor visitor) {
+        int minX = centerPos.getX() - radius;
+        int maxX = centerPos.getX() + radius;
+        int minZ = centerPos.getZ() - radius;
+        int maxZ = centerPos.getZ() + radius;
+        Map<Block, Block> derubination = derubinationMap(level);
+        if (derubination.isEmpty()) return;
+        Predicate<BlockState> isRubinated = state -> derubination.containsKey(state.getBlock());
+
+        int minY = Math.max(centerPos.getY() - radius, level.getMinBuildHeight());
+        int maxY = Math.min(centerPos.getY() + radius, level.getMaxBuildHeight() - 1);
+        if (minY > maxY) return;
+
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+
+        for (int chunkX = minX >> 4; chunkX <= maxX >> 4; chunkX++) {
+            for (int chunkZ = minZ >> 4; chunkZ <= maxZ >> 4; chunkZ++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+                if (chunk == null) continue;
+
+                int fromX = Math.max(minX, chunkX << 4);
+                int toX = Math.min(maxX, (chunkX << 4) + 15);
+                int fromZ = Math.max(minZ, chunkZ << 4);
+                int toZ = Math.min(maxZ, (chunkZ << 4) + 15);
+
+                for (int sectionY = minY >> 4; sectionY <= maxY >> 4; sectionY++) {
+                    int index = chunk.getSectionIndexFromSectionY(sectionY);
+                    if (index < 0 || index >= chunk.getSectionsCount()) continue;
+
+                    LevelChunkSection section = chunk.getSection(index);
+                    if (section.hasOnlyAir() || !section.maybeHas(isRubinated)) continue;
+
+                    int fromY = Math.max(minY, sectionY << 4);
+                    int toY = Math.min(maxY, (sectionY << 4) + 15);
+
+                    for (int y = fromY; y <= toY; y++) {
+                        for (int z = fromZ; z <= toZ; z++) {
+                            for (int x = fromX; x <= toX; x++) {
+                                if (isRubinated.test(section.getBlockState(x & 15, y & 15, z & 15))) {
+                                    cursor.set(x, y, z);
+                                    if (!visitor.visit(cursor)) return;
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
-        return count;
     }
 
-    public static boolean hasEnoughBlocksForInscription(Level level, BlockPos centerPos, int radius) {
-        return countRubinatedBlocks(level, centerPos, radius) >= RNConfig.altarRubinationCost;
+    public static int countRubinatedBlocks(Level level, BlockPos centerPos, int radius) {
+        int[] count = {0};
+        forEachRubinatedBlock(level, centerPos, radius, pos -> {
+            count[0]++;
+            return true;
+        });
+        return count[0];
     }
 
-    public static boolean hasEnoughBlocksForInscription(Level level, BlockPos centerPos) {
-        return hasEnoughBlocksForInscription(level, centerPos, 20);
+    public static boolean hasEnoughRubinatedBlocks(Level level, BlockPos centerPos, int radius) {
+        int required = Math.max(1, RNConfig.altarRubinationCost);
+        int[] count = {0};
+        forEachRubinatedBlock(level, centerPos, radius, pos -> ++count[0] < required);
+        return count[0] >= RNConfig.altarRubinationCost;
+    }
+
+    public static boolean hasEnoughRubinatedBlocks(Level level, BlockPos centerPos) {
+        return hasEnoughRubinatedBlocks(level, centerPos, ALTAR_SCAN_RADIUS);
     }
 
     @Nullable
-    public static BlockState getDerubinatedVersion(BlockState state) {
-        var derubinatedBlock = RUBINATED_TO_NORMAL_MAP.get(state.getBlock());
-        if (derubinatedBlock != null) {
-            return transferProperties(state, derubinatedBlock.defaultBlockState());
-        }
-        return null;
-    }
-
-    public static boolean canDerubinate(BlockState state) {
-        return RUBINATED_TO_NORMAL_MAP.containsKey(state.getBlock());
+    public static BlockState getDerubinatedVersion(Level level, BlockState state) {
+        return BlockSwaps.result(level, RNRecipes.DERUBINATION.get(), state)
+                .map(block -> transferProperties(state, block.defaultBlockState()))
+                .orElse(null);
     }
 
     public static void derubinateBlocks(Level level, BlockPos centerPos, int radius, int amountToRemove) {
         if (level.isClientSide) return;
 
         List<BlockPos> rubinatedPositions = new ArrayList<>();
+        forEachRubinatedBlock(level, centerPos, radius, pos -> {
+            rubinatedPositions.add(pos.immutable());
+            return true;
+        });
 
-        for (int x = -radius; x <= radius; x++) {
-            for (int y = -radius; y <= radius; y++) {
-                for (int z = -radius; z <= radius; z++) {
-                    BlockPos pos = centerPos.offset(x, y, z);
-                    Block block = level.getBlockState(pos).getBlock();
-                    if (RUBINATED_TO_NORMAL_MAP.containsKey(block)) {
-                        rubinatedPositions.add(pos);
-                    }
-                }
-            }
-        }
-
+        Map<Block, Block> derubination = derubinationMap(level);
         Collections.shuffle(rubinatedPositions, new Random(level.random.nextLong()));
         for (int i = 0; i < Math.min(amountToRemove, rubinatedPositions.size()); i++) {
             BlockPos pos = rubinatedPositions.get(i);
             BlockState currentState = level.getBlockState(pos);
             Block currentBlock = currentState.getBlock();
-            Block normalBlock = RUBINATED_TO_NORMAL_MAP.get(currentBlock);
+            Block normalBlock = derubination.get(currentBlock);
 
             if (normalBlock != null) {
                 BlockState newState = transferProperties(currentState, normalBlock.defaultBlockState());
-                level.setBlock(pos, newState, 3);
+                setBlockKeepingContents(level, pos, newState, Block.UPDATE_ALL);
             }
+        }
+    }
+
+    public static void setBlockKeepingContents(Level level, BlockPos pos, BlockState newState, int flags) {
+        CompoundTag contents = null;
+        if (newState.getBlock() instanceof CofferBlock && level.getBlockEntity(pos) instanceof CofferBlockEntity coffer) {
+            contents = coffer.extractContents(level.registryAccess());
+        }
+        level.setBlock(pos, newState, flags);
+        if (contents != null && level.getBlockEntity(pos) instanceof CofferBlockEntity target) {
+            target.insertContents(contents, level.registryAccess());
+        }
+        if (newState.is(RNBlocks.SUSPICIOUS_SHRINE_STONE_RUBBLE.get())
+                && level.getBlockEntity(pos) instanceof BrushableBlockEntity brushable) {
+            brushable.setLootTable(RNBlocks.SUSPICIOUS_SHRINE_STONE_RUBBLE_LOOT, level.getRandom().nextLong());
         }
     }
 
@@ -248,7 +286,7 @@ public class RubinationConverter {
 
             if (random.nextDouble() < replacementChance) {
                 BlockState newState = transferProperties(currentState, rule.getOutputBlock().defaultBlockState());
-                level.setBlockAndUpdate(targetPos, newState);
+                setBlockKeepingContents(level, targetPos, newState, Block.UPDATE_ALL);
                 playEffects(level, centerPos, targetPos, random);
             }
         }
@@ -261,7 +299,9 @@ public class RubinationConverter {
             if (targetState.hasProperty(property)) {
                 try {
                     resultState = transferProperty(sourceState, resultState, property);
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    corundum.rubinated_nether.RubinatedNether.LOGGER.debug("Could not transfer block state property {}", property, e);
+                }
             }
         }
 

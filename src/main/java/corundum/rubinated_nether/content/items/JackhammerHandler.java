@@ -1,7 +1,9 @@
 package corundum.rubinated_nether.content.items;
 
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.utils.RNAdvancementAwards;
 import corundum.rubinated_nether.content.RNTags;
+import corundum.rubinated_nether.content.module.Flywheel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -9,13 +11,16 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -24,9 +29,9 @@ import java.util.*;
 @EventBusSubscriber(modid = RubinatedNether.MODID)
 public final class JackhammerHandler {
     // Tuning
-    public static final float HIT_PROGRESS = 0.25f;
-    public static final int TICKS_PER_HIT = 10;        // 0.5 s per hit -> 4 hits = 2 s
-    public static final float HIT_SPLASH = 0.0625f;    // 25% of a 25% hit
+    public static final float HIT_PROGRESS = 0.20f;        // default: 5 hits per block
+    public static final int TICKS_PER_HIT = 10;        // 0.5 s per hit -> 5 hits = 2.5 s
+    public static final float HIT_SPLASH = 0.0625f;    // progress each neighbour gets per hit
     public static final float BREAK_BLAST = 0.25f;
     public static final float CORNER_FACTOR = 0.5f;
     public static final float SPILL_CAP = 0.9f;
@@ -45,14 +50,27 @@ public final class JackhammerHandler {
     private static final Map<UUID, Map<BlockPos, Spill>> SPILL = new HashMap<>();
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
     private static final Map<UUID, Long> NEXT_HIT = new HashMap<>(); // per player, not per block
+    private static final Map<UUID, Integer> OBSIDIAN_STREAK = new HashMap<>();
+    private static final int OBSIDIAN_STREAK_GOAL = 10;
 
     private JackhammerHandler() {}
+
+    /** True while a hit session is active (button held on a block). Drives fuel burn. */
+    public static boolean isHitting(ServerPlayer player) {
+        return SESSIONS.containsKey(player.getUUID());
+    }
+
+    /** Holding a jackhammer that still has fuel. Without fuel it mines like a plain pickaxe. */
+    private static boolean isPoweredJackhammer(Player player) {
+        var held = player.getMainHandItem();
+        return held.getItem() instanceof JackhammerItem && MechanicalFuel.hasFuel(held);
+    }
 
     // ---------- Disable vanilla progress so mining only happens in our hits ----------
     @SubscribeEvent
     public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
         Player player = event.getEntity();
-        if (!(player.getMainHandItem().getItem() instanceof JackhammerItem)) return;
+        if (!isPoweredJackhammer(player)) return; // no fuel: vanilla mining at normal speed
         Optional<BlockPos> pos = event.getPosition();
         if (pos.isEmpty()) return;
         if (isTarget(player.level(), pos.get(), event.getState())) {
@@ -70,7 +88,7 @@ public final class JackhammerHandler {
             case START -> {
                 Level level = player.level();
                 BlockPos pos = event.getPos();
-                if (player.getMainHandItem().getItem() instanceof JackhammerItem
+                if (isPoweredJackhammer(player)
                         && isTarget(level, pos, level.getBlockState(pos))
                         && canMine(player, pos)) {
                     Direction face = event.getFace() != null ? event.getFace() : Direction.UP;
@@ -93,7 +111,7 @@ public final class JackhammerHandler {
         if (s != null) {
             Level level = player.level();
             long now = level.getGameTime();
-            if (!(player.getMainHandItem().getItem() instanceof JackhammerItem)
+            if (!isPoweredJackhammer(player)
                     || !isTarget(level, s.pos(), level.getBlockState(s.pos()))
                     || !canMine(player, s.pos())) {
                 SESSIONS.remove(id);
@@ -103,6 +121,20 @@ public final class JackhammerHandler {
             }
         }
         if (player.tickCount % 20 == 0) fade(player);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onBlockBreak(BlockEvent.BreakEvent event) {
+        if (event.isCanceled() || !(event.getPlayer() instanceof ServerPlayer player)) return;
+        UUID id = player.getUUID();
+        if (player.getMainHandItem().getItem() instanceof JackhammerItem && event.getState().is(Blocks.OBSIDIAN)) {
+            int streak = OBSIDIAN_STREAK.merge(id, 1, Integer::sum);
+            if (streak >= OBSIDIAN_STREAK_GOAL) {
+                RNAdvancementAwards.award(player, "jackhammer_obsidian", "jackhammer_obsidian");
+            }
+        } else {
+            OBSIDIAN_STREAK.remove(id);
+        }
     }
 
     // ---------- Cleanup ----------
@@ -120,12 +152,14 @@ public final class JackhammerHandler {
         SPILL.clear();
         SESSIONS.clear();
         NEXT_HIT.clear();
+        OBSIDIAN_STREAK.clear();
     }
 
     private static void forget(Player p) {
         SPILL.remove(p.getUUID());
         SESSIONS.remove(p.getUUID());
         NEXT_HIT.remove(p.getUUID());
+        OBSIDIAN_STREAK.remove(p.getUUID());
     }
 
     // ---------- Safety ----------
@@ -166,8 +200,12 @@ public final class JackhammerHandler {
         long now = level.getGameTime();
 
         Map<BlockPos, Spill> map = SPILL.computeIfAbsent(player.getUUID(), k -> new HashMap<>());
+        ItemStack held = player.getMainHandItem();
+        float hitProgress = Flywheel.hitProgress(held, HIT_PROGRESS);
+        float spillMult = Flywheel.spillMult(held);
+
         Spill sp = touch(map, pos, state, now);
-        sp.progress += HIT_PROGRESS; // starts from stored progress, so pre-damaged blocks need fewer hits
+        sp.progress += hitProgress; // starts from stored progress, so pre-damaged blocks need fewer hits
 
         level.playSound(null, pos, state.getSoundType().getHitSound(),
                 SoundSource.BLOCKS, 1.0f, 0.75f);
@@ -182,13 +220,13 @@ public final class JackhammerHandler {
             map.remove(pos);
             level.destroyBlockProgress(crackId(pos), pos, -1);
             SESSIONS.remove(player.getUUID()); // the client sends a new START for the next block
-            spill(player, pos, s.face(), HIT_SPLASH + BREAK_BLAST);
+            spill(player, pos, s.face(), (HIT_SPLASH + BREAK_BLAST) * spillMult);
             player.gameMode.destroyBlock(pos); // drops + durability
             return;
         }
 
         level.destroyBlockProgress(crackId(pos), pos, (int) (sp.progress * 10));
-        spill(player, pos, s.face(), HIT_SPLASH);
+        spill(player, pos, s.face(), HIT_SPLASH * spillMult);
     }
 
     // ---------- Spill: 8 neighbors in the face plane, corners get half ----------

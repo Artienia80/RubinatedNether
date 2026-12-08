@@ -24,9 +24,19 @@ public final class RNParticleTypes {
 			() -> new SimpleParticleType(false)
 	);
 
+	public static final Supplier<SimpleParticleType> RUBINOUS_OMEN_SPIRIT = PARTICLES.register(
+			"rubinous_omen_spirit",
+			() -> new SimpleParticleType(false)
+	);
+
 	public static final Supplier<SimpleParticleType> RUBINATE = PARTICLES.register(
 			"rubinate",
 			() -> new SimpleParticleType(false)
+	);
+
+	public static final Supplier<SimpleParticleType> RUBIN_GLYPH = PARTICLES.register(
+			"rubin_glyph",
+			() -> new SimpleParticleType(true)
 	);
 
 	public static final Supplier<SimpleParticleType> BRONZE_SCRAPE = PARTICLES.register(
@@ -39,6 +49,26 @@ public final class RNParticleTypes {
 
 	public static final Supplier<SimpleParticleType> STEAM = PARTICLES.register(
 			"steam",
+			() -> new SimpleParticleType(false)
+	);
+
+	public static final Supplier<SimpleParticleType> STEAM_HOT = PARTICLES.register(
+			"steam_hot",
+			() -> new SimpleParticleType(false)
+	);
+
+	public static final Supplier<SimpleParticleType> STEAM_COLD = PARTICLES.register(
+			"steam_cold",
+			() -> new SimpleParticleType(false)
+	);
+
+	public static final Supplier<SimpleParticleType> STEAM_HOT_HIGH = PARTICLES.register(
+			"steam_hot_high",
+			() -> new SimpleParticleType(false)
+	);
+
+	public static final Supplier<SimpleParticleType> STEAM_COLD_HIGH = PARTICLES.register(
+			"steam_cold_high",
 			() -> new SimpleParticleType(false)
 	);
 

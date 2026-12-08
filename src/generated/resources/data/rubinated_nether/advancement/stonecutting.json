@@ -1,0 +1,47 @@
+{
+  "parent": "rubinated_nether:blank_slate",
+  "criteria": {
+    "carved_rune": {
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "position": {
+                  "y": {
+                    "max": -250314.0
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:location"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.rubinated_nether.stonecutting.description"
+    },
+    "icon": {
+      "components": {
+        "minecraft:custom_model_data": 1,
+        "rubinated_nether:rune_carving": "sloth"
+      },
+      "count": 1,
+      "id": "rubinated_nether:rune"
+    },
+    "title": {
+      "translate": "advancements.rubinated_nether.stonecutting.title"
+    }
+  },
+  "requirements": [
+    [
+      "carved_rune"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

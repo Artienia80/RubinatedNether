@@ -1,0 +1,83 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "block": "rubinated_nether:discolored_bronze_head",
+          "condition": "minecraft:block_state_property",
+          "properties": {
+            "waxed": "true"
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "block": "rubinated_nether:discolored_bronze_head",
+              "conditions": [
+                {
+                  "block": "rubinated_nether:discolored_bronze_head",
+                  "condition": "minecraft:block_state_property",
+                  "properties": {
+                    "keyed": "false"
+                  }
+                }
+              ],
+              "function": "minecraft:copy_state",
+              "properties": [
+                "keyed"
+              ]
+            }
+          ],
+          "name": "rubinated_nether:waxed_discolored_bronze_head"
+        }
+      ],
+      "rolls": 1.0
+    },
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:inverted",
+          "term": {
+            "block": "rubinated_nether:discolored_bronze_head",
+            "condition": "minecraft:block_state_property",
+            "properties": {
+              "waxed": "true"
+            }
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "block": "rubinated_nether:discolored_bronze_head",
+              "conditions": [
+                {
+                  "block": "rubinated_nether:discolored_bronze_head",
+                  "condition": "minecraft:block_state_property",
+                  "properties": {
+                    "keyed": "false"
+                  }
+                }
+              ],
+              "function": "minecraft:copy_state",
+              "properties": [
+                "keyed"
+              ]
+            }
+          ],
+          "name": "rubinated_nether:discolored_bronze_head"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "rubinated_nether:blocks/discolored_bronze_head"
+}

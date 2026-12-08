@@ -1,10 +1,15 @@
 package corundum.rubinated_nether.content.blocks;
 
 import com.mojang.serialization.MapCodec;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNBlockEntities;
-import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.TarnishStage;
 import corundum.rubinated_nether.content.blocks.entities.BronzeLaserBlockEntity;
 import corundum.rubinated_nether.content.items.WaxableBlockItem;
@@ -17,7 +22,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -28,6 +32,8 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -45,7 +51,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 
-public class BronzeLaserBlock extends DirectionalBlock implements BEBlock<BronzeLaserBlockEntity>, TarnishingBronze {
+public class BronzeLaserBlock extends DirectionalBlock implements BEBlock<BronzeLaserBlockEntity>, TarnishingBronze, SimpleWaterloggedBlock {
+	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
 	public static final MapCodec<BronzeLaserBlock> CODEC = RecordCodecBuilder.mapCodec(
 			instance -> instance.group(
@@ -64,29 +71,7 @@ public class BronzeLaserBlock extends DirectionalBlock implements BEBlock<Bronze
 
 	private final TarnishStage tarnishStage;
 
-	public enum LaserMode implements StringRepresentable {
-		SPECTRUM("spectrum"), // Blocks + Entities
-		ULTRAVIOLET("uv"),    // Blocks Only
-		INFRARED("ir");       // Entities Only
-
-		private final String name;
-		LaserMode(String name) { this.name = name; }
-
-		@Override public String getSerializedName() { return this.name; }
-
-		public LaserMode cycle() {
-			return switch (this) {
-				case SPECTRUM -> ULTRAVIOLET;
-				case ULTRAVIOLET -> INFRARED;
-				case INFRARED -> SPECTRUM;
-			};
-		}
-
-		public boolean detectsBlocks() { return this == SPECTRUM || this == ULTRAVIOLET; }
-		public boolean detectsEntities() { return this == SPECTRUM || this == INFRARED; }
-	}
-
-	public BronzeLaserBlock(TarnishStage state, BlockBehaviour.Properties props) {
+	public BronzeLaserBlock(TarnishStage state, Properties props) {
 		super(props);
 		this.tarnishStage = state;
 		this.registerDefaultState(this.defaultBlockState()
@@ -94,12 +79,13 @@ public class BronzeLaserBlock extends DirectionalBlock implements BEBlock<Bronze
 				.setValue(POWER, 0)
 				.setValue(MODE, LaserMode.SPECTRUM)
 				.setValue(WAXED, false)
+				.setValue(WATERLOGGED, false)
 		);
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING, POWER, MODE, WAXED);
+		builder.add(FACING, POWER, MODE, WAXED, WATERLOGGED);
 	}
 
 	@Override
@@ -120,7 +106,22 @@ public class BronzeLaserBlock extends DirectionalBlock implements BEBlock<Bronze
 	@Nullable
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
-		return defaultBlockState().setValue(FACING, context.getNearestLookingDirection().getOpposite());
+		FluidState fluid = context.getLevel().getFluidState(context.getClickedPos());
+		return defaultBlockState()
+				.setValue(FACING, context.getNearestLookingDirection().getOpposite())
+				.setValue(WATERLOGGED, fluid.getType() == Fluids.WATER);
+	}
+
+	@Override
+	protected FluidState getFluidState(BlockState state) {
+		return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+	}
+
+	@Override
+	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+		if (state.getValue(WATERLOGGED))
+			level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+		return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
 	}
 
 	@Override
@@ -143,11 +144,9 @@ public class BronzeLaserBlock extends DirectionalBlock implements BEBlock<Bronze
 		if (state.getValue(WAXED))
 			return;
 
-		boolean hasCatalystNearby = BlockPos.betweenClosedStream(
-				pos.offset(-1, -1, -1), pos.offset(1, 1, 1)
-		).anyMatch(neighbor -> level.getBlockState(neighbor).is(RNTags.Blocks.CRYSTALLIZATION_CATALYST));
+		boolean overSoulFire = TarnishingBronze.isOverSoulFire(level, pos);
 
-		if (hasCatalystNearby) {
+		if (overSoulFire) {
 			this.getCrystallized(state).ifPresent(next -> level.setBlockAndUpdate(pos, next));
 		} else {
 			this.changeOverTime(state, level, pos, random);
@@ -195,6 +194,17 @@ public class BronzeLaserBlock extends DirectionalBlock implements BEBlock<Bronze
 	}
 
 	@Override
+	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+		if (!movedByPiston && !state.is(newState.getBlock()) && state.getValue(POWER) > 0) {
+			Direction direction = state.getValue(FACING);
+			BlockPos blockPos = pos.relative(direction.getOpposite());
+			level.neighborChanged(blockPos, this, pos);
+			level.updateNeighborsAtExceptFromFacing(blockPos, this, direction);
+		}
+		super.onRemove(state, level, pos, newState, movedByPiston);
+	}
+
+	@Override
 	public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
 		return getSignal(state, level, pos, direction);
 	}
@@ -212,5 +222,15 @@ public class BronzeLaserBlock extends DirectionalBlock implements BEBlock<Bronze
 	@Override
 	protected MapCodec<? extends BronzeLaserBlock> codec() {
 		return CODEC;
+	}
+
+	@Override
+	protected BlockState rotate(BlockState state, Rotation rotation) {
+		return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+	}
+
+	@Override
+	protected BlockState mirror(BlockState state, Mirror mirror) {
+		return state.rotate(mirror.getRotation(state.getValue(FACING)));
 	}
 }

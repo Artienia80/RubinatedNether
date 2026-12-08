@@ -1,6 +1,9 @@
 package corundum.rubinated_nether.content.blocks;
 
 import com.mojang.serialization.MapCodec;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.TarnishStage;
@@ -9,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -25,6 +27,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -39,7 +43,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public class BronzeSpringBlock extends DirectionalBlock implements TarnishingBronze {
+public class BronzeSpringBlock extends DirectionalBlock implements TarnishingBronze, SimpleWaterloggedBlock {
+    public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final MapCodec<BronzeSpringBlock> CODEC = RecordCodecBuilder.mapCodec(
             instance -> instance.group(
                     TarnishStage.CODEC.fieldOf("tarnishing_state").forGetter(BronzeSpringBlock::getAge),
@@ -74,18 +79,19 @@ public class BronzeSpringBlock extends DirectionalBlock implements TarnishingBro
 
     private final TarnishStage tarnishStage;
 
-    public BronzeSpringBlock(TarnishStage tarnishStage, BlockBehaviour.Properties properties) {
+    public BronzeSpringBlock(TarnishStage tarnishStage, Properties properties) {
         super(properties);
         this.tarnishStage = tarnishStage;
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(FACING, Direction.UP)
                 .setValue(EXTENDED, false)
-                .setValue(WAXED, false));
+                .setValue(WAXED, false)
+                .setValue(WATERLOGGED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, EXTENDED, WAXED);
+        builder.add(FACING, EXTENDED, WAXED, WATERLOGGED);
     }
 
     @Override
@@ -112,6 +118,7 @@ public class BronzeSpringBlock extends DirectionalBlock implements TarnishingBro
         BlockPos blockPos = context.getClickedPos();
         Level level = context.getLevel();
         BlockPos extendPos = blockPos.relative(facing);
+        boolean waterlogged = level.getFluidState(blockPos).getType() == Fluids.WATER;
 
         if (!isWithinBounds(extendPos, level)) {
             return null;
@@ -126,7 +133,8 @@ public class BronzeSpringBlock extends DirectionalBlock implements TarnishingBro
             BlockState placementState = this.defaultBlockState()
                     .setValue(FACING, facing)
                     .setValue(EXTENDED, hasSignal && canExtend)
-                    .setValue(WAXED, false);
+                    .setValue(WAXED, false)
+                    .setValue(WATERLOGGED, waterlogged);
 
             // Schedule ticking for crystallized springs
             if (tarnishStage == TarnishStage.CRYSTALLIZED && !level.isClientSide()) {
@@ -140,7 +148,8 @@ public class BronzeSpringBlock extends DirectionalBlock implements TarnishingBro
         BlockState placementState = this.defaultBlockState()
                 .setValue(FACING, facing)
                 .setValue(EXTENDED, false)
-                .setValue(WAXED, false);
+                .setValue(WAXED, false)
+                .setValue(WATERLOGGED, waterlogged);
 
         // Schedule ticking for crystallized springs
         if (tarnishStage == TarnishStage.CRYSTALLIZED && !level.isClientSide()) {
@@ -157,6 +166,9 @@ public class BronzeSpringBlock extends DirectionalBlock implements TarnishingBro
     @Override
     protected BlockState updateShape(BlockState state, Direction facing, BlockState facingState,
                                      LevelAccessor level, BlockPos currentPos, BlockPos facingPos) {
+        if (state.getValue(WATERLOGGED))
+            level.scheduleTick(currentPos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+
         Direction springFacing = state.getValue(FACING);
 
         if (facing == springFacing) {
@@ -167,11 +179,16 @@ public class BronzeSpringBlock extends DirectionalBlock implements TarnishingBro
             }
 
             if (facingState.getBlock() instanceof BronzeSpringBlock && state.getValue(EXTENDED)) {
-                return Blocks.AIR.defaultBlockState();
+                return state.getFluidState().createLegacyBlock();
             }
         }
 
         return state;
+    }
+
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
     }
 
     @Override
@@ -452,7 +469,7 @@ public class BronzeSpringBlock extends DirectionalBlock implements TarnishingBro
         };
     }
 
-    private void launchEntity(Entity entity, BlockState state) {
+    public double getLaunchVelocity() {
         double velocityMultiplier = switch (tarnishStage) {
             case UNAFFECTED -> 1.5;
             case DISCOLORED -> 2.0;
@@ -461,7 +478,44 @@ public class BronzeSpringBlock extends DirectionalBlock implements TarnishingBro
             case CRYSTALLIZED -> 1.5;
         };
 
-        double launchVelocity = BASE_LAUNCH_VELOCITY * velocityMultiplier;
+        return BASE_LAUNCH_VELOCITY * velocityMultiplier;
+    }
+
+    public int simulateLaunch(double neededHeight) {
+        double y = 0.0;
+        double vy = getLaunchVelocity();
+        boolean reached = false;
+        for (int tick = 1; tick <= 400; tick++) {
+            y += vy;
+            vy = (vy - 0.08) * 0.98;
+            if (y >= neededHeight) {
+                reached = true;
+            } else if (reached) {
+                return tick;
+            } else if (vy < 0.0) {
+                return -1;
+            }
+        }
+        return reached ? 400 : -1;
+    }
+
+    public boolean triggerLaunch(Level level, BlockPos pos, BlockState state, Entity entity) {
+        if (level.isClientSide || state.getValue(FACING) != Direction.UP || state.getValue(EXTENDED)) {
+            return false;
+        }
+        BlockState aboveState = level.getBlockState(pos.above());
+        if (!aboveState.isAir() && !aboveState.canBeReplaced()) {
+            return false;
+        }
+        level.setBlock(pos, state.setValue(EXTENDED, true), 3);
+        level.playSound(null, pos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.5F, 1.0F);
+        launchEntity(entity, state);
+        level.scheduleTick(pos, this, getContractionDelay(state));
+        return true;
+    }
+
+    private void launchEntity(Entity entity, BlockState state) {
+        double launchVelocity = getLaunchVelocity();
         Direction facing = state.getValue(FACING);
 
         Vec3 velocity = entity.getDeltaMovement();
@@ -483,25 +537,6 @@ public class BronzeSpringBlock extends DirectionalBlock implements TarnishingBro
 
         entity.level().playSound(null, entity.blockPosition(),
                 SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.3F, 1.5F);
-
-        // Grant advancement if entity is a player
-        if (entity instanceof ServerPlayer serverPlayer) {
-            grantSpringAdvancement(serverPlayer);
-        }
-    }
-
-    private void grantSpringAdvancement(ServerPlayer player) {
-        var advancementHolder = player.server.getAdvancements()
-                .get(RubinatedNether.id("springs"));
-
-        if (advancementHolder != null) {
-            var progress = player.getAdvancements().getOrStartProgress(advancementHolder);
-            if (!progress.isDone()) {
-                for (String criterion : progress.getRemainingCriteria()) {
-                    player.getAdvancements().award(advancementHolder, criterion);
-                }
-            }
-        }
     }
 
     @Override
@@ -546,7 +581,12 @@ public class BronzeSpringBlock extends DirectionalBlock implements TarnishingBro
     @Override
     public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (state.getValue(WAXED)) return;
-        this.changeOverTime(state, level, pos, random);
+
+        if (TarnishingBronze.isOverSoulFire(level, pos)) {
+            this.getCrystallized(state).ifPresent(next -> level.setBlockAndUpdate(pos, next));
+        } else {
+            this.changeOverTime(state, level, pos, random);
+        }
     }
 
     @Override
@@ -603,5 +643,15 @@ public class BronzeSpringBlock extends DirectionalBlock implements TarnishingBro
     @Override
     protected MapCodec<? extends BronzeSpringBlock> codec() {
         return CODEC;
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 }

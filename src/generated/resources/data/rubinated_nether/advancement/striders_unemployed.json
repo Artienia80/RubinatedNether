@@ -1,0 +1,44 @@
+{
+  "parent": "rubinated_nether:hard_as_rock",
+  "criteria": {
+    "petrified_boat": {
+      "conditions": {
+        "items": [
+          {
+            "items": "rubinated_nether:petrified_boat"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "petrified_chest_boat": {
+      "conditions": {
+        "items": [
+          {
+            "items": "rubinated_nether:petrified_chest_boat"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.rubinated_nether.striders_unemployed.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "rubinated_nether:petrified_boat"
+    },
+    "title": {
+      "translate": "advancements.rubinated_nether.striders_unemployed.title"
+    }
+  },
+  "requirements": [
+    [
+      "petrified_boat",
+      "petrified_chest_boat"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

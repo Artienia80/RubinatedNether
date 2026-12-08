@@ -23,7 +23,7 @@
   "block.rubinated_nether.ruby_brazier": "红宝石火盆",
 
   "block.rubinated_nether.dry_ice": "干冰",
-  "block.rubinated_nether.soakstone": "浸熔石",
+  "block.rubinated_nether.pumice": "浮石",
 
   "block.rubinated_nether.ruby_glass": "红宝石玻璃",
   "block.rubinated_nether.ruby_glass_pane": "红宝石玻璃板",
@@ -170,6 +170,18 @@
   "item.rubinated_nether.waxed_tarnished_bronze_grate": "涂蜡的褪色青铜格栅",
   "item.rubinated_nether.waxed_crystallized_bronze_grate": "涂蜡的晶化青铜格栅",
 
+  "block.rubinated_nether.bronze_button": "青铜按钮",
+  "block.rubinated_nether.discolored_bronze_button": "脱色的青铜按钮",
+  "block.rubinated_nether.corroded_bronze_button": "腐蚀的青铜按钮",
+  "block.rubinated_nether.tarnished_bronze_button": "褪色的青铜按钮",
+  "block.rubinated_nether.crystallized_bronze_button": "晶化的青铜按钮",
+
+  "item.rubinated_nether.waxed_bronze_button": "涂蜡的青铜按钮",
+  "item.rubinated_nether.waxed_discolored_bronze_button": "涂蜡的脱色青铜按钮",
+  "item.rubinated_nether.waxed_corroded_bronze_button": "涂蜡的腐蚀青铜按钮",
+  "item.rubinated_nether.waxed_tarnished_bronze_button": "涂蜡的褪色青铜按钮",
+  "item.rubinated_nether.waxed_crystallized_bronze_button": "涂蜡的晶化青铜按钮",
+
   "block.rubinated_nether.bronze_lantern": "青铜灯笼",
   "block.rubinated_nether.discolored_bronze_lantern": "脱色的青铜灯笼",
   "block.rubinated_nether.corroded_bronze_lantern": "腐蚀的青铜灯笼",
@@ -259,24 +271,25 @@
   "block.rubinated_nether.corroded_bronze_laser": "腐蚀的青铜激光器",
   "block.rubinated_nether.tarnished_bronze_laser": "褪色的青铜激光器",
   "block.rubinated_nether.crystallized_bronze_laser": "晶化的青铜激光器",
+  "block.rubinated_nether.bronze_head": "青铜头颅",
+  "block.rubinated_nether.discolored_bronze_head": "脱色的青铜头颅",
+  "block.rubinated_nether.corroded_bronze_head": "腐蚀的青铜头颅",
+  "block.rubinated_nether.tarnished_bronze_head": "褪色的青铜头颅",
+  "block.rubinated_nether.crystallized_bronze_head": "晶化的青铜头颅",
 
   "item.rubinated_nether.waxed_bronze_laser": "涂蜡的青铜激光器",
   "item.rubinated_nether.waxed_discolored_bronze_laser": "涂蜡的脱色青铜激光器",
   "item.rubinated_nether.waxed_corroded_bronze_laser": "涂蜡的腐蚀青铜激光器",
   "item.rubinated_nether.waxed_tarnished_bronze_laser": "涂蜡的褪色青铜激光器",
   "item.rubinated_nether.waxed_crystallized_bronze_laser": "涂蜡的晶化青铜激光器",
+  "item.rubinated_nether.waxed_bronze_head": "涂蜡的青铜头颅",
+  "item.rubinated_nether.waxed_discolored_bronze_head": "涂蜡的脱色青铜头颅",
+  "item.rubinated_nether.waxed_corroded_bronze_head": "涂蜡的腐蚀青铜头颅",
+  "item.rubinated_nether.waxed_tarnished_bronze_head": "涂蜡的褪色青铜头颅",
+  "item.rubinated_nether.waxed_crystallized_bronze_head": "涂蜡的晶化青铜头颅",
 
-  "block.rubinated_nether.copper_laser": "铜激光器",
-  "block.rubinated_nether.exposed_copper_laser": "斑驳的铜激光器",
-  "block.rubinated_nether.weathered_copper_laser": "锈蚀的铜激光器",
-  "block.rubinated_nether.oxidized_copper_laser": "氧化的铜激光器",
-  "block.rubinated_nether.waxed_copper_laser": "涂蜡的铜激光器",
-  "block.rubinated_nether.waxed_exposed_copper_laser": "涂蜡的斑驳铜激光器",
-  "block.rubinated_nether.waxed_weathered_copper_laser": "涂蜡的锈蚀铜激光器",
-  "block.rubinated_nether.waxed_oxidized_copper_laser": "涂蜡的氧化铜激光器",
 
-  "block.rubinated_nether.crystallized_bronze_crystal": "晶化青铜",
-  "block.rubinated_nether.crystallized_bronze_cluster": "晶化青铜",
+  "block.rubinated_nether.crystallized_bronze_blight": "晶化青铜",
 
   "block.rubinated_nether.gearbox": "齿轮箱",
   "block.rubinated_nether.discolored_gearbox": "脱色的齿轮箱",
@@ -571,6 +584,7 @@
   "trim_material.rubinated_nether.corroded_bronze": "腐蚀青铜质",
   "trim_material.rubinated_nether.tarnished_bronze": "褪色青铜质",
   "trim_material.rubinated_nether.crystallized_bronze": "晶化青铜质",
+  "trim_material.rubinated_nether.ruby": "红宝石质",
 
   "trim_pattern.rubinated_nether.sloth_rune": "器物盔甲纹饰",
   "trim_pattern.rubinated_nether.gluttony_rune": "器物盔甲纹饰",
@@ -643,7 +657,7 @@
   "advancements.rubinated_nether.wear_lens.description": "戴上红宝石眼镜以看见激光束",
   "advancements.rubinated_nether.wear_lens.title": "玫瑰色眼镜",
   "advancements.rubinated_nether.laser_detection.title": "我看见你了……",
-  "advancements.rubinated_nether.laser_detection.description": "被青铜激光器或铜激光器探测到",
+  "advancements.rubinated_nether.laser_detection.description": "被青铜激光器或青铜头颅探测到",
 
   "advancements.rubinated_nether.obtain_brazier.description": "合成一个火盆",
   "advancements.rubinated_nether.obtain_brazier.title": "我会回来的",
@@ -660,8 +674,6 @@
   "advancements.rubinated_nether.offer_ritual_offering.description": "向耀红祭坛献上仪式祭品",
   "advancements.rubinated_nether.inscribe_rune.title": "耀红士之道途",
   "advancements.rubinated_nether.inscribe_rune.description": "在被耀红化方块包围的耀红祭坛中，使用发条钥匙为空白符文进行刻印",
-  "advancements.rubinated_nether.insert_rune.title": "宝石红色的符文",
-  "advancements.rubinated_nether.insert_rune.description": "将耀红符文插入符文石",
   "advancements.rubinated_nether.rubinate_item.title": "与魔鬼的交易",
   "advancements.rubinated_nether.rubinate_item.description": "借助齿轮在耀红祭坛处为工具或武器施加耀红符印",
 

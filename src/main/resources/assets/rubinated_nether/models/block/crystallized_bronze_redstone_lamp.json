@@ -1,0 +1,8 @@
+{
+  "parent": "rubinated_nether:block/bronze_redstone_lamp_template",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "housing": "rubinated_nether:block/bronze/bronze_redstone_lamp/crystallized_bronze_redstone_lamp",
+    "particle": "rubinated_nether:block/bronze/bronze_redstone_lamp/crystallized_bronze_redstone_lamp"
+  }
+}

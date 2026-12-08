@@ -5,8 +5,12 @@ import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNDataComponents;
 import corundum.rubinated_nether.content.RNItems;
 import corundum.rubinated_nether.content.RNTags;
-import corundum.rubinated_nether.content.items.PocketwatchData;
+import corundum.rubinated_nether.content.items.Rubination;
 import corundum.rubinated_nether.content.items.WaxableBlockItem;
+import corundum.rubinated_nether.content.recipe.BaptismRecipe;
+import corundum.rubinated_nether.content.recipe.CrackingRecipe;
+import corundum.rubinated_nether.content.recipe.DerubinationRecipe;
+import corundum.rubinated_nether.content.recipe.PetrificationRecipe;
 import corundum.rubinated_nether.content.recipe.ResonanceRecipe;
 import corundum.rubinated_nether.content.recipe.RuneCarvingRecipeProvider;
 import corundum.rubinated_nether.content.trim.RNBronzeTrimTarnishRecipe;
@@ -23,6 +27,12 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.armortrim.TrimMaterial;
 import net.minecraft.world.item.crafting.CookingBookCategory;
@@ -48,6 +58,13 @@ public class RNRecipeProvider extends RecipeProvider {
 	@Override
 	protected void buildRecipes(RecipeOutput recipeOutput) {
 
+		// Replaces the vanilla recipe so every Glow Ink Sac substitute (e.g. Soul Muscari) is accepted
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, Items.GLOW_ITEM_FRAME)
+				.requires(Items.ITEM_FRAME)
+				.requires(RNTags.Items.GLOW_INK_SACS)
+				.unlockedBy("has_glow_ink_sac", has(RNTags.Items.GLOW_INK_SACS))
+				.save(recipeOutput, ResourceLocation.withDefaultNamespace("glow_item_frame"));
+
 		stonecutterList(
 			recipeOutput,
 			RNBlocks.SHRINE_STONE,
@@ -60,6 +77,11 @@ public class RNRecipeProvider extends RecipeProvider {
 			RNBlocks.COBBLED_SHRINE_STONE_SLAB,
 			RNBlocks.COBBLED_SHRINE_STONE_STAIRS,
 			RNBlocks.COBBLED_SHRINE_STONE_WALL,
+
+			RNBlocks.SHRINE_STONE_RUBBLE,
+			RNBlocks.SHRINE_STONE_RUBBLE_SLAB,
+			RNBlocks.SHRINE_STONE_RUBBLE_STAIRS,
+			RNBlocks.SHRINE_STONE_RUBBLE_WALL,
 
 			RNBlocks.CHISELED_SHRINE_STONE_BRICKS,
 
@@ -88,6 +110,11 @@ public class RNRecipeProvider extends RecipeProvider {
 				RNBlocks.COBBLED_SHRINE_STONE_SLAB,
 				RNBlocks.COBBLED_SHRINE_STONE_STAIRS,
 				RNBlocks.COBBLED_SHRINE_STONE_WALL,
+
+				RNBlocks.SHRINE_STONE_RUBBLE,
+				RNBlocks.SHRINE_STONE_RUBBLE_SLAB,
+				RNBlocks.SHRINE_STONE_RUBBLE_STAIRS,
+				RNBlocks.SHRINE_STONE_RUBBLE_WALL,
 
 				RNBlocks.CHISELED_SHRINE_STONE_BRICKS,
 
@@ -156,16 +183,15 @@ public class RNRecipeProvider extends RecipeProvider {
 				RNBlocks.SHRINE_STONE_TILES_WALL
 		);
 
-		RuneCarvingRecipeProvider.registerShrineTiers(recipeOutput, java.util.List.of(
-				RNBlocks.SHRINE_STONE.get(),
-				RNBlocks.COBBLED_SHRINE_STONE.get(),
-				RNBlocks.POLISHED_SHRINE_STONE.get(),
-				RNBlocks.SHRINE_STONE_BRICKS.get(),
-				RNBlocks.CHISELED_SHRINE_STONE_BRICKS.get(),
-				RNBlocks.SHRINE_STONE_TILES.get()
-		));
-
 		RuneCarvingRecipeProvider.registerBlankRune(recipeOutput);
+
+		baptism(recipeOutput, Ingredient.of(RNTags.Items.OFFERING_BRAZIER_ITEM), RNItems.RITUAL_OFFERING);
+		baptism(recipeOutput, Ingredient.of(RNItems.POMEGRANATE), RNItems.RUBINATED_POMEGRANATE);
+		for (Rubination rubination : Rubination.carvableValues()) {
+			baptism(recipeOutput,
+					DataComponentIngredient.of(false, RNDataComponents.RUNE_CARVING, rubination, RNItems.RUNE.get()),
+					RNItems.getRuneFor(rubination));
+		}
 
 		Bronzecutter(recipeOutput, RNBlocks.BRONZE_BLOCK,
 				RNBlocks.CHISELED_BRONZE,
@@ -173,7 +199,8 @@ public class RNRecipeProvider extends RecipeProvider {
 				RNBlocks.CUT_BRONZE_BRICKS_STAIRS,
 				RNBlocks.CUT_BRONZE_BRICKS_SLAB,
 				RNBlocks.CUT_BRONZE_PILLAR,
-				RNBlocks.BRONZE_GRATE
+				RNBlocks.BRONZE_GRATE,
+				RNBlocks.BRONZE_BUTTON
 		);
 
 		Bronzecutter(recipeOutput, RNBlocks.CUT_BRONZE_BRICKS,
@@ -184,10 +211,10 @@ public class RNRecipeProvider extends RecipeProvider {
 
 		tarnish(recipeOutput, this::lamp, RNBlocks.BRONZE_BLOCK, RNBlocks.BRONZE_LAMP);
 		tarnish(recipeOutput, this::bulb, RNBlocks.BRONZE_BLOCK, RNBlocks.BRONZE_BULB);
+		tarnish(recipeOutput, this::redstoneLamp, RNBlocks.BRONZE_BLOCK, RNBlocks.BRONZE_REDSTONE_LAMP);
 		tarnish(recipeOutput, this::chandelier, RNBlocks.BRONZE_LANTERN, RNBlocks.BRONZE_GRATE, RNBlocks.BRONZE_CHANDELIER);
 
-		tarnish(recipeOutput, (output, input, lesser, result) -> laser(output, input, lesser, result, false),
-				RNBlocks.BRONZE_BLOCK, RNBlocks.BRONZE_LASER);
+		tarnish(recipeOutput, this::laser, RNBlocks.BRONZE_BLOCK, RNBlocks.BRONZE_LASER);
 
 		tarnish(recipeOutput, (output, input, result) -> grate(output, input, result, 4),
 				RNBlocks.BRONZE_BLOCK, RNBlocks.BRONZE_GRATE);
@@ -200,8 +227,16 @@ public class RNRecipeProvider extends RecipeProvider {
 		tarnish(recipeOutput, (output, input, result) -> oneByTwo(output, input, result, 2),
 				RNBlocks.BRONZE_BLOCK, RNBlocks.CUT_BRONZE_PILLAR);
 
+		winder(recipeOutput);
+		petrified(recipeOutput);
+		petrification(recipeOutput);
+		blockSwaps(recipeOutput);
+		morion(recipeOutput);
+
 		tarnish(recipeOutput, this::spring, RNBlocks.BRONZE_BLOCK, RNBlocks.BRONZE_SPRING);
 		tarnish(recipeOutput, this::vent, RNBlocks.BRONZE_BLOCK, RNBlocks.BRONZE_VENT);
+		tarnish(recipeOutput, (output, input, result) -> button(output, input, result, 4),
+				RNBlocks.BRONZE_BLOCK, RNBlocks.BRONZE_BUTTON);
 
 
 		stairsAndSlab(
@@ -267,6 +302,43 @@ public class RNRecipeProvider extends RecipeProvider {
 			recipeOutput,
 			RNBlocks.SHRINE_STONE_TILES,
 			RNBlocks.SHRINE_STONE_TILES_WALL
+		);
+
+		stairsAndSlab(
+			recipeOutput,
+			RNBlocks.SHRINE_STONE_RUBBLE,
+			RNBlocks.SHRINE_STONE_RUBBLE_STAIRS,
+			RNBlocks.SHRINE_STONE_RUBBLE_SLAB
+		);
+
+		wall(
+			recipeOutput,
+			RNBlocks.SHRINE_STONE_RUBBLE,
+			RNBlocks.SHRINE_STONE_RUBBLE_WALL
+		);
+
+		stonecutterList(
+			recipeOutput,
+			RNBlocks.SHRINE_STONE_RUBBLE,
+
+			RNBlocks.SHRINE_STONE_RUBBLE_SLAB,
+			RNBlocks.SHRINE_STONE_RUBBLE_STAIRS,
+			RNBlocks.SHRINE_STONE_RUBBLE_WALL,
+
+			RNBlocks.CHISELED_SHRINE_STONE_BRICKS,
+			RNBlocks.SHRINE_STONE_BRICKS_SLAB,
+			RNBlocks.SHRINE_STONE_BRICKS_STAIRS,
+			RNBlocks.SHRINE_STONE_BRICKS_WALL,
+			RNBlocks.SHRINE_STONE_BRICKS,
+			RNBlocks.SHRINE_STONE_TILES_SLAB,
+			RNBlocks.SHRINE_STONE_TILES_STAIRS,
+			RNBlocks.SHRINE_STONE_TILES_WALL,
+			RNBlocks.SHRINE_STONE_TILES,
+			RNBlocks.POLISHED_SHRINE_STONE_SLAB,
+			RNBlocks.POLISHED_SHRINE_STONE_STAIRS,
+			RNBlocks.POLISHED_SHRINE_STONE_WALL,
+			RNBlocks.POLISHED_SHRINE_STONE,
+			RNBlocks.SHRINE_STONE_PILLAR
 		);
 
 		twoByTwo(
@@ -367,7 +439,7 @@ public class RNRecipeProvider extends RecipeProvider {
 
 		twoByTwo(
 				recipeOutput,
-				RNBlocks.CRYSTALLIZED_BRONZE_CRYSTAL,
+				RNBlocks.CRYSTALLIZED_BRONZE_BLIGHT,
 				RNItems.CRYSTALLIZED_BRONZE_SHOT,
 				8
 		);
@@ -381,7 +453,7 @@ public class RNRecipeProvider extends RecipeProvider {
 
 		threeByThree(
 				recipeOutput,
-				RNBlocks.CRYSTALLIZED_BRONZE_CRYSTAL,
+				RNBlocks.CRYSTALLIZED_BRONZE_BLIGHT,
 				RNBlocks.CRYSTALLIZED_BRONZE_BLOCK,
 				1
 		);
@@ -418,16 +490,16 @@ public class RNRecipeProvider extends RecipeProvider {
 				RNBlocks.ORNATE_RUBY_GLASS_PANE
 		);
 
-		laser(recipeOutput, Blocks.COPPER_BLOCK, RNBlocks.COPPER_LASER, true);
-		laser(recipeOutput, Blocks.EXPOSED_COPPER, RNBlocks.EXPOSED_COPPER_LASER, true);
-		laser(recipeOutput, Blocks.WEATHERED_COPPER, RNBlocks.WEATHERED_COPPER_LASER, true);
-		laser(recipeOutput, Blocks.OXIDIZED_COPPER, RNBlocks.OXIDIZED_COPPER_LASER, true);
-		laser(recipeOutput, Blocks.WAXED_COPPER_BLOCK, RNBlocks.WAXED_COPPER_LASER, true);
-		laser(recipeOutput, Blocks.WAXED_EXPOSED_COPPER, RNBlocks.WAXED_EXPOSED_COPPER_LASER, true);
-		laser(recipeOutput, Blocks.WAXED_WEATHERED_COPPER, RNBlocks.WAXED_WEATHERED_COPPER_LASER, true);
-		laser(recipeOutput, Blocks.WAXED_OXIDIZED_COPPER, RNBlocks.WAXED_OXIDIZED_COPPER_LASER, true);
 
 		generateAllWaxingRecipes(recipeOutput);
+
+		gearboxAndStrongboxCrafting(recipeOutput);
+
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, RNItems.COGS_BANNER_PATTERN.get())
+				.requires(Items.PAPER)
+				.requires(RNItems.COGWHEEL)
+				.unlockedBy(getHasName(RNItems.COGWHEEL), has(RNItems.COGWHEEL))
+				.save(recipeOutput);
 
 		waxRecipes(recipeOutput, FeatureFlagSet.of(FeatureFlags.VANILLA));
 
@@ -486,12 +558,12 @@ public class RNRecipeProvider extends RecipeProvider {
 				.save(recipeOutput);
 
 		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.CRYSTALLIZED_BRONZE_LANTERN, 1)
-				.define('X', RNBlocks.CRYSTALLIZED_BRONZE_CRYSTAL)
+				.define('X', RNBlocks.CRYSTALLIZED_BRONZE_BLIGHT)
 				.define('O', RNItems.MOLTEN_RUBY)
 				.pattern("XXX")
 				.pattern("XOX")
 				.pattern("XXX")
-				.unlockedBy(getHasName(RNBlocks.CRYSTALLIZED_BRONZE_CRYSTAL), has(RNBlocks.CRYSTALLIZED_BRONZE_CRYSTAL))
+				.unlockedBy(getHasName(RNBlocks.CRYSTALLIZED_BRONZE_BLIGHT), has(RNBlocks.CRYSTALLIZED_BRONZE_BLIGHT))
 				.unlockedBy(getHasName(RNItems.MOLTEN_RUBY), has(RNItems.MOLTEN_RUBY))
 				.save(recipeOutput);
 
@@ -506,13 +578,13 @@ public class RNRecipeProvider extends RecipeProvider {
 				.save(recipeOutput);
 
 		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.CRYSTALLIZED_BRONZE_CHAIN, 1)
-				.define('X', RNBlocks.CRYSTALLIZED_BRONZE_CRYSTAL)
-				.define('O', RNBlocks.CRYSTALLIZED_BRONZE_CRYSTAL)
+				.define('X', RNBlocks.CRYSTALLIZED_BRONZE_BLIGHT)
+				.define('O', RNBlocks.CRYSTALLIZED_BRONZE_BLIGHT)
 				.pattern(" X ")
 				.pattern(" O ")
 				.pattern(" X ")
-				.unlockedBy(getHasName(RNBlocks.CRYSTALLIZED_BRONZE_CRYSTAL), has(RNBlocks.CRYSTALLIZED_BRONZE_CRYSTAL))
-				.unlockedBy(getHasName(RNBlocks.CRYSTALLIZED_BRONZE_CRYSTAL), has(RNBlocks.CRYSTALLIZED_BRONZE_CRYSTAL))
+				.unlockedBy(getHasName(RNBlocks.CRYSTALLIZED_BRONZE_BLIGHT), has(RNBlocks.CRYSTALLIZED_BRONZE_BLIGHT))
+				.unlockedBy(getHasName(RNBlocks.CRYSTALLIZED_BRONZE_BLIGHT), has(RNBlocks.CRYSTALLIZED_BRONZE_BLIGHT))
 				.save(recipeOutput);
 
 		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNItems.RUBY_LENS, 1)
@@ -541,34 +613,6 @@ public class RNRecipeProvider extends RecipeProvider {
 				.unlockedBy(getHasName(Blocks.OBSIDIAN), has(Blocks.OBSIDIAN))
 				.save(recipeOutput);
 
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, RNBlocks.WAXED_COPPER_LASER)
-				.requires(RNBlocks.COPPER_LASER)
-				.requires(Items.HONEYCOMB)
-				.group(getItemName(RNBlocks.WAXED_COPPER_LASER))
-				.unlockedBy(getHasName(RNBlocks.COPPER_LASER), has(RNBlocks.COPPER_LASER))
-				.save(recipeOutput, getConversionRecipeName(RNBlocks.WAXED_COPPER_LASER, Items.HONEYCOMB));
-
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, RNBlocks.WAXED_EXPOSED_COPPER_LASER)
-				.requires(RNBlocks.EXPOSED_COPPER_LASER)
-				.requires(Items.HONEYCOMB)
-				.group(getItemName(RNBlocks.WAXED_EXPOSED_COPPER_LASER))
-				.unlockedBy(getHasName(RNBlocks.EXPOSED_COPPER_LASER), has(RNBlocks.EXPOSED_COPPER_LASER))
-				.save(recipeOutput, getConversionRecipeName(RNBlocks.WAXED_EXPOSED_COPPER_LASER, Items.HONEYCOMB));
-
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, RNBlocks.WAXED_WEATHERED_COPPER_LASER)
-				.requires(RNBlocks.WEATHERED_COPPER_LASER)
-				.requires(Items.HONEYCOMB)
-				.group(getItemName(RNBlocks.WAXED_WEATHERED_COPPER_LASER))
-				.unlockedBy(getHasName(RNBlocks.WEATHERED_COPPER_LASER), has(RNBlocks.WEATHERED_COPPER_LASER))
-				.save(recipeOutput, getConversionRecipeName(RNBlocks.WAXED_WEATHERED_COPPER_LASER, Items.HONEYCOMB));
-
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, RNBlocks.WAXED_OXIDIZED_COPPER_LASER)
-				.requires(RNBlocks.OXIDIZED_COPPER_LASER)
-				.requires(Items.HONEYCOMB)
-				.group(getItemName(RNBlocks.WAXED_OXIDIZED_COPPER_LASER))
-				.unlockedBy(getHasName(RNBlocks.OXIDIZED_COPPER_LASER), has(RNBlocks.OXIDIZED_COPPER_LASER))
-				.save(recipeOutput, getConversionRecipeName(RNBlocks.WAXED_OXIDIZED_COPPER_LASER, Items.HONEYCOMB));
-
 		trimSmithing(recipeOutput, RNItems.GREED_RUNE.get(), ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "greed_rune"));
 		trimSmithing(recipeOutput, RNItems.GLUTTONY_RUNE.get(), ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "gluttony_rune"));
 		trimSmithing(recipeOutput, RNItems.SLOTH_RUNE.get(), ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "sloth_rune"));
@@ -595,10 +639,10 @@ public class RNRecipeProvider extends RecipeProvider {
 		bronzeTrimTarnish(recipeOutput, RNTrimMaterials.BRONZE,            RNTrimMaterials.DISCOLORED_BRONZE, "bronze_to_discolored_trim");
 		bronzeTrimTarnish(recipeOutput, RNTrimMaterials.DISCOLORED_BRONZE, RNTrimMaterials.CORRODED_BRONZE,   "discolored_to_corroded_trim");
 		bronzeTrimTarnish(recipeOutput, RNTrimMaterials.CORRODED_BRONZE,   RNTrimMaterials.TARNISHED_BRONZE,  "corroded_to_tarnished_trim");
-		trimSmithing(recipeOutput, RNBlocks.CRYSTALLIZED_BRONZE_CRYSTAL.get().asItem(),
+		trimSmithing(recipeOutput, RNBlocks.CRYSTALLIZED_BRONZE_BLIGHT.get().asItem(),
 				ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "crystallized_bronze_trim"));
 
-		freezing(recipeOutput, Blocks.MAGMA_BLOCK,			RNBlocks.SOAKSTONE,       400,  1.0f);
+		freezing(recipeOutput, Blocks.MAGMA_BLOCK,			RNBlocks.PUMICE,       400,  1.0f);
 		freezing(recipeOutput, Blocks.POWDER_SNOW,			Blocks.SNOW_BLOCK,        600,  1.0f);
 		freezing(recipeOutput, Items.MAGMA_CREAM,			Items.SLIME_BALL,         400,  1.0f);
 		freezing(recipeOutput, RNItems.MOLTEN_RUBY,			RNItems.RUBY,             400,  1.0f);
@@ -608,10 +652,30 @@ public class RNRecipeProvider extends RecipeProvider {
 		freezing(recipeOutput, Blocks.FROSTED_ICE,			Blocks.ICE,               2400, 1.0f);
 		freezing(recipeOutput, Items.WATER_BUCKET,			Blocks.FROSTED_ICE,     4800, 1.0f);
 		freezing(recipeOutput, Blocks.SNOW_BLOCK,			Blocks.FROSTED_ICE,     1200, 1.0f);
+		freezing(recipeOutput, Blocks.GLASS,				RNBlocks.FROSTED_GLASS,   400,  1.0f);
+		for (DyeColor color : DyeColor.values()) {
+			freezing(
+					recipeOutput,
+					BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(color.getName() + "_stained_glass")),
+					RNBlocks.STAINED_FROSTED_GLASS.get(color),
+					400,
+					1.0f
+			);
+			ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.STAINED_FROSTED_GLASS.get(color), 8)
+					.group("stained_frosted_glass")
+					.define('#', RNBlocks.FROSTED_GLASS)
+					.define('X', DyeItem.byColor(color))
+					.pattern("###")
+					.pattern("#X#")
+					.pattern("###")
+					.unlockedBy(getHasName(RNBlocks.FROSTED_GLASS), has(RNBlocks.FROSTED_GLASS))
+					.save(recipeOutput, RubinatedNether.id(color.getName() + "_frosted_glass_from_frosted_glass_and_dye"));
+		}
 		freezing(recipeOutput, Blocks.BLUE_ICE,				RNBlocks.DRY_ICE,         19200,1.0f);
 		freezing(recipeOutput, RNItems.BRONZE_ROD,			Items.BREEZE_ROD,         400,  1.0f);
 		freezing(recipeOutput, Blocks.PACKED_ICE,			Blocks.BLUE_ICE,          9600, 1.0f);
 		freezing(recipeOutput, RNBlocks.COBBLED_SHRINE_STONE, RNBlocks.SHRINE_STONE, 400, 1.0f);
+		freezing(recipeOutput, RNBlocks.SHRINE_STONE_RUBBLE, RNBlocks.COBBLED_SHRINE_STONE, 400, 1.0f);
 
 		smelting(recipeOutput, RNItems.BRONZE_ROD, Items.BLAZE_ROD,   0.7f, 200);
 		blasting(recipeOutput, RNItems.BRONZE_ROD, Items.BLAZE_ROD,   0.7f, 100);
@@ -620,142 +684,455 @@ public class RNRecipeProvider extends RecipeProvider {
 
 		resonance(recipeOutput, RNBlocks.SHRINE_STONE,
 				Ingredient.of(RNTags.Items.SHRINE_STONE_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.SHRINE_STONE_STAIRS,
 				Ingredient.of(RNTags.Items.SHRINE_STONE_STAIRS_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.SHRINE_STONE_SLAB,
 				Ingredient.of(RNTags.Items.SHRINE_STONE_SLAB_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.SHRINE_STONE_WALL,
 				Ingredient.of(RNTags.Items.SHRINE_STONE_WALL_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.COBBLED_SHRINE_STONE,
 				Ingredient.of(RNTags.Items.COBBLED_SHRINE_STONE_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.COBBLED_SHRINE_STONE_STAIRS,
 				Ingredient.of(RNTags.Items.COBBLED_SHRINE_STONE_STAIRS_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.COBBLED_SHRINE_STONE_SLAB,
 				Ingredient.of(RNTags.Items.COBBLED_SHRINE_STONE_SLAB_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.COBBLED_SHRINE_STONE_WALL,
 				Ingredient.of(RNTags.Items.COBBLED_SHRINE_STONE_WALL_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.POLISHED_SHRINE_STONE,
 				Ingredient.of(RNTags.Items.POLISHED_SHRINE_STONE_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.POLISHED_SHRINE_STONE_STAIRS,
 				Ingredient.of(RNTags.Items.POLISHED_SHRINE_STONE_STAIRS_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.POLISHED_SHRINE_STONE_SLAB,
 				Ingredient.of(RNTags.Items.POLISHED_SHRINE_STONE_SLAB_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.POLISHED_SHRINE_STONE_WALL,
 				Ingredient.of(RNTags.Items.POLISHED_SHRINE_STONE_WALL_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.SHRINE_STONE_PILLAR,
 				Ingredient.of(RNTags.Items.SHRINE_STONE_PILLAR_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.SHRINE_STONE_BRICKS,
 				Ingredient.of(RNTags.Items.SHRINE_STONE_BRICKS_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.SHRINE_STONE_BRICKS_STAIRS,
 				Ingredient.of(RNTags.Items.SHRINE_STONE_BRICKS_STAIRS_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.SHRINE_STONE_BRICKS_SLAB,
 				Ingredient.of(RNTags.Items.SHRINE_STONE_BRICKS_SLAB_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.SHRINE_STONE_BRICKS_WALL,
 				Ingredient.of(RNTags.Items.SHRINE_STONE_BRICKS_WALL_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.CHISELED_SHRINE_STONE_BRICKS,
 				Ingredient.of(RNTags.Items.CHISELED_SHRINE_STONE_BRICKS_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.SHRINE_STONE_TILES,
 				Ingredient.of(RNTags.Items.SHRINE_STONE_TILES_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.SHRINE_STONE_TILES_STAIRS,
 				Ingredient.of(RNTags.Items.SHRINE_STONE_TILES_STAIRS_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.SHRINE_STONE_TILES_SLAB,
 				Ingredient.of(RNTags.Items.SHRINE_STONE_TILES_SLAB_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 		resonance(recipeOutput, RNBlocks.SHRINE_STONE_TILES_WALL,
 				Ingredient.of(RNTags.Items.SHRINE_STONE_TILES_WALL_CANDIDATE),
-				new ResonanceRecipe.TriggerData(10, 2500),
+				new ResonanceRecipe.TriggerData(20, 2500),
 				new ResonanceRecipe.TriggerData(20, 5000), false);
 
 
 		resonance(recipeOutput, RNBlocks.RUBINATED_SHRINE_STONE_BRICKS,
 				Ingredient.of(RNBlocks.SHRINE_STONE_BRICKS),
-				new ResonanceRecipe.TriggerData(10, 150),
+				new ResonanceRecipe.TriggerData(20, 150),
 				new ResonanceRecipe.TriggerData(20, 300), true);
 
 		resonance(recipeOutput, RNBlocks.RUBINATED_SHRINE_STONE_TILES,
 				Ingredient.of(RNBlocks.SHRINE_STONE_TILES),
-				new ResonanceRecipe.TriggerData(10, 150),
+				new ResonanceRecipe.TriggerData(20, 150),
 				new ResonanceRecipe.TriggerData(20, 300), true);
 
 		resonance(recipeOutput, RNBlocks.RUBINATED_SHRINE_STONE_PILLAR,
 				Ingredient.of(RNBlocks.SHRINE_STONE_PILLAR),
-				new ResonanceRecipe.TriggerData(10, 150),
+				new ResonanceRecipe.TriggerData(20, 150),
 				new ResonanceRecipe.TriggerData(20, 300), true);
 
 		resonance(recipeOutput, RNBlocks.RUBINATED_CHISELED_SHRINE_STONE_BRICKS,
 				Ingredient.of(RNBlocks.CHISELED_SHRINE_STONE_BRICKS),
-				new ResonanceRecipe.TriggerData(10, 150),
+				new ResonanceRecipe.TriggerData(20, 150),
 				new ResonanceRecipe.TriggerData(20, 300), true);
 
+		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, RNBlocks.SHRINE_STONE_COFFER, 1)
+				.define('P', RNBlocks.POLISHED_SHRINE_STONE)
+				.define('B', RNBlocks.SHRINE_STONE_BRICKS)
+				.pattern("PPP")
+				.pattern("B B")
+				.pattern("BBB")
+				.unlockedBy(getHasName(RNBlocks.SHRINE_STONE_BRICKS), has(RNBlocks.SHRINE_STONE_BRICKS))
+				.save(recipeOutput);
 
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, RNItems.POCKETWATCH.get())
-				.requires(DataComponentIngredient.of(false, RNDataComponents.POCKETWATCH_DATA.get(), PocketwatchData.BROKEN, RNItems.POCKETWATCH.get()))
-				.requires(RNBlocks.GEARBOX.get())
-				.unlockedBy("has_broken_pocketwatch", has(RNItems.POCKETWATCH.get()))
-				.save(recipeOutput, RubinatedNether.MODID + ":pocketwatch_repair");
+		resonance(recipeOutput, RNBlocks.RUBINATED_SHRINE_STONE_COFFER,
+				Ingredient.of(RNBlocks.SHRINE_STONE_COFFER),
+				new ResonanceRecipe.TriggerData(20, 150),
+				new ResonanceRecipe.TriggerData(20, 300), true);
 
+		resonance(recipeOutput, RNBlocks.SHRINE_STONE_RUBBLE,
+				Ingredient.of(RNTags.Items.SHRINE_RUBBLE_CANDIDATE),
+				new ResonanceRecipe.TriggerData(20, 2500),
+				new ResonanceRecipe.TriggerData(20, 5000), false);
+
+		resonance(recipeOutput, RNBlocks.SUSPICIOUS_SHRINE_STONE_RUBBLE,
+				Ingredient.of(Blocks.SUSPICIOUS_SAND, Blocks.SUSPICIOUS_GRAVEL),
+				new ResonanceRecipe.TriggerData(20, 2500),
+				new ResonanceRecipe.TriggerData(20, 5000), false);
+
+
+		ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, RNItems.BRONZE_DRILL, 1)
+				.define('X', RNItems.BRONZE_SCRAP)
+				.define('G', RNTags.Items.GEARBOXES)
+				.define('N', Items.NETHERITE_INGOT)
+				.pattern(" X ")
+				.pattern("XGX")
+				.pattern(" N ")
+				.unlockedBy(getHasName(RNItems.BRONZE_SCRAP), has(RNItems.BRONZE_SCRAP))
+				.unlockedBy("has_gearbox", has(RNTags.Items.GEARBOXES))
+				.unlockedBy("has_netherite_ingot", has(Items.NETHERITE_INGOT))
+				.save(recipeOutput);
+
+		ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, RNItems.BRONZE_CHAINSAW, 1)
+				.define('X', RNItems.BRONZE_SCRAP)
+				.define('G', RNTags.Items.GEARBOXES)
+				.define('N', Items.NETHERITE_INGOT)
+				.pattern("X X")
+				.pattern("XGX")
+				.pattern(" N ")
+				.unlockedBy(getHasName(RNItems.BRONZE_SCRAP), has(RNItems.BRONZE_SCRAP))
+				.unlockedBy("has_gearbox", has(RNTags.Items.GEARBOXES))
+				.unlockedBy("has_netherite_ingot", has(Items.NETHERITE_INGOT))
+				.save(recipeOutput);
+
+		ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, RNItems.BRONZE_JACKHAMMER, 1)
+				.define('X', RNItems.BRONZE_SCRAP)
+				.define('G', RNTags.Items.GEARBOXES)
+				.define('N', Items.NETHERITE_INGOT)
+				.pattern("XXX")
+				.pattern(" G ")
+				.pattern(" N ")
+				.unlockedBy(getHasName(RNItems.BRONZE_SCRAP), has(RNItems.BRONZE_SCRAP))
+				.unlockedBy("has_gearbox", has(RNTags.Items.GEARBOXES))
+				.unlockedBy("has_netherite_ingot", has(Items.NETHERITE_INGOT))
+				.save(recipeOutput);
+
+		ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, RNItems.MUSIC_BOX, 1)
+				.define('X', RNItems.BRONZE_SCRAP)
+				.define('G', RNTags.Items.GEARBOXES)
+				.define('D', Items.DIAMOND)
+				.pattern("XXX")
+				.pattern("XGX")
+				.pattern("XDX")
+				.unlockedBy(getHasName(RNItems.BRONZE_SCRAP), has(RNItems.BRONZE_SCRAP))
+				.unlockedBy("has_gearbox", has(RNTags.Items.GEARBOXES))
+				.unlockedBy("has_diamond", has(Items.DIAMOND))
+				.save(recipeOutput);
+
+	}
+
+	private void morion(RecipeOutput recipeOutput) {
+		ItemLike morion = RNItems.NETHER_MORION;
+		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.MORION_BLOCK)
+				.define('M', morion)
+				.pattern("MM")
+				.pattern("MM")
+				.unlockedBy(getHasName(morion), has(morion))
+				.save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.CHISELED_MORION_BLOCK)
+				.define('S', RNBlocks.MORION_SLAB)
+				.pattern("S")
+				.pattern("S")
+				.unlockedBy(getHasName(RNBlocks.MORION_SLAB), has(RNBlocks.MORION_SLAB))
+				.save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.MORION_PILLAR, 2)
+				.define('B', RNBlocks.MORION_BLOCK)
+				.pattern("B")
+				.pattern("B")
+				.unlockedBy(getHasName(RNBlocks.MORION_BLOCK), has(RNBlocks.MORION_BLOCK))
+				.save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.MORION_BRICKS, 4)
+				.define('B', RNBlocks.MORION_BLOCK)
+				.pattern("BB")
+				.pattern("BB")
+				.unlockedBy(getHasName(RNBlocks.MORION_BLOCK), has(RNBlocks.MORION_BLOCK))
+				.save(recipeOutput);
+		SimpleCookingRecipeBuilder.smelting(Ingredient.of(RNBlocks.MORION_BLOCK), RecipeCategory.BUILDING_BLOCKS, RNBlocks.SMOOTH_MORION, 0.1F, 200)
+				.unlockedBy(getHasName(RNBlocks.MORION_BLOCK), has(RNBlocks.MORION_BLOCK))
+				.save(recipeOutput);
+		stairsAndSlab(recipeOutput, RNBlocks.MORION_BLOCK, RNBlocks.MORION_STAIRS, RNBlocks.MORION_SLAB);
+		stairsAndSlab(recipeOutput, RNBlocks.SMOOTH_MORION, RNBlocks.SMOOTH_MORION_STAIRS, RNBlocks.SMOOTH_MORION_SLAB);
+		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.MORION_TILES, 4)
+				.define('B', RNBlocks.MORION_BRICKS)
+				.pattern("BB")
+				.pattern("BB")
+				.unlockedBy(getHasName(RNBlocks.MORION_BRICKS), has(RNBlocks.MORION_BRICKS))
+				.save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.QUARTZ_TILES, 4)
+				.define('B', Blocks.QUARTZ_BRICKS)
+				.pattern("BB")
+				.pattern("BB")
+				.unlockedBy(getHasName(Blocks.QUARTZ_BRICKS), has(Blocks.QUARTZ_BRICKS))
+				.save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.CHECKERED_TILES, 4)
+				.define('Q', RNBlocks.QUARTZ_TILES)
+				.define('M', RNBlocks.MORION_TILES)
+				.pattern("QM")
+				.pattern("MQ")
+				.unlockedBy(getHasName(RNBlocks.MORION_TILES), has(RNBlocks.MORION_TILES))
+				.save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.QUARTZ_MOSAIC, 4)
+				.define('T', RNBlocks.QUARTZ_TILES)
+				.pattern("TT")
+				.pattern("TT")
+				.unlockedBy(getHasName(RNBlocks.QUARTZ_TILES), has(RNBlocks.QUARTZ_TILES))
+				.save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.MORION_MOSAIC, 4)
+				.define('T', RNBlocks.MORION_TILES)
+				.pattern("TT")
+				.pattern("TT")
+				.unlockedBy(getHasName(RNBlocks.MORION_TILES), has(RNBlocks.MORION_TILES))
+				.save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.CHECKERED_MOSAIC, 4)
+				.define('Q', RNBlocks.QUARTZ_MOSAIC)
+				.define('M', RNBlocks.MORION_MOSAIC)
+				.pattern("QM")
+				.pattern("MQ")
+				.unlockedBy(getHasName(RNBlocks.MORION_MOSAIC), has(RNBlocks.MORION_MOSAIC))
+				.save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.CHECKERED_MOSAIC, 4)
+				.define('T', RNBlocks.CHECKERED_TILES)
+				.pattern("TT")
+				.pattern("TT")
+				.unlockedBy(getHasName(RNBlocks.CHECKERED_TILES), has(RNBlocks.CHECKERED_TILES))
+				.save(recipeOutput, RubinatedNether.id("checkered_mosaic_from_checkered_tiles"));
+		stairsAndSlab(recipeOutput, RNBlocks.QUARTZ_TILES, RNBlocks.QUARTZ_TILES_STAIRS, RNBlocks.QUARTZ_TILES_SLAB);
+		stairsAndSlab(recipeOutput, RNBlocks.MORION_TILES, RNBlocks.MORION_TILES_STAIRS, RNBlocks.MORION_TILES_SLAB);
+		stairsAndSlab(recipeOutput, RNBlocks.CHECKERED_TILES, RNBlocks.CHECKERED_TILES_STAIRS, RNBlocks.CHECKERED_TILES_SLAB);
+		stairsAndSlab(recipeOutput, RNBlocks.QUARTZ_MOSAIC, RNBlocks.QUARTZ_MOSAIC_STAIRS, RNBlocks.QUARTZ_MOSAIC_SLAB);
+		stairsAndSlab(recipeOutput, RNBlocks.MORION_MOSAIC, RNBlocks.MORION_MOSAIC_STAIRS, RNBlocks.MORION_MOSAIC_SLAB);
+		stairsAndSlab(recipeOutput, RNBlocks.CHECKERED_MOSAIC, RNBlocks.CHECKERED_MOSAIC_STAIRS, RNBlocks.CHECKERED_MOSAIC_SLAB);
+		stairsAndSlab(recipeOutput, Blocks.QUARTZ_BRICKS, RNBlocks.QUARTZ_BRICKS_STAIRS, RNBlocks.QUARTZ_BRICKS_SLAB);
+		stairsAndSlab(recipeOutput, RNBlocks.MORION_BRICKS, RNBlocks.MORION_BRICKS_STAIRS, RNBlocks.MORION_BRICKS_SLAB);
+		stonecutterList(recipeOutput, RNBlocks.MORION_BRICKS, RNBlocks.MORION_TILES, RNBlocks.MORION_BRICKS_STAIRS, RNBlocks.MORION_BRICKS_SLAB);
+		stonecutterList(recipeOutput, Blocks.QUARTZ_BRICKS, RNBlocks.QUARTZ_TILES, RNBlocks.QUARTZ_BRICKS_STAIRS, RNBlocks.QUARTZ_BRICKS_SLAB);
+		stonecutterList(
+				recipeOutput,
+				RNBlocks.QUARTZ_TILES,
+				RNBlocks.QUARTZ_TILES_STAIRS,
+				RNBlocks.QUARTZ_TILES_SLAB,
+				RNBlocks.QUARTZ_MOSAIC,
+				RNBlocks.QUARTZ_MOSAIC_STAIRS,
+				RNBlocks.QUARTZ_MOSAIC_SLAB
+		);
+		stonecutterList(
+				recipeOutput,
+				RNBlocks.MORION_TILES,
+				RNBlocks.MORION_TILES_STAIRS,
+				RNBlocks.MORION_TILES_SLAB,
+				RNBlocks.MORION_MOSAIC,
+				RNBlocks.MORION_MOSAIC_STAIRS,
+				RNBlocks.MORION_MOSAIC_SLAB
+		);
+		stonecutterList(recipeOutput, RNBlocks.QUARTZ_MOSAIC, RNBlocks.QUARTZ_MOSAIC_STAIRS, RNBlocks.QUARTZ_MOSAIC_SLAB);
+		stonecutterList(recipeOutput, RNBlocks.MORION_MOSAIC, RNBlocks.MORION_MOSAIC_STAIRS, RNBlocks.MORION_MOSAIC_SLAB);
+		stonecutterList(
+				recipeOutput,
+				RNBlocks.CHECKERED_TILES,
+				RNBlocks.CHECKERED_TILES_STAIRS,
+				RNBlocks.CHECKERED_TILES_SLAB,
+				RNBlocks.CHECKERED_MOSAIC,
+				RNBlocks.CHECKERED_MOSAIC_STAIRS,
+				RNBlocks.CHECKERED_MOSAIC_SLAB
+		);
+		stonecutterList(recipeOutput, RNBlocks.CHECKERED_MOSAIC, RNBlocks.CHECKERED_MOSAIC_STAIRS, RNBlocks.CHECKERED_MOSAIC_SLAB);
+		ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, RNBlocks.REDSTONE_ACCUMULATOR)
+				.define('T', Blocks.REDSTONE_TORCH)
+				.define('M', morion)
+				.define('S', Blocks.STONE)
+				.pattern(" T ")
+				.pattern("TMT")
+				.pattern("SSS")
+				.unlockedBy(getHasName(morion), has(morion))
+				.save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, RNBlocks.MOONPHASE_DETECTOR)
+				.define('G', Blocks.GLASS)
+				.define('M', morion)
+				.define('W', ItemTags.WOODEN_SLABS)
+				.pattern("GGG")
+				.pattern("MMM")
+				.pattern("WWW")
+				.unlockedBy(getHasName(morion), has(morion))
+				.save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, Blocks.TINTED_GLASS, 2)
+				.define('M', morion)
+				.define('G', Blocks.GLASS)
+				.pattern(" M ")
+				.pattern("MGM")
+				.pattern(" M ")
+				.unlockedBy(getHasName(morion), has(morion))
+				.save(recipeOutput, RubinatedNether.id("tinted_glass_from_morion"));
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, Blocks.BLACKSTONE)
+				.requires(Ingredient.of(Blocks.COBBLESTONE, Blocks.DIORITE, Blocks.ANDESITE, Blocks.GRANITE))
+				.requires(morion)
+				.unlockedBy(getHasName(morion), has(morion))
+				.save(recipeOutput, RubinatedNether.id("blackstone_from_morion"));
+	}
+
+	private void petrified(RecipeOutput recipeOutput) {
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, RNBlocks.PETRIFIED_FLAGS, 4)
+				.requires(RNTags.Items.PETRIFIED_SNAGS)
+				.group("petrified_flags")
+				.unlockedBy("has_petrified_snags", has(RNTags.Items.PETRIFIED_SNAGS))
+				.save(recipeOutput);
+
+		petrifiedRind(recipeOutput, RNBlocks.PETRIFIED_SNAG, RNBlocks.PETRIFIED_RIND);
+		petrifiedRind(recipeOutput, RNBlocks.STRIPPED_PETRIFIED_SNAG, RNBlocks.STRIPPED_PETRIFIED_RIND);
+
+		stairsAndSlab(
+				recipeOutput,
+				RNBlocks.PETRIFIED_FLAGS,
+				RNBlocks.PETRIFIED_STAIRS,
+				RNBlocks.PETRIFIED_SLAB
+		);
+		wall(recipeOutput, RNBlocks.PETRIFIED_FLAGS, RNBlocks.PETRIFIED_WALL);
+
+		ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, RNBlocks.PETRIFIED_FENCE, 3)
+				.define('F', RNBlocks.PETRIFIED_FLAGS)
+				.define('S', Items.STICK)
+				.pattern("FSF")
+				.pattern("FSF")
+				.group("petrified_fence")
+				.unlockedBy(getHasName(RNBlocks.PETRIFIED_FLAGS), has(RNBlocks.PETRIFIED_FLAGS))
+				.save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, RNBlocks.PETRIFIED_FENCE_GATE)
+				.define('F', RNBlocks.PETRIFIED_FLAGS)
+				.define('S', Items.STICK)
+				.pattern("SFS")
+				.pattern("SFS")
+				.group("petrified_fence_gate")
+				.unlockedBy(getHasName(RNBlocks.PETRIFIED_FLAGS), has(RNBlocks.PETRIFIED_FLAGS))
+				.save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, RNBlocks.PETRIFIED_DOOR, 3)
+				.define('F', RNBlocks.PETRIFIED_FLAGS)
+				.pattern("FF")
+				.pattern("FF")
+				.pattern("FF")
+				.group("petrified_door")
+				.unlockedBy(getHasName(RNBlocks.PETRIFIED_FLAGS), has(RNBlocks.PETRIFIED_FLAGS))
+				.save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, RNBlocks.PETRIFIED_TRAPDOOR, 2)
+				.define('F', RNBlocks.PETRIFIED_FLAGS)
+				.pattern("FFF")
+				.pattern("FFF")
+				.group("petrified_trapdoor")
+				.unlockedBy(getHasName(RNBlocks.PETRIFIED_FLAGS), has(RNBlocks.PETRIFIED_FLAGS))
+				.save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, RNBlocks.PETRIFIED_PRESSURE_PLATE)
+				.define('F', RNBlocks.PETRIFIED_FLAGS)
+				.pattern("FF")
+				.group("petrified_pressure_plate")
+				.unlockedBy(getHasName(RNBlocks.PETRIFIED_FLAGS), has(RNBlocks.PETRIFIED_FLAGS))
+				.save(recipeOutput);
+		button(recipeOutput, RNBlocks.PETRIFIED_FLAGS, RNBlocks.PETRIFIED_BUTTON, 1);
+		ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, RNBlocks.PETRIFIED_SIGN_ITEM, 3)
+				.define('#', RNBlocks.PETRIFIED_FLAGS)
+				.define('X', Items.STICK)
+				.pattern("###")
+				.pattern("###")
+				.pattern(" X ")
+				.group("petrified_sign")
+				.unlockedBy(getHasName(RNBlocks.PETRIFIED_FLAGS), has(RNBlocks.PETRIFIED_FLAGS))
+				.save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, RNBlocks.PETRIFIED_HANGING_SIGN_ITEM, 6)
+				.define('#', RNBlocks.STRIPPED_PETRIFIED_SNAG)
+				.define('X', Items.CHAIN)
+				.pattern("X X")
+				.pattern("###")
+				.pattern("###")
+				.group("petrified_hanging_sign")
+				.unlockedBy(getHasName(RNBlocks.STRIPPED_PETRIFIED_SNAG), has(RNBlocks.STRIPPED_PETRIFIED_SNAG))
+				.save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.TRANSPORTATION, RNItems.PETRIFIED_BOAT)
+				.define('#', RNBlocks.PETRIFIED_FLAGS)
+				.pattern("# #")
+				.pattern("###")
+				.group("petrified_boat")
+				.unlockedBy(getHasName(RNBlocks.PETRIFIED_FLAGS), has(RNBlocks.PETRIFIED_FLAGS))
+				.save(recipeOutput);
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.TRANSPORTATION, RNItems.PETRIFIED_CHEST_BOAT)
+				.requires(RNItems.PETRIFIED_BOAT)
+				.requires(Items.CHEST)
+				.group("petrified_chest_boat")
+				.unlockedBy(getHasName(RNItems.PETRIFIED_BOAT), has(RNItems.PETRIFIED_BOAT))
+				.save(recipeOutput);
+	}
+
+	private void petrifiedRind(RecipeOutput recipeOutput, ItemLike snag, ItemLike rind) {
+		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, rind, 3)
+				.define('S', snag)
+				.pattern("SS")
+				.pattern("SS")
+				.group("petrified_rind")
+				.unlockedBy(getHasName(snag), has(snag))
+				.save(recipeOutput);
 	}
 
 	private void twoByTwo(RecipeOutput recipeOutput, ItemLike input, ItemLike output, int count) {
@@ -843,6 +1220,14 @@ public class RNRecipeProvider extends RecipeProvider {
 				.save(recipeOutput);
 	}
 
+	private void button(RecipeOutput recipeOutput, ItemLike input, ItemLike output, int count) {
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, output, count)
+				.requires(input)
+				.group(getItemName(output))
+				.unlockedBy(getHasName(input), has(input))
+				.save(recipeOutput);
+	}
+
 	private void spring(RecipeOutput recipeOutput, ItemLike blockInput, ItemLike spring) {
 		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, spring, 6)
 				.define('X', RNItems.BRONZE_ROD)
@@ -864,6 +1249,58 @@ public class RNRecipeProvider extends RecipeProvider {
 				.pattern("OXO")
 				.unlockedBy(getHasName(RNItems.BRONZE_ROD), has(RNItems.BRONZE_ROD))
 				.unlockedBy(getHasName(blockInput), has(blockInput))
+				.save(recipeOutput);
+	}
+
+	private void gearboxAndStrongboxCrafting(RecipeOutput recipeOutput) {
+		for (String prefix : TARNISH_PREFIXES) {
+			Supplier<? extends Block> gearbox = getBlockByName(prefix + "BRONZE_GEARBOX");
+			Supplier<? extends Block> chiseled = getBlockByName(prefix + "CHISELED_BRONZE");
+			Supplier<? extends Block> bronzeBlock = getBlockByName(prefix + "BRONZE_BLOCK");
+			Supplier<? extends Block> strongbox = getBlockByName(prefix + "BRONZE_STRONGBOX");
+			Supplier<? extends Block> grate = getBlockByName(prefix + "BRONZE_GRATE");
+
+			gearboxRecipe(recipeOutput, gearbox.get(), chiseled.get());
+			gearboxRecipe(recipeOutput, waxed(gearbox), waxed(chiseled));
+			strongboxRecipe(recipeOutput, strongbox.get(), bronzeBlock.get(), grate.get());
+			strongboxRecipe(recipeOutput, waxed(strongbox), waxed(bronzeBlock), waxed(grate));
+			Supplier<? extends Block> vase = getBlockByName(prefix + "BRONZE_VASE");
+			vaseRecipe(recipeOutput, vase.get(), bronzeBlock.get());
+			vaseRecipe(recipeOutput, waxed(vase), waxed(bronzeBlock));
+		}
+	}
+
+	private void gearboxRecipe(RecipeOutput recipeOutput, ItemLike gearbox, ItemLike chiseledBronze) {
+		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, gearbox, 1)
+				.define('C', RNItems.COGWHEEL)
+				.define('B', chiseledBronze)
+				.pattern("CCC")
+				.pattern("CBC")
+				.pattern("CCC")
+				.unlockedBy(getHasName(RNItems.COGWHEEL), has(RNItems.COGWHEEL))
+				.save(recipeOutput);
+	}
+
+	private void vaseRecipe(RecipeOutput recipeOutput, ItemLike vase, ItemLike bronzeBlock) {
+		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, vase, 2)
+				.define('B', bronzeBlock)
+				.define('S', RNItems.BRONZE_SCRAP)
+				.pattern("S S")
+				.pattern("S S")
+				.pattern("BBB")
+				.unlockedBy(getHasName(bronzeBlock), has(bronzeBlock))
+				.save(recipeOutput);
+	}
+
+	private void strongboxRecipe(RecipeOutput recipeOutput, ItemLike strongbox, ItemLike bronzeBlock, ItemLike grate) {
+		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, strongbox, 1)
+				.define('B', bronzeBlock)
+				.define('C', RNItems.COGWHEEL)
+				.define('R', grate)
+				.pattern("BCB")
+				.pattern("CRC")
+				.pattern("BCB")
+				.unlockedBy(getHasName(RNItems.COGWHEEL), has(RNItems.COGWHEEL))
 				.save(recipeOutput);
 	}
 
@@ -916,7 +1353,7 @@ public class RNRecipeProvider extends RecipeProvider {
 
 	private ItemLike lesserBronzeFor(String prefix) {
 		return "CRYSTALLIZED_".equals(prefix)
-				? RNBlocks.CRYSTALLIZED_BRONZE_CRYSTAL
+				? RNBlocks.CRYSTALLIZED_BRONZE_BLIGHT
 				: RNItems.BRONZE_SCRAP;
 	}
 
@@ -929,7 +1366,7 @@ public class RNRecipeProvider extends RecipeProvider {
 
 		ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, waxedBlock)
 				.requires(block.get())
-				.requires(Items.HONEYCOMB)
+				.requires(RNTags.Items.WAX)
 				.group(getItemName(waxedBlock))
 				.unlockedBy(getHasName(block.get()), has(block.get()))
 				.save(recipeOutput, getConversionRecipeName(waxedBlock, Items.HONEYCOMB));
@@ -944,13 +1381,18 @@ public class RNRecipeProvider extends RecipeProvider {
 		waxAllTarnishVariants(recipeOutput, RNBlocks.CUT_BRONZE_BRICKS_STAIRS);
 		waxAllTarnishVariants(recipeOutput, RNBlocks.CUT_BRONZE_BRICKS_SLAB);
 		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_BULB);
+		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_REDSTONE_LAMP);
 		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_CHANDELIER);
 		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_LANTERN);
 		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_LAMP);
 		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_CHAIN);
 		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_LASER);
+		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_HEAD);
 		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_SPRING);
 		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_VENT);
+		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_BUTTON);
+		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_GEARBOX);
+		waxAllTarnishVariants(recipeOutput, RNBlocks.BRONZE_WINDER);
 
 	}
 
@@ -963,27 +1405,20 @@ public class RNRecipeProvider extends RecipeProvider {
 		}
 	}
 
-	private void laser(RecipeOutput recipeOutput, ItemLike blockInput, ItemLike laser, boolean isCopper) {
-		laser(recipeOutput, blockInput, RNItems.BRONZE_SCRAP, laser, isCopper);
-	}
-
-	private void laser(RecipeOutput recipeOutput, ItemLike blockInput, ItemLike lesserBronze, ItemLike laser, boolean isCopper) {
-		ItemLike scrapOrIngot = isCopper ? Items.COPPER_INGOT : lesserBronze;
-		ItemLike glowOrQuartz = isCopper ? Items.QUARTZ : Items.GLOWSTONE;
-
+	private void laser(RecipeOutput recipeOutput, ItemLike blockInput, ItemLike lesserBronze, ItemLike laser) {
 		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, laser, 1)
 				.define('A', blockInput)
-				.define('B', scrapOrIngot)
+				.define('B', lesserBronze)
 				.define('C', Items.REDSTONE)
-				.define('D', glowOrQuartz)
+				.define('D', RNItems.NETHER_MORION)
 				.define('E', RNBlocks.RUBY_BLOCK)
 				.pattern(" E ")
 				.pattern("BDB")
 				.pattern("ACA")
 				.unlockedBy(getHasName(RNBlocks.RUBY_BLOCK), has(RNBlocks.RUBY_BLOCK))
-				.unlockedBy(getHasName(scrapOrIngot), has(scrapOrIngot))
+				.unlockedBy(getHasName(lesserBronze), has(lesserBronze))
 				.unlockedBy(getHasName(Items.REDSTONE), has(Items.REDSTONE))
-				.unlockedBy(getHasName(glowOrQuartz), has(glowOrQuartz))
+				.unlockedBy(getHasName(RNItems.NETHER_MORION), has(RNItems.NETHER_MORION))
 				.unlockedBy(getHasName(blockInput), has(blockInput))
 				.save(recipeOutput);
 	}
@@ -1002,6 +1437,20 @@ public class RNRecipeProvider extends RecipeProvider {
 				.save(recipeOutput);
 	}
 
+	private void redstoneLamp(RecipeOutput recipeOutput, ItemLike blockInput, ItemLike lamp) {
+		ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, lamp, 4)
+				.define('B', blockInput)
+				.define('R', Items.REDSTONE)
+				.define('X', Items.BREEZE_ROD)
+				.pattern(" B ")
+				.pattern("BXB")
+				.pattern(" R ")
+				.unlockedBy(getHasName(blockInput), has(blockInput))
+				.unlockedBy(getHasName(Items.REDSTONE), has(Items.REDSTONE))
+				.unlockedBy(getHasName(Items.BREEZE_ROD), has(Items.BREEZE_ROD))
+				.save(recipeOutput);
+	}
+
 	private void lamp(RecipeOutput recipeOutput, ItemLike blockInput, ItemLike lesserBronze, ItemLike lamp) {
 		ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, lamp, 3)
 				.define('X', lesserBronze)
@@ -1015,6 +1464,26 @@ public class RNRecipeProvider extends RecipeProvider {
 				.unlockedBy(getHasName(RNItems.MOLTEN_RUBY), has(RNItems.MOLTEN_RUBY))
 				.unlockedBy(getHasName(lesserBronze), has(lesserBronze))
 				.unlockedBy(getHasName(blockInput), has(blockInput))
+				.save(recipeOutput);
+	}
+
+	private void winder(RecipeOutput recipeOutput) {
+		for (String prefix : TARNISH_PREFIXES) {
+			Supplier<? extends Block> slab = getBlockByName(prefix + "CUT_BRONZE_BRICKS_SLAB");
+			Supplier<? extends Block> winder = getBlockByName(prefix + "BRONZE_WINDER");
+			winderRecipe(recipeOutput, slab.get(), winder.get());
+			winderRecipe(recipeOutput, waxed(slab), waxed(winder));
+		}
+	}
+
+	private void winderRecipe(RecipeOutput recipeOutput, ItemLike slab, ItemLike winder) {
+		ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, winder, 1)
+				.define('K', RNItems.WINDING_KEY)
+				.define('S', slab)
+				.pattern("K")
+				.pattern("S")
+				.unlockedBy(getHasName(RNItems.WINDING_KEY), has(RNItems.WINDING_KEY))
+				.unlockedBy(getHasName(slab), has(slab))
 				.save(recipeOutput);
 	}
 
@@ -1281,6 +1750,65 @@ public class RNRecipeProvider extends RecipeProvider {
 		SimpleCookingRecipeBuilder.blasting(Ingredient.of(input), RecipeCategory.MISC, output, xp, cookingTime)
 				.unlockedBy(getHasName(input), has(input))
 				.save(recipeOutput, ResourceLocation.withDefaultNamespace(id));
+	}
+
+	private void blockSwaps(RecipeOutput recipeOutput) {
+		derubination(recipeOutput, RNBlocks.RUBINATED_SHRINE_STONE_TILES.get(), RNBlocks.SHRINE_STONE_TILES.get());
+		derubination(recipeOutput, RNBlocks.RUBINATED_SHRINE_STONE_PILLAR.get(), RNBlocks.SHRINE_STONE_PILLAR.get());
+		derubination(recipeOutput, RNBlocks.RUBINATED_SHRINE_STONE_BRICKS.get(), RNBlocks.SHRINE_STONE_BRICKS.get());
+		derubination(recipeOutput, RNBlocks.RUBINATED_CHISELED_SHRINE_STONE_BRICKS.get(), RNBlocks.CHISELED_SHRINE_STONE_BRICKS.get());
+		derubination(recipeOutput, RNBlocks.RUBINATED_SHRINE_STONE_COFFER.get(), RNBlocks.SHRINE_STONE_COFFER.get());
+
+		cracking(recipeOutput, Blocks.STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS);
+		cracking(recipeOutput, Blocks.NETHER_BRICKS, Blocks.CRACKED_NETHER_BRICKS);
+		cracking(recipeOutput, Blocks.DEEPSLATE_BRICKS, Blocks.CRACKED_DEEPSLATE_BRICKS);
+		cracking(recipeOutput, Blocks.DEEPSLATE_TILES, Blocks.CRACKED_DEEPSLATE_TILES);
+		cracking(recipeOutput, Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS);
+		cracking(recipeOutput, Blocks.INFESTED_STONE_BRICKS, Blocks.INFESTED_CRACKED_STONE_BRICKS);
+	}
+
+	private void derubination(RecipeOutput recipeOutput, Block source, Block result) {
+		ResourceLocation id = RubinatedNether.id(BuiltInRegistries.BLOCK.getKey(result).getPath() + "_from_derubination");
+		recipeOutput.accept(id, new DerubinationRecipe(source, result), null);
+	}
+
+	private void cracking(RecipeOutput recipeOutput, Block source, Block result) {
+		ResourceLocation id = RubinatedNether.id(BuiltInRegistries.BLOCK.getKey(result).getPath() + "_from_cracking");
+		recipeOutput.accept(id, new CrackingRecipe(source, result), null);
+	}
+
+	/**
+	 * World recipes for the Soul Starved Sand + Soul Fire petrification:
+	 * a block in the source tag becomes its petrified counterpart.
+	 */
+	private void petrification(RecipeOutput recipeOutput) {
+		petrification(recipeOutput, RNTags.Blocks.PETRIFIABLE_SNAGS, RNBlocks.PETRIFIED_SNAG.get());
+		petrification(recipeOutput, RNTags.Blocks.PETRIFIABLE_STRIPPED_SNAGS, RNBlocks.STRIPPED_PETRIFIED_SNAG.get());
+		petrification(recipeOutput, RNTags.Blocks.PETRIFIABLE_RINDS, RNBlocks.PETRIFIED_RIND.get());
+		petrification(recipeOutput, RNTags.Blocks.PETRIFIABLE_STRIPPED_RINDS, RNBlocks.STRIPPED_PETRIFIED_RIND.get());
+		petrification(recipeOutput, BlockTags.PLANKS, RNBlocks.PETRIFIED_FLAGS.get());
+		petrification(recipeOutput, BlockTags.WOODEN_STAIRS, RNBlocks.PETRIFIED_STAIRS.get());
+		petrification(recipeOutput, BlockTags.WOODEN_SLABS, RNBlocks.PETRIFIED_SLAB.get());
+		petrification(recipeOutput, BlockTags.WOODEN_FENCES, RNBlocks.PETRIFIED_FENCE.get());
+		petrification(recipeOutput, BlockTags.FENCE_GATES, RNBlocks.PETRIFIED_FENCE_GATE.get());
+		petrification(recipeOutput, BlockTags.WOODEN_DOORS, RNBlocks.PETRIFIED_DOOR.get());
+		petrification(recipeOutput, BlockTags.WOODEN_TRAPDOORS, RNBlocks.PETRIFIED_TRAPDOOR.get());
+		petrification(recipeOutput, BlockTags.WOODEN_BUTTONS, RNBlocks.PETRIFIED_BUTTON.get());
+		petrification(recipeOutput, BlockTags.WOODEN_PRESSURE_PLATES, RNBlocks.PETRIFIED_PRESSURE_PLATE.get());
+		petrification(recipeOutput, BlockTags.STANDING_SIGNS, RNBlocks.PETRIFIED_SIGN.get());
+		petrification(recipeOutput, BlockTags.WALL_SIGNS, RNBlocks.PETRIFIED_WALL_SIGN.get());
+		petrification(recipeOutput, BlockTags.CEILING_HANGING_SIGNS, RNBlocks.PETRIFIED_HANGING_SIGN.get());
+		petrification(recipeOutput, BlockTags.WALL_HANGING_SIGNS, RNBlocks.PETRIFIED_WALL_HANGING_SIGN.get());
+	}
+
+	private void petrification(RecipeOutput recipeOutput, TagKey<Block> source, Block result) {
+		ResourceLocation id = RubinatedNether.id(BuiltInRegistries.BLOCK.getKey(result).getPath() + "_from_petrification");
+		recipeOutput.accept(id, new PetrificationRecipe(source, result), null);
+	}
+
+	private void baptism(RecipeOutput recipeOutput, Ingredient ingredient, ItemLike result) {
+		ResourceLocation id = RubinatedNether.id(getItemName(result) + "_from_baptism");
+		recipeOutput.accept(id, new BaptismRecipe(ingredient, new ItemStack(result), 1), null);
 	}
 
 	private void resonance(RecipeOutput recipeOutput, ItemLike result, Ingredient ingredient,

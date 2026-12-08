@@ -1,0 +1,50 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 19,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "rubinated_nether:shrine/gearbox/regular_key",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 19,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "rubinated_nether:shrine/gearbox/discolored_key",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 19,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "rubinated_nether:shrine/gearbox/corroded_key",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 19,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "rubinated_nether:shrine/gearbox/tarnished_key",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 4,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "rubinated_nether:shrine/gearbox/crystallized_key",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    }
+  ]
+}

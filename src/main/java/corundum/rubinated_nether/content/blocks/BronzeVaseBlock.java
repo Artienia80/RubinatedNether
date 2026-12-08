@@ -1,7 +1,12 @@
 package corundum.rubinated_nether.content.blocks;
 
 import corundum.rubinated_nether.RubinatedNether;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import corundum.rubinated_nether.content.*;
+import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.blocks.entities.VaseBlockEntity;
 import corundum.rubinated_nether.content.trim.VaseEngraving;
 import corundum.rubinated_nether.content.trim.VaseEngravingTooltip;
@@ -32,7 +37,6 @@ import net.minecraft.world.entity.monster.piglin.PiglinAi;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -40,6 +44,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -65,7 +70,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import javax.annotation.Nullable;
 import java.util.List;
 
-public class BronzeVaseBlock extends TarnishingBronzeBlock implements BEBlock<VaseBlockEntity> {
+public class BronzeVaseBlock extends TarnishingBronzeBlock implements BEBlock<VaseBlockEntity>, SimpleWaterloggedBlock {
+    public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
 
@@ -80,14 +86,14 @@ public class BronzeVaseBlock extends TarnishingBronzeBlock implements BEBlock<Va
     public static final ResourceLocation CONTENTS = RubinatedNether.id("contents");
     private static final Component UNKNOWN_CONTENTS = Component.translatable("container.bronzeVase.unknownContents");
 
-    public BronzeVaseBlock(TarnishStage tarnishStage, BlockBehaviour.Properties properties) {
+    public BronzeVaseBlock(TarnishStage tarnishStage, Properties properties) {
         super(tarnishStage, properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(HALF, DoubleBlockHalf.LOWER).setValue(WAXED, false));
+        this.registerDefaultState(this.stateDefinition.any().setValue(HALF, DoubleBlockHalf.LOWER).setValue(WAXED, false).setValue(WATERLOGGED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(HALF);
+        builder.add(HALF, WATERLOGGED);
         super.createBlockStateDefinition(builder);
     }
 
@@ -97,15 +103,30 @@ public class BronzeVaseBlock extends TarnishingBronzeBlock implements BEBlock<Va
 
     @Override
     protected BlockState updateShape(BlockState state, Direction facing, BlockState facingState, LevelAccessor level, BlockPos currentPos, BlockPos facingPos) {
+        if (state.getValue(WATERLOGGED))
+            level.scheduleTick(currentPos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         DoubleBlockHalf doubleblockhalf = state.getValue(HALF);
         if (facing.getAxis() != Direction.Axis.Y || doubleblockhalf == DoubleBlockHalf.LOWER != (facing == Direction.UP))
             return doubleblockhalf == DoubleBlockHalf.LOWER && facing == Direction.DOWN && !state.canSurvive(level, currentPos)
-                    ? Blocks.AIR.defaultBlockState()
+                    ? state.getFluidState().createLegacyBlock()
                     : super.updateShape(state, facing, facingState, level, currentPos, facingPos);
         else
             return facingState.getBlock() instanceof BronzeVaseBlock && facingState.getValue(HALF) != doubleblockhalf
-                    ? facingState.setValue(HALF, doubleblockhalf)
-                    : Blocks.AIR.defaultBlockState();
+                    ? facingState.setValue(HALF, doubleblockhalf).setValue(WATERLOGGED, state.getValue(WATERLOGGED))
+                    : state.getFluidState().createLegacyBlock();
+    }
+
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        return state.getValue(HALF) == DoubleBlockHalf.UPPER && state.getValue(WATERLOGGED)
+                ? Fluids.WATER.getSource(false)
+                : super.getFluidState(state);
+    }
+
+    @Override
+    public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+        return state.getValue(HALF) == DoubleBlockHalf.UPPER
+                && SimpleWaterloggedBlock.super.canPlaceLiquid(player, level, pos, state, fluid);
     }
 
     @Override
@@ -146,6 +167,13 @@ public class BronzeVaseBlock extends TarnishingBronzeBlock implements BEBlock<Va
                             vase.setItem(i, ItemStack.EMPTY);
                         }
                     }
+                    else if (vase.isEmpty() && !player.isCreative()) {
+                        // Silk Touch on an empty vase: the loot table is skipped by preventDrops(), so drop the vase itself.
+                        ItemStack itemstack = new ItemStack(this.asItem());
+                        ItemEntity itementity = new ItemEntity(level, (double) pos.getX() + (double) 0.5F, (double) pos.getY() + (double) 0.5F, (double) pos.getZ() + (double) 0.5F, itemstack);
+                        itementity.setDefaultPickUpDelay();
+                        level.addFreshEntity(itementity);
+                    }
                     preventDrops(level, pos, player);
                 }
             }
@@ -170,7 +198,7 @@ public class BronzeVaseBlock extends TarnishingBronzeBlock implements BEBlock<Va
         var aboveState = level.getBlockState(abovePos);
 
         if (blockPos.getY() < level.getMaxBuildHeight() - 1 && aboveState.canBeReplaced(context))
-            return this.defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER).setValue(WAXED, false);
+            return this.defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER).setValue(WAXED, false).setValue(WATERLOGGED, false);
         return null;
     }
 
@@ -178,7 +206,8 @@ public class BronzeVaseBlock extends TarnishingBronzeBlock implements BEBlock<Va
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
 
-        level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), 3);
+        boolean water = level.getFluidState(pos.above()).getType() == Fluids.WATER;
+        level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER).setValue(WATERLOGGED, water), 3);
     }
 
     @Override
@@ -193,6 +222,18 @@ public class BronzeVaseBlock extends TarnishingBronzeBlock implements BEBlock<Va
 
     private BlockPos getCorrectBlockPos(BlockPos pos, BlockState state) {
         return state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return level.getBlockEntity(getCorrectBlockPos(pos, state)) instanceof VaseBlockEntity vase
+                ? AbstractContainerMenu.getRedstoneSignalFromContainer(vase)
+                : 0;
     }
 
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
@@ -215,7 +256,7 @@ public class BronzeVaseBlock extends TarnishingBronzeBlock implements BEBlock<Va
         }
 
         BlockEntity blockentity = level.getBlockEntity(pos);
-        if (blockentity instanceof VaseBlockEntity) {
+        if (state.getValue(HALF) == DoubleBlockHalf.LOWER && blockentity instanceof VaseBlockEntity) {
             Containers.dropContentsOnDestroy(state, newState, level, pos);
         }
         super.onRemove(state, level, pos, newState, isMoving);
@@ -290,7 +331,7 @@ public class BronzeVaseBlock extends TarnishingBronzeBlock implements BEBlock<Va
             return false;
         }
 
-        if (stack.is(Items.HONEYCOMB) && !waxed) {
+        if (stack.is(RNTags.Items.WAX) && !waxed) {
             setWaxedBothHalves(level, lowerPos, true);
 
             if (!player.isCreative())
@@ -362,11 +403,9 @@ public class BronzeVaseBlock extends TarnishingBronzeBlock implements BEBlock<Va
     public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (state.getValue(WAXED) || state.getValue(HALF) != DoubleBlockHalf.LOWER) return;
 
-        boolean hasCatalystNearby = BlockPos.betweenClosedStream(
-                pos.offset(-1, -1, -1), pos.offset(1, 1, 1)
-        ).anyMatch(neighborPos -> level.getBlockState(neighborPos).is(RNTags.Blocks.CRYSTALLIZATION_CATALYST));
+        boolean overSoulFire = TarnishingBronze.isOverSoulFire(level, pos);
 
-        if (hasCatalystNearby) {
+        if (overSoulFire) {
             TarnishingBronze.getCrystallized(this).ifPresent(nextBlock -> setBothHalves(level, pos, nextBlock));
         } else {
             this.changeOverTime(state, level, pos, random);
@@ -398,8 +437,9 @@ public class BronzeVaseBlock extends TarnishingBronzeBlock implements BEBlock<Va
             savedEngraving = oldVase.getEngraving();
         }
 
-        level.setBlock(upperPos, nextBlock.defaultBlockState().setValue(HALF, DoubleBlockHalf.UPPER).setValue(WAXED, false), Block.UPDATE_CLIENTS);
-        level.setBlock(lowerPos, nextBlock.defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER).setValue(WAXED, false), Block.UPDATE_CLIENTS);
+        boolean upperWet = level.getBlockState(upperPos).getValue(WATERLOGGED);
+        level.setBlock(upperPos, nextBlock.defaultBlockState().setValue(HALF, DoubleBlockHalf.UPPER).setValue(WAXED, false).setValue(WATERLOGGED, upperWet), Block.UPDATE_CLIENTS);
+        level.setBlock(lowerPos, nextBlock.defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER).setValue(WAXED, false).setValue(WATERLOGGED, false), Block.UPDATE_CLIENTS);
 
         BlockEntity newBlockEntity = level.getBlockEntity(lowerPos);
         if (newBlockEntity instanceof VaseBlockEntity newVase) {

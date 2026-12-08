@@ -33,4 +33,56 @@ public class RNSoundEvents {
 					)
 			)
 	);
+
+	public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_DISC_SINNER_MUSIC_BOX = SOUNDS.register(
+			"sinner_music_box",
+			() -> SoundEvent.createVariableRangeEvent(
+					ResourceLocation.fromNamespaceAndPath(
+							RubinatedNether.MODID,
+							"sinner_music_box"
+					)
+			)
+	);
+
+	public static final DeferredHolder<SoundEvent, SoundEvent> HEAD_TICK = SOUNDS.register(
+			"head_tick",
+			() -> SoundEvent.createVariableRangeEvent(
+					ResourceLocation.fromNamespaceAndPath(
+							RubinatedNether.MODID,
+							"head_tick"
+					)
+			)
+	);
+
+	public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_AMBIENT = register("bronze_ambient");
+
+	public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_HURT = register("bronze_hurt");
+
+	public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_DEATH = register("bronze_death");
+
+	public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_DEATH_WEATHERED = register("bronze_death_weathered");
+
+	public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_DEATH_OXIDIZED = register("bronze_death_oxidized");
+
+	public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_BURROW = register("bronze_burrow");
+
+	public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_TUNNEL = register("bronze_tunnel");
+
+	public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_BURROW_UP = register("bronze_burrow_up");
+
+	public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_RAM_CHARGE = register("bronze_ram_charge");
+
+	public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_RAM_LAUNCH = register("bronze_ram_launch");
+
+	private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
+		return SOUNDS.register(
+				name,
+				() -> SoundEvent.createVariableRangeEvent(
+						ResourceLocation.fromNamespaceAndPath(
+								RubinatedNether.MODID,
+								name
+						)
+				)
+		);
+	}
 }

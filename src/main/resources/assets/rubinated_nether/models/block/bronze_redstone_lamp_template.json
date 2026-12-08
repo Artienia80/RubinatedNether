@@ -1,0 +1,184 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "base": "rubinated_nether:block/bronze/bronze_redstone_lamp/glow_base",
+    "ring": "rubinated_nether:block/bronze/bronze_redstone_lamp/glow_ring",
+    "core": "rubinated_nether:block/bronze/bronze_redstone_lamp/glow_core"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "shade": false,
+      "faces": {
+        "down": {
+          "texture": "#base",
+          "cullface": "down",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#base",
+          "cullface": "up",
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#base",
+          "cullface": "north",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#base",
+          "cullface": "south",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#base",
+          "cullface": "west",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#base",
+          "cullface": "east",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "shade": false,
+      "faces": {
+        "down": {
+          "texture": "#ring",
+          "cullface": "down",
+          "tintindex": 1
+        },
+        "up": {
+          "texture": "#ring",
+          "cullface": "up",
+          "tintindex": 1
+        },
+        "north": {
+          "texture": "#ring",
+          "cullface": "north",
+          "tintindex": 1
+        },
+        "south": {
+          "texture": "#ring",
+          "cullface": "south",
+          "tintindex": 1
+        },
+        "west": {
+          "texture": "#ring",
+          "cullface": "west",
+          "tintindex": 1
+        },
+        "east": {
+          "texture": "#ring",
+          "cullface": "east",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "shade": false,
+      "faces": {
+        "down": {
+          "texture": "#core",
+          "cullface": "down",
+          "tintindex": 2
+        },
+        "up": {
+          "texture": "#core",
+          "cullface": "up",
+          "tintindex": 2
+        },
+        "north": {
+          "texture": "#core",
+          "cullface": "north",
+          "tintindex": 2
+        },
+        "south": {
+          "texture": "#core",
+          "cullface": "south",
+          "tintindex": 2
+        },
+        "west": {
+          "texture": "#core",
+          "cullface": "west",
+          "tintindex": 2
+        },
+        "east": {
+          "texture": "#core",
+          "cullface": "east",
+          "tintindex": 2
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#housing",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#housing",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#housing",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#housing",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#housing",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#housing",
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}

@@ -54,20 +54,7 @@
           "output_state": {
             "Name": "minecraft:gilded_blackstone"
           }
-        },
-		{
-			"input_predicate": {
-			  "block": "minecraft:blackstone",
-			  "predicate_type": "minecraft:random_block_match",
-			  "probability": 0.005
-			},
-			"location_predicate": {
-			  "predicate_type": "minecraft:always_true"
-			},
-			"output_state": {
-			  "Name": "rubinated_nether:rubinated_blackstone"
-			}
-		}
+        }
       ]
     }
   ]

@@ -6,13 +6,13 @@
       "item": "rubinated_nether:crystallized_bronze_block"
     },
     "B": {
-      "item": "rubinated_nether:crystallized_bronze_crystal"
+      "item": "rubinated_nether:crystallized_bronze_blight"
     },
     "C": {
       "item": "minecraft:redstone"
     },
     "D": {
-      "item": "minecraft:glowstone"
+      "item": "rubinated_nether:nether_morion"
     },
     "E": {
       "item": "rubinated_nether:ruby_block"

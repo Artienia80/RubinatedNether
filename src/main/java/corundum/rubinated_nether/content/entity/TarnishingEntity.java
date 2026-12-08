@@ -1,7 +1,9 @@
 package corundum.rubinated_nether.content.entity;
 
 import corundum.rubinated_nether.content.RNItems;
+import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.TarnishStage;
+import corundum.rubinated_nether.content.blocks.TarnishingBronze;
 import corundum.rubinated_nether.utils.RNEntityDataSerializers;
 import corundum.rubinated_nether.utils.RNParticleUtils;
 import net.minecraft.core.BlockPos;
@@ -58,6 +60,7 @@ public abstract class TarnishingEntity extends Monster {
     }
 
     public void setTarnishLevel(TarnishStage stage) {
+        if (this.getTarnishLevel() == TarnishStage.CRYSTALLIZED && stage != TarnishStage.CRYSTALLIZED) return;
         this.entityData.set(TARNISH_STAGE, stage.getId());
     }
 
@@ -85,14 +88,10 @@ public abstract class TarnishingEntity extends Monster {
         return stage.getTarnishDuration();
     }
 
-    private boolean isNearCatalyst() {
+    private boolean isOnSoulFire() {
         BlockPos pos = blockPosition();
-        for (BlockPos nearby : BlockPos.betweenClosed(pos.offset(-5, -5, -5), pos.offset(5, 5, 5))) {
-            if (level().getBlockState(nearby).is(corundum.rubinated_nether.content.RNTags.Blocks.CRYSTALLIZATION_CATALYST)) {
-                return true;
-            }
-        }
-        return false;
+        return TarnishingBronze.isSoulFire(level().getBlockState(pos))
+                || TarnishingBronze.isSoulFire(level().getBlockState(pos.below()));
     }
 
     @Override
@@ -114,11 +113,6 @@ public abstract class TarnishingEntity extends Monster {
                             level().addFreshEntity(powder);
                         }
                     }
-            } else if (this.getTarnishLevel().equals(TarnishStage.CRYSTALLIZED)) {
-                if (random.nextFloat() < 0.05f) {
-                    this.setTarnishLevel(TarnishStage.UNAFFECTED);
-                    handleVFX(player);
-                }
             }
         }
     }
@@ -141,7 +135,7 @@ public abstract class TarnishingEntity extends Monster {
             }
         }
 
-        if (stack.is(Items.HONEYCOMB) && !isWaxed()) {
+        if (stack.is(RNTags.Items.WAX) && !isWaxed()) {
             setWaxed(true);
             if (!player.isCreative()) stack.shrink(1);
             this.level().playSound(player, blockPosition(), SoundEvents.HONEYCOMB_WAX_ON, SoundSource.PLAYERS, 1.0F, 0.8F);
@@ -192,7 +186,7 @@ public abstract class TarnishingEntity extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Waxed", isWaxed());
-        tag.putInt("TarnishStage", this.getTarnishLevel().getId());
+        tag.putByte("TarnishStage", (byte) this.getTarnishLevel().getId());
     }
 
     @Override
@@ -212,7 +206,7 @@ public abstract class TarnishingEntity extends Monster {
                     tarnishTimer = 0;
                 }
             }
-            if (isNearCatalyst()) {
+            if (isOnSoulFire()) {
                 tarnishTimer++;
                 if (tarnishTimer >= getTarnishInterval(current)) {
                     setTarnishLevel(TarnishStage.CRYSTALLIZED);

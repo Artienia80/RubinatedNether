@@ -1,0 +1,108 @@
+{
+  "variants": {
+    "facing=up,stage=0": {
+      "model": "rubinated_nether:block/blood_blossom_empty"
+    },
+    "facing=up,stage=1": {
+      "model": "rubinated_nether:block/blood_blossom_flower"
+    },
+    "facing=up,stage=2": {
+      "model": "rubinated_nether:block/blood_blossom_half"
+    },
+    "facing=up,stage=3": {
+      "model": "rubinated_nether:block/blood_blossom_full"
+    },
+    "facing=down,stage=0": {
+      "model": "rubinated_nether:block/blood_blossom_empty",
+      "x": 180
+    },
+    "facing=down,stage=1": {
+      "model": "rubinated_nether:block/blood_blossom_flower",
+      "x": 180
+    },
+    "facing=down,stage=2": {
+      "model": "rubinated_nether:block/blood_blossom_half",
+      "x": 180
+    },
+    "facing=down,stage=3": {
+      "model": "rubinated_nether:block/blood_blossom_full",
+      "x": 180
+    },
+    "facing=north,stage=0": {
+      "model": "rubinated_nether:block/blood_blossom_empty",
+      "x": 90
+    },
+    "facing=north,stage=1": {
+      "model": "rubinated_nether:block/blood_blossom_flower",
+      "x": 90
+    },
+    "facing=north,stage=2": {
+      "model": "rubinated_nether:block/blood_blossom_half",
+      "x": 90
+    },
+    "facing=north,stage=3": {
+      "model": "rubinated_nether:block/blood_blossom_full",
+      "x": 90
+    },
+    "facing=east,stage=0": {
+      "model": "rubinated_nether:block/blood_blossom_empty",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,stage=1": {
+      "model": "rubinated_nether:block/blood_blossom_flower",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,stage=2": {
+      "model": "rubinated_nether:block/blood_blossom_half",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,stage=3": {
+      "model": "rubinated_nether:block/blood_blossom_full",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south,stage=0": {
+      "model": "rubinated_nether:block/blood_blossom_empty",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,stage=1": {
+      "model": "rubinated_nether:block/blood_blossom_flower",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,stage=2": {
+      "model": "rubinated_nether:block/blood_blossom_half",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,stage=3": {
+      "model": "rubinated_nether:block/blood_blossom_full",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,stage=0": {
+      "model": "rubinated_nether:block/blood_blossom_empty",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,stage=1": {
+      "model": "rubinated_nether:block/blood_blossom_flower",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,stage=2": {
+      "model": "rubinated_nether:block/blood_blossom_half",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,stage=3": {
+      "model": "rubinated_nether:block/blood_blossom_full",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

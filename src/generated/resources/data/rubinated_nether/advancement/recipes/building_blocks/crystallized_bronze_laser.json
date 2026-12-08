@@ -1,6 +1,16 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
+    "has_crystallized_bronze_blight": {
+      "conditions": {
+        "items": [
+          {
+            "items": "rubinated_nether:crystallized_bronze_blight"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
     "has_crystallized_bronze_block": {
       "conditions": {
         "items": [
@@ -11,21 +21,11 @@
       },
       "trigger": "minecraft:inventory_changed"
     },
-    "has_crystallized_bronze_crystal": {
+    "has_nether_morion": {
       "conditions": {
         "items": [
           {
-            "items": "rubinated_nether:crystallized_bronze_crystal"
-          }
-        ]
-      },
-      "trigger": "minecraft:inventory_changed"
-    },
-    "has_glowstone": {
-      "conditions": {
-        "items": [
-          {
-            "items": "minecraft:glowstone"
+            "items": "rubinated_nether:nether_morion"
           }
         ]
       },
@@ -62,9 +62,9 @@
     [
       "has_the_recipe",
       "has_ruby_block",
-      "has_crystallized_bronze_crystal",
+      "has_crystallized_bronze_blight",
       "has_redstone",
-      "has_glowstone",
+      "has_nether_morion",
       "has_crystallized_bronze_block"
     ]
   ],

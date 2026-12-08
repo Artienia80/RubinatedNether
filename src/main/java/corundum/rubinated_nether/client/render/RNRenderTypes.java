@@ -1,11 +1,15 @@
 package corundum.rubinated_nether.client.render;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import corundum.rubinated_nether.RubinatedNether;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
 
 public class RNRenderTypes extends RenderType {
@@ -22,6 +26,115 @@ public class RNRenderTypes extends RenderType {
 		super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setupState, clearState);
 	}
 
+	private static ShaderInstance primordialDepthShader;
+	private static ShaderInstance primordialFabShader;
+	private static ShaderInstance primordialFancyShader;
+	private static ShaderInstance primordialFastShader;
+	private static VertexBuffer primordialBuffer;
+
+	public static void setPrimordialRubinateDepthShader(ShaderInstance shader) {
+		primordialDepthShader = shader;
+	}
+
+	public static void setPrimordialRubinateFabShader(ShaderInstance shader) {
+		primordialFabShader = shader;
+	}
+
+	public static ShaderInstance getPrimordialRubinateFabShader() {
+		return primordialFabShader;
+	}
+
+	public static void setPrimordialRubinateFancyShader(ShaderInstance shader) {
+		primordialFancyShader = shader;
+	}
+
+	public static ShaderInstance getPrimordialRubinateFancyShader() {
+		return primordialFancyShader;
+	}
+
+	public static void setPrimordialRubinateFastShader(ShaderInstance shader) {
+		primordialFastShader = shader;
+	}
+
+	public static ShaderInstance getPrimordialRubinateFastShader() {
+		return primordialFastShader;
+	}
+
+	private static final class DepthFirst extends RenderType {
+		private final RenderType depthPass;
+		private final RenderType colorPass;
+
+		private DepthFirst(String name, RenderType depthPass, RenderType colorPass) {
+			super(name, DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS, SMALL_BUFFER_SIZE, false, false, () -> {
+			}, () -> {
+			});
+			this.depthPass = depthPass;
+			this.colorPass = colorPass;
+		}
+
+		@Override
+		public void draw(MeshData meshData) {
+			if (primordialBuffer == null) {
+				primordialBuffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+			}
+			primordialBuffer.bind();
+			primordialBuffer.upload(meshData);
+			this.depthPass.setupRenderState();
+			primordialBuffer.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+			this.depthPass.clearRenderState();
+			this.colorPass.setupRenderState();
+			primordialBuffer.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+			this.colorPass.clearRenderState();
+			VertexBuffer.unbind();
+		}
+	}
+
+	private static final RenderType PRIMORDIAL_DEPTH_PASS = RenderType.create(
+			"rubinated_nether:primordial_rubinate_depth",
+			DefaultVertexFormat.POSITION,
+			VertexFormat.Mode.QUADS,
+			SMALL_BUFFER_SIZE,
+			false,
+			false,
+			CompositeState.builder()
+					.setShaderState(new ShaderStateShard(() -> primordialDepthShader))
+					.setWriteMaskState(DEPTH_WRITE)
+					.createCompositeState(false)
+	);
+
+	private static RenderType primordialColorPass(String name, java.util.function.Supplier<ShaderInstance> shader) {
+		return RenderType.create(
+				"rubinated_nether:" + name + "_color",
+				DefaultVertexFormat.POSITION,
+				VertexFormat.Mode.QUADS,
+				SMALL_BUFFER_SIZE,
+				false,
+				false,
+				CompositeState.builder()
+						.setShaderState(new ShaderStateShard(shader))
+						.setWriteMaskState(COLOR_WRITE)
+						.createCompositeState(false)
+		);
+	}
+
+	public static final RenderType PRIMORDIAL_RUBINATE_FAB = new DepthFirst(
+			"rubinated_nether:primordial_rubinate_fab",
+			PRIMORDIAL_DEPTH_PASS,
+			primordialColorPass("primordial_rubinate_fab", () -> primordialFabShader)
+	);
+
+	public static final RenderType PRIMORDIAL_RUBINATE_FANCY = new DepthFirst(
+			"rubinated_nether:primordial_rubinate_fancy",
+			PRIMORDIAL_DEPTH_PASS,
+			primordialColorPass("primordial_rubinate_fancy", () -> primordialFancyShader)
+	);
+
+	public static final RenderType PRIMORDIAL_RUBINATE_FAST = new DepthFirst(
+			"rubinated_nether:primordial_rubinate_fast",
+			PRIMORDIAL_DEPTH_PASS,
+			primordialColorPass("primordial_rubinate_fast", () -> primordialFastShader)
+	);
+
 	public static final RenderType LASER_BEAM = createRenderType(
 			"laser_beam",
 			BronzeLaserRenderer.LASER_TEXTURE
@@ -30,16 +143,6 @@ public class RNRenderTypes extends RenderType {
 	public static final RenderType LASER_BEAM_GRAYSCALE = createRenderType(
 			"laser_beam_grayscale",
 			BronzeLaserRenderer.LASER_TEXTURE_GREYSCALE
-	);
-
-	public static final RenderType COPPER_LASER_BEAM = createRenderType(
-			"copper_laser_beam",
-			CopperLaserRenderer.LASER_TEXTURE
-	);
-
-	public static final RenderType COPPER_LASER_BEAM_GRAYSCALE = createRenderType(
-			"copper_laser_beam_grayscale",
-			CopperLaserRenderer.LASER_TEXTURE_GREYSCALE
 	);
 
 	private static final ResourceLocation RUBINATED_GLINT_ITEM_TEXTURE =

@@ -11,9 +11,10 @@ import corundum.rubinated_nether.content.items.WaxableBlockItem;
 import corundum.rubinated_nether.utils.BEBlock;
 import corundum.rubinated_nether.utils.RNConfig;
 import corundum.rubinated_nether.utils.TickableBlockEntity;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -29,6 +30,8 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -68,15 +71,24 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
     public static final BooleanProperty WAXED = TarnishingBronze.WAXED;
     public static final IntegerProperty SIGNAL_STRENGTH = IntegerProperty.create("signal_strength", 0, 15);
 
+    public static final int DISPENSER_PULSE_TICKS = 40;
+
+    private static final int DISPENSER_PULSE_SIGNAL = 15;
+    private static final String FORCED_UNTIL_TAG = "forced_power_until";
+
     private static final double GEYSER_IMPULSE = 0.2;
     private static final double GEYSER_BASE_MAX_SPEED = 0.3;
     private static final double GEYSER_MAX_SPEED_PER_BLOCK = 0.1;
     private static final double ANTI_GRAVITY_LIFT = 0.10;
+
+    private static final double PROJECTILE_BOOST_AT_FULL = 2.4;
+
+    private static final float HIGH_DAMAGE_MULTIPLIER = 2.0f;
     private static final Predicate<Entity> LAUNCH_PREDICATE = EntitySelector.NO_SPECTATORS.and(Entity::isAlive);
 
     private final TarnishStage tarnishStage;
 
-    public TarnishingBronzeVentBlock(TarnishStage tarnishStage, BlockBehaviour.Properties properties) {
+    public TarnishingBronzeVentBlock(TarnishStage tarnishStage, Properties properties) {
         super(properties);
         this.tarnishStage = tarnishStage;
         this.registerDefaultState(
@@ -112,7 +124,7 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
         if (level.isClientSide()) return;
         if (tarnishStage == TarnishStage.CRYSTALLIZED) return;
 
-        int signal = level.getBestNeighborSignal(pos);
+        int signal = effectiveSignal(level, pos);
         boolean powered = signal > 0;
         boolean signalChanged = state.getValue(POWERED) != powered || state.getValue(SIGNAL_STRENGTH) != signal;
 
@@ -139,7 +151,7 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
             return;
         }
 
-        int signal = level.getBestNeighborSignal(pos);
+        int signal = effectiveSignal(level, pos);
         if (signal > 0) {
             BlockState newState = state.setValue(POWERED, true).setValue(SIGNAL_STRENGTH, signal);
             level.setBlock(pos, newState, Block.UPDATE_ALL);
@@ -164,6 +176,15 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
             return;
         }
 
+        VentBlockEntity pulseEntity = ventEntity(level, pos);
+        if (pulseEntity != null && pulseEntity.forcedUntil != 0) {
+            if (pulseEntity.forcedUntil <= level.getGameTime()) {
+                pulseEntity.forcedUntil = 0;
+                pulseEntity.setChanged();
+            }
+            state = syncPower(level, pos, state);
+        }
+
         if (!state.getValue(POWERED)) return;
         if (getLaunchImpulse() <= 0) return;
 
@@ -174,8 +195,13 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
         int front = result.getLeft();
         int back = result.getRight();
 
-        if (front > 0 && checkMagmaBlock(level, pos, facing.getOpposite(), back) && isDamageTick(level, pos)) {
-            dealSteamDamage(level, pos, facing, signalRange, front);
+        HeatSource source = front > 0 ? getHeatSource(level, pos, facing, back) : HeatSource.NONE;
+        if (source != HeatSource.NONE && isDamageTick(level, pos)) {
+            if (source.isHot()) {
+                dealSteamDamage(level, pos, facing, signalRange, front, source.damageMultiplier());
+            } else {
+                dealIceDamage(level, pos, facing, signalRange, front, source.damageMultiplier());
+            }
         }
 
         level.scheduleTick(pos, this, 1);
@@ -183,35 +209,77 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        BlockState curState = level.getBlockState(pos);
-        if (!(curState.getBlock() instanceof TarnishingBronzeVentBlock ventBlock)) return;
+        if (!(state.getBlock() instanceof TarnishingBronzeVentBlock vent)) return;
 
-        Direction facing = curState.getValue(FACING);
+        Direction facing = state.getValue(FACING);
 
-        if (ventBlock.getAge() == TarnishStage.CRYSTALLIZED) {
+        if (vent.getAge() == TarnishStage.CRYSTALLIZED) {
             if (isFaceBlocked(level, pos, facing)) return;
-            AABB detectionBox = buildDetectionAABB(pos, facing, RNConfig.crystallizedVentRange);
-            List<LivingEntity> entities = level.getEntitiesOfClass(LivingEntity.class, detectionBox);
-            if (entities.isEmpty()) return;
-            int smokeRange = calculateSmokeRange(level, pos, facing, RNConfig.crystallizedVentRange);
+            int range = RNConfig.crystallizedVentRange;
+            if (level.getEntitiesOfClass(LivingEntity.class, buildDetectionAABB(pos, facing, range)).isEmpty()) return;
+            int smokeRange = calculateSmokeRange(level, pos, facing, range);
             if (smokeRange <= 0) return;
-            spawnSteamParticles(level, pos, facing, RNConfig.crystallizedVentRange / 40.0, 1.0, random);
+            spawnSteamColumn(level, pos, facing, smokeRange, false, 1.5, HeatSource.HOT_LOW, random);
             return;
         }
 
-        if (!curState.getValue(POWERED)) return;
-        int signalRange = curState.getValue(SIGNAL_STRENGTH);
-        if (signalRange <= 0) return;
+        if (!state.getValue(POWERED)) return;
+        int signal = state.getValue(SIGNAL_STRENGTH);
+        if (signal <= 0) return;
 
-        var result = getRanges(level, pos, curState);
-        int front = result.getKey();
-        int back = result.getValue();
+        var ranges = vent.getRanges(level, pos, state);
+        int front = ranges.getLeft();
+        int back = ranges.getRight();
+        double density = vent.getSteamDensity(signal);
 
         if (front > 0)
-            spawnSteamParticles(level, pos, facing, signalRange / 40.0, 1.0, random);
+            spawnSteamColumn(level, pos, facing, front, false, density, vent.getHeatSource(level, pos, facing, back), random);
 
         if (back > 0)
-            spawnSteamParticles(level, pos, facing.getOpposite(), -(signalRange / 40.0), back, random);
+            spawnSteamColumn(level, pos, facing.getOpposite(), back, true, density * 0.6, HeatSource.NONE, random);
+    }
+
+    public enum HeatSource {
+        NONE, HOT_LOW, HOT_HIGH, COLD_LOW, COLD_HIGH;
+
+        public boolean isHot()  { return this == HOT_LOW || this == HOT_HIGH; }
+        public boolean isCold() { return this == COLD_LOW || this == COLD_HIGH; }
+        public boolean isHigh() { return this == HOT_HIGH || this == COLD_HIGH; }
+        public float damageMultiplier() { return isHigh() ? HIGH_DAMAGE_MULTIPLIER : 1.0f; }
+    }
+
+    private static HeatSource classify(BlockState state) {
+        if (state.is(RNTags.Blocks.VENT_HOT_HIGH))  return HeatSource.HOT_HIGH;
+        if (state.is(RNTags.Blocks.VENT_COLD_HIGH)) return HeatSource.COLD_HIGH;
+        if (state.is(RNTags.Blocks.VENT_HOT_LOW))   return HeatSource.HOT_LOW;
+        if (state.is(RNTags.Blocks.VENT_COLD_LOW))  return HeatSource.COLD_LOW;
+        return HeatSource.NONE;
+    }
+
+    public HeatSource getHeatSource(Level level, BlockPos pos, Direction facing, int back) {
+        if (getLaunchImpulse() <= 0) return HeatSource.NONE;
+
+        Direction behind = facing.getOpposite();
+        HeatSource adjacent = classify(level.getBlockState(pos.relative(behind)));
+
+        BlockState endState = level.getBlockState(pos.relative(behind, back + 1));
+        HeatSource end = endState.is(RNTags.Blocks.SMOKE_PASSTHROUGH) ? HeatSource.NONE : classify(endState);
+
+        if (end != HeatSource.NONE && (adjacent == HeatSource.NONE || (end.isHigh() && !adjacent.isHigh()))) {
+            return end;
+        }
+        return adjacent;
+    }
+
+    private double getSteamDensity(int signal) {
+        double tarnish = switch (tarnishStage) {
+            case UNAFFECTED   -> 0.5;
+            case DISCOLORED   -> 0.75;
+            case CORRODED     -> 1.0;
+            case TARNISHED    -> 1.25;
+            case CRYSTALLIZED -> 1.0;
+        };
+        return tarnish * (0.6 + 0.8 * signal / 15.0);
     }
 
     private Pair<Integer, Integer> getRanges(Level level, BlockPos pos, BlockState state) {
@@ -227,35 +295,85 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
         return Pair.of(front, back);
     }
 
-    private static void spawnSteamParticles(Level level,
-                                            BlockPos pos, Direction facing,
-                                            double initialSpeed, double spawnOffset, RandomSource random) {
-        double ox = pos.getX() + 0.5;
-        double oy = pos.getY() + 0.5;
-        double oz = pos.getZ() + 0.5;
-        double dx = facing.getStepX();
-        double dy = facing.getStepY();
-        double dz = facing.getStepZ();
+    private static final double STEAM_DRIFT_PER_SPEED = 40.0;
+    private static final double MOUTH_RADIUS = 0.33;
 
-        double rawCount = RNConfig.ventSmokeParticleMultiplier;
-        int baseCount = (int) rawCount;
-        if (random.nextDouble() < (rawCount - baseCount)) baseCount++;
+    private static void spawnSteamColumn(Level level, BlockPos pos, Direction column, int range,
+                                         boolean inward, double density, HeatSource source, RandomSource random) {
+        int count = randomRound(density * RNConfig.ventSmokeParticleMultiplier, random);
+        if (count <= 0) return;
 
-        for (int i = 0; i < baseCount; i++) {
-            double sx = facing.getAxis() != Direction.Axis.X ? (random.nextDouble() - 0.5) * 0.8 : 0;
-            double sy = facing.getAxis() != Direction.Axis.Y ? (random.nextDouble() - 0.5) * 0.8 : 0;
-            double sz = facing.getAxis() != Direction.Axis.Z ? (random.nextDouble() - 0.5) * 0.8 : 0;
+        Vec3 centre = Vec3.atCenterOf(pos);
+        Vec3 axis = Vec3.atLowerCornerOf(column.getNormal());
+        Vec3[] cross = perpendiculars(column.getAxis());
 
-            double vx = dx * initialSpeed + (random.nextDouble() - 0.5) * 0.01;
-            double vy = dy * initialSpeed + (random.nextDouble() - 0.5) * 0.01;
-            double vz = dz * initialSpeed + (random.nextDouble() - 0.5) * 0.01;
+        var type = switch (source) {
+            case HOT_LOW -> RNParticleTypes.STEAM_HOT.get();
+            case HOT_HIGH -> RNParticleTypes.STEAM_HOT_HIGH.get();
+            case COLD_LOW -> RNParticleTypes.STEAM_COLD.get();
+            case COLD_HIGH -> RNParticleTypes.STEAM_COLD_HIGH.get();
+            case NONE -> RNParticleTypes.STEAM.get();
+        };
 
-            level.addParticle(RNParticleTypes.STEAM.get(), true,
-                    ox + dx * spawnOffset + sx,
-                    oy + dy * spawnOffset + sy,
-                    oz + dz * spawnOffset + sz,
-                    vx, vy, vz);
+        for (int i = 0; i < count; i++) {
+            double angle = random.nextDouble() * Math.PI * 2.0;
+            double radius = MOUTH_RADIUS * Math.sqrt(random.nextDouble());
+            Vec3 offset = cross[0].scale(Math.cos(angle) * radius).add(cross[1].scale(Math.sin(angle) * radius));
+
+            double stagger = random.nextDouble() * 0.4;
+            double start = inward ? 0.5 + range - stagger : 0.5 + stagger;
+            double travel = Math.max(0.25, range - stagger);
+            double speed = travel / STEAM_DRIFT_PER_SPEED * (0.85 + random.nextDouble() * 0.3);
+
+            Vec3 spawn = centre.add(axis.scale(start)).add(offset);
+            Vec3 velocity = axis.scale(inward ? -speed : speed)
+                    .add((random.nextDouble() - 0.5) * 0.01, (random.nextDouble() - 0.5) * 0.01, (random.nextDouble() - 0.5) * 0.01);
+
+            level.addParticle(type, true, spawn.x, spawn.y, spawn.z, velocity.x, velocity.y, velocity.z);
         }
+
+        if (inward || source == HeatSource.NONE) return;
+
+        if (!source.isHigh()) {
+
+            if (random.nextDouble() < 0.12 * density) {
+                Vec3 mouth = centre.add(axis.scale(0.55));
+                Vec3 drift = axis.scale(0.04 + random.nextDouble() * 0.04);
+                level.addParticle(source.isHot() ? ParticleTypes.SMALL_FLAME : ParticleTypes.SNOWFLAKE,
+                        mouth.x + (random.nextDouble() - 0.5) * 0.4,
+                        mouth.y + (random.nextDouble() - 0.5) * 0.4,
+                        mouth.z + (random.nextDouble() - 0.5) * 0.4,
+                        drift.x, drift.y, drift.z);
+            }
+            return;
+        }
+
+        int accents = randomRound(density * 1.6, random);
+        for (int i = 0; i < accents; i++) {
+            double along = 0.55 + random.nextDouble() * Math.max(0.3, range * 0.8);
+            Vec3 at = centre.add(axis.scale(along))
+                    .add(cross[0].scale((random.nextDouble() - 0.5) * 0.5))
+                    .add(cross[1].scale((random.nextDouble() - 0.5) * 0.5));
+            Vec3 drift = axis.scale(0.05 + random.nextDouble() * 0.07);
+
+            var accent = source.isHot()
+                    ? (random.nextDouble() < 0.2 ? ParticleTypes.LAVA : random.nextDouble() < 0.5 ? ParticleTypes.FLAME : ParticleTypes.SMALL_FLAME)
+                    : (random.nextDouble() < 0.2 ? ParticleTypes.CLOUD : ParticleTypes.SNOWFLAKE);
+            level.addParticle(accent, at.x, at.y, at.z, drift.x, drift.y, drift.z);
+        }
+    }
+
+    private static Vec3[] perpendiculars(Direction.Axis axis) {
+        return switch (axis) {
+            case X -> new Vec3[]{ new Vec3(0, 1, 0), new Vec3(0, 0, 1) };
+            case Y -> new Vec3[]{ new Vec3(1, 0, 0), new Vec3(0, 0, 1) };
+            case Z -> new Vec3[]{ new Vec3(1, 0, 0), new Vec3(0, 1, 0) };
+        };
+    }
+
+    private static int randomRound(double value, RandomSource random) {
+        int whole = (int) value;
+        return random.nextDouble() < value - whole ? whole + 1 : whole;
     }
 
     private void checkAndFireCrystallized(BlockState state, ServerLevel level, BlockPos pos) {
@@ -308,23 +426,19 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
         return maxRange;
     }
 
-
-    public static boolean checkMagmaBlock(Level level, BlockPos pos, Direction facing, int range) {
-        BlockPos.MutableBlockPos cursor = pos.mutable();
-        cursor.move(facing, range + 1);
-        BlockState state = level.getBlockState(cursor);
-        return state.is(Blocks.MAGMA_BLOCK);
-    }
-
     private static VoxelShape rotateSmokeShape(Direction facing) {
         return switch (facing.getAxis()) {
-            case Z -> Shapes.box(0.125, 0.125, 0, 0.875, 0.875, 1); // was 0.3/0.7
+            case Z -> Shapes.box(0.125, 0.125, 0, 0.875, 0.875, 1);
             case X -> Shapes.box(0, 0.125, 0.125, 1, 0.875, 0.875);
             case Y -> Shapes.box(0.125, 0, 0.125, 0.875, 1, 0.875);
         };
     }
 
     private void dealSteamDamage(ServerLevel level, BlockPos pos, Direction facing, int signal, int smokeRange) {
+        dealSteamDamage(level, pos, facing, signal, smokeRange, 1.0f);
+    }
+
+    private void dealSteamDamage(ServerLevel level, BlockPos pos, Direction facing, int signal, int smokeRange, float multiplier) {
         if (signal <= 0 || smokeRange <= 0) return;
         AABB steamBox = buildDetectionAABB(pos, facing, smokeRange);
         List<LivingEntity> entities = level.getEntitiesOfClass(LivingEntity.class, steamBox);
@@ -332,11 +446,23 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
         for (LivingEntity entity : entities) {
             double dist = distanceAlongFacing(pos, BlockPos.containing(entity.position()), facing);
             if (dist < 0 || dist >= smokeRange) continue;
-            float damage = (float) (signal - dist) / 3.0f;
+            float damage = (float) (signal - dist) / 3.0f * multiplier;
             if (damage > 0) entity.hurt(level.damageSources().inFire(), damage);
         }
     }
 
+    private void dealIceDamage(ServerLevel level, BlockPos pos, Direction facing, int signal, int smokeRange, float multiplier) {
+        if (signal <= 0 || smokeRange <= 0) return;
+        AABB iceBox = buildDetectionAABB(pos, facing, smokeRange);
+        List<LivingEntity> entities = level.getEntitiesOfClass(LivingEntity.class, iceBox);
+
+        for (LivingEntity entity : entities) {
+            double dist = distanceAlongFacing(pos, BlockPos.containing(entity.position()), facing);
+            if (dist < 0 || dist >= smokeRange) continue;
+            float damage = (float) (signal - dist) / 3.0f * multiplier;
+            if (damage > 0) entity.hurt(level.damageSources().freeze(), damage);
+        }
+    }
 
     static void launchTick(Level level, BlockPos pos, BlockState state) {
         if (!(state.getBlock() instanceof TarnishingBronzeVentBlock vent)) return;
@@ -353,7 +479,6 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
         if (ranges.getRight() > 0)
             launchColumn(level, pos, facing.getOpposite(), facing, ranges.getRight(), impulse);
     }
-
 
     private static void launchColumn(Level level, BlockPos pos, Direction column, Direction flow, int range, double impulse) {
         Vec3 columnDir = Vec3.atLowerCornerOf(column.getNormal());
@@ -400,10 +525,89 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
         return Math.floorMod(level.getGameTime() + pos.hashCode(), 20L) == 0;
     }
 
+    private static VentBlockEntity ventEntity(Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof VentBlockEntity be ? be : null;
+    }
+
+    private static int effectiveSignal(Level level, BlockPos pos) {
+        int signal = level.getBestNeighborSignal(pos);
+        VentBlockEntity be = ventEntity(level, pos);
+        boolean pulsed = be != null && be.forcedUntil > level.getGameTime();
+        return pulsed ? Math.max(signal, DISPENSER_PULSE_SIGNAL) : signal;
+    }
+
+    private static BlockState syncPower(Level level, BlockPos pos, BlockState state) {
+        int signal = effectiveSignal(level, pos);
+        boolean powered = signal > 0;
+        if (state.getValue(POWERED) != powered || state.getValue(SIGNAL_STRENGTH) != signal) {
+            state = state.setValue(POWERED, powered).setValue(SIGNAL_STRENGTH, signal);
+            level.setBlock(pos, state, Block.UPDATE_ALL);
+        }
+        return state;
+    }
+
+    public void pulseFromDispenser(Level level, BlockPos pos, BlockState state) {
+        if (level.isClientSide() || tarnishStage == TarnishStage.CRYSTALLIZED || getLaunchImpulse() <= 0) return;
+        VentBlockEntity be = ventEntity(level, pos);
+        if (be == null) return;
+
+        be.forcedUntil = level.getGameTime() + DISPENSER_PULSE_TICKS;
+        be.setChanged();
+
+        syncPower(level, pos, state);
+        if (!level.getBlockTicks().hasScheduledTick(pos, this)) {
+            level.scheduleTick(pos, this, 1);
+        }
+    }
+
+    public int getFrontRange(Level level, BlockPos pos, BlockState state) {
+        return getRanges(level, pos, state).getLeft();
+    }
+
+    public int simulateLift(Level level, BlockPos pos, BlockState state, double neededHeight) {
+        if (!isPushingActive(state)) return -1;
+        int range = getFrontRange(level, pos, state);
+        if (range <= 0) return -1;
+
+        double impulse = getLaunchImpulse();
+        double strength = impulse / GEYSER_IMPULSE;
+        double push = impulse + ANTI_GRAVITY_LIFT * strength;
+        double maxSpeed = (GEYSER_BASE_MAX_SPEED + range * GEYSER_MAX_SPEED_PER_BLOCK) * strength;
+
+        double y = 0.0;
+        double vy = 0.0;
+        boolean reached = false;
+        for (int tick = 1; tick <= 400; tick++) {
+            if (y < range && vy < maxSpeed) vy += push;
+            y += vy;
+            vy = (vy - 0.08) * 0.98;
+            if (y < 0.0) {
+                y = 0.0;
+                vy = 0.0;
+            }
+            if (y >= neededHeight) {
+                reached = true;
+            } else if (reached) {
+                return tick;
+            }
+        }
+        return reached ? 400 : -1;
+    }
+
+    public boolean isPushingActive(BlockState state) {
+        return state.getValue(POWERED) && getLaunchImpulse() > 0;
+    }
+
+    public double getProjectileBoost(Level level, BlockPos pos, BlockState state) {
+        double strength = getLaunchImpulse() / GEYSER_IMPULSE;
+        double signal = state.getValue(SIGNAL_STRENGTH) / 15.0;
+        return PROJECTILE_BOOST_AT_FULL * strength * (0.5 + 0.5 * signal);
+    }
+
     private double getLaunchImpulse() {
         return switch (tarnishStage) {
-            case UNAFFECTED,
-                 CRYSTALLIZED -> 0.0;
+            case CRYSTALLIZED -> 0.0;
+            case UNAFFECTED   -> GEYSER_IMPULSE * 0.125;
             case DISCOLORED   -> GEYSER_IMPULSE * 0.25;
             case CORRODED     -> GEYSER_IMPULSE * 0.5;
             case TARNISHED    -> GEYSER_IMPULSE;
@@ -425,7 +629,12 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
     @Override
     public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (state.getValue(WAXED)) return;
-        this.changeOverTime(state, level, pos, random);
+
+        if (TarnishingBronze.isOverSoulFire(level, pos)) {
+            this.getCrystallized(state).ifPresent(next -> level.setBlockAndUpdate(pos, next));
+        } else {
+            this.changeOverTime(state, level, pos, random);
+        }
     }
 
     @Override
@@ -463,10 +672,24 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
         return VentBlockEntity.class;
     }
 
-
     public static class VentBlockEntity extends BlockEntity implements TickableBlockEntity {
+
+        private long forcedUntil;
+
         public VentBlockEntity(BlockPos pos, BlockState state) {
             super(RNBlockEntities.BRONZE_VENT.get(), pos, state);
+        }
+
+        @Override
+        protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+            super.saveAdditional(tag, registries);
+            if (forcedUntil != 0) tag.putLong(FORCED_UNTIL_TAG, forcedUntil);
+        }
+
+        @Override
+        protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+            super.loadAdditional(tag, registries);
+            forcedUntil = tag.getLong(FORCED_UNTIL_TAG);
         }
 
         @Override
@@ -476,5 +699,15 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
 
         @Override
         public void tick() {}
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 }

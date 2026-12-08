@@ -1,0 +1,604 @@
+const vec3 BASE = vec3(0.1400, 0.0200, 0.0400);
+
+const vec3[] COLORS = vec3[](
+    vec3(0.9500, 0.1000, 0.1400),
+    vec3(1.0000, 0.1800, 0.1200),
+    vec3(0.8500, 0.0800, 0.1800),
+    vec3(0.6500, 0.0500, 0.1000),
+    vec3(1.0000, 0.2500, 0.1500),
+    vec3(0.9000, 0.1200, 0.2200),
+    vec3(0.7500, 0.0700, 0.2000),
+    vec3(1.0000, 0.1400, 0.1800)
+);
+
+const float[] SCALE = float[](2.0, 2.0, 2.0, 2.0, 3.0, 3.0, 3.0, 4.0);
+const float[] LENS = float[](200.0, 250.0, 300.0, 400.0, 500.0, 600.0);
+const float[] INV_LENS = float[](1.0 / 200.0, 1.0 / 250.0, 1.0 / 300.0, 1.0 / 400.0, 1.0 / 500.0, 1.0 / 600.0);
+const float[] CYCLES = float[](120.0, 96.0, 80.0, 60.0, 48.0, 40.0);
+const float[] INV_CYCLES = float[](1.0 / 120.0, 1.0 / 96.0, 1.0 / 80.0, 1.0 / 60.0, 1.0 / 48.0, 1.0 / 40.0);
+const int[] SCALE_IDX = int[](0, 0, 0, 0, 1, 1, 1, 2);
+const uvec2[] GLYPHS = uvec2[](
+    uvec2(32256u, 8257536u),
+    uvec2(2017476608u, 8273984u),
+    uvec2(2118271488u, 8274498u),
+    uvec2(503448064u, 8258050u),
+    uvec2(2017492480u, 8273984u),
+    uvec2(2118286848u, 8274498u),
+    uvec2(503479808u, 8258050u),
+    uvec2(2017492480u, 4210752u),
+    uvec2(2118286848u, 4342338u),
+    uvec2(503479808u, 131586u),
+    uvec2(1111653888u, 1582116u),
+    uvec2(1077952512u, 8273984u),
+    uvec2(1111638528u, 8274498u),
+    uvec2(33686016u, 8258050u),
+    uvec2(1112305664u, 7359554u),
+    uvec2(1077968384u, 8273984u),
+    uvec2(1111653888u, 8274498u),
+    uvec2(33717760u, 8258050u),
+    uvec2(1111638528u, 1582116u),
+    uvec2(1077968384u, 4210752u),
+    uvec2(1111653888u, 4342338u),
+    uvec2(33717760u, 131586u),
+    uvec2(1077967872u, 1077952576u),
+    uvec2(1111653888u, 33702466u),
+    uvec2(606345216u, 8274498u),
+    uvec2(33701376u, 33686018u),
+    uvec2(404782592u, 943750660u),
+    uvec2(1111653888u, 943750722u),
+    uvec2(204488704u, 943750658u),
+    uvec2(1077952576u, 8142912u),
+    uvec2(1110576640u, 930370u),
+    uvec2(1111622146u, 8274498u),
+    uvec2(33686018u, 4063746u),
+    uvec2(34369536u, 7343106u),
+    uvec2(606345216u, 4342338u),
+    uvec2(1076891136u, 929856u)
+);
+
+const float PI = 3.14159265359;
+const float TAU = 6.28318530718;
+float OCC;
+float FILL;
+bool NO_DOTS;
+
+float PIX;
+
+uint pcg(uint v) {
+    uint s = v * 747796405u + 2891336453u;
+    uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u;
+    return (w >> 22u) ^ w;
+}
+
+uint hash3(uint x, uint y, uint z, uint salt) {
+    return pcg(x * 73856093u + y * 19349663u + z * 83492791u + salt);
+}
+
+const uint[] PRZ = uint[](817759070u, 3911864714u, 2047839475u, 3540083553u, 3637793521u, 2614696773u, 1220186068u, 2158420637u);
+const uint[] PD = uint[](925481064u, 1545893443u, 2958027837u, 2121767226u, 2516632699u, 4065510590u, 3555477399u, 643054526u);
+const uint BG = 4137349425u;
+
+float fatan2(float y, float x) {
+    float ax = abs(x);
+    float ay = abs(y);
+    float a = min(ax, ay) / max(max(ax, ay), 1e-30);
+    float s = a * a;
+    float r = a * (0.9998660 + s * (-0.3302995 + s * (0.1801410 + s * (-0.0851330 + s * 0.0208351))));
+    r = ay > ax ? 1.5707963 - r : r;
+    r = x < 0.0 ? PI - r : r;
+    return y < 0.0 ? -r : r;
+}
+
+float rnd(uint h) {
+    return float(h & 16777215u) / 16777216.0;
+}
+
+const uvec4[] HALO = uvec4[](
+    uvec4(2682779648u, 3758096511u, 33456031u, 0u),
+    uvec4(470220800u, 3890346110u, 33456031u, 0u),
+    uvec4(2632398848u, 3891920511u, 33456031u, 0u),
+    uvec4(2162178048u, 3791158815u, 33456031u, 0u),
+    uvec4(2682779648u, 3890346111u, 33456031u, 0u),
+    uvec4(2682779648u, 3891920511u, 33456031u, 0u),
+    uvec4(2682779648u, 3791158911u, 33456031u, 0u),
+    uvec4(2682779648u, 132249727u, 29388828u, 0u),
+    uvec4(2682779648u, 3891920511u, 30307228u, 0u),
+    uvec4(2682779648u, 3791158911u, 918400u, 0u),
+    uvec4(2682779648u, 3355049599u, 7880463u, 0u),
+    uvec4(470220800u, 3875651696u, 33456031u, 0u),
+    uvec4(2632398848u, 3879325299u, 33456031u, 0u),
+    uvec4(2162178048u, 3761769987u, 33456031u, 0u),
+    uvec4(2680668160u, 3891920511u, 32538399u, 0u),
+    uvec4(2682779648u, 3875651711u, 33456031u, 0u),
+    uvec4(2682779648u, 3879325311u, 33456031u, 0u),
+    uvec4(2682779648u, 3761770111u, 33456031u, 0u),
+    uvec4(2632398848u, 3355049587u, 7880463u, 0u),
+    uvec4(2682779648u, 117555327u, 29388828u, 0u),
+    uvec4(2682779648u, 3879325311u, 30307228u, 0u),
+    uvec4(2682779648u, 3761770111u, 918400u, 0u),
+    uvec4(533196800u, 117555327u, 29388828u, 7u),
+    uvec4(2682779648u, 3879325311u, 940471196u, 0u),
+    uvec4(264364032u, 3891920447u, 33456031u, 0u),
+    uvec4(2414082048u, 3761770047u, 940442496u, 0u),
+    uvec4(2682779648u, 3891854463u, 3791159199u, 3u),
+    uvec4(2682779648u, 3891908223u, 3791159199u, 3u),
+    uvec4(520552448u, 3891854975u, 3791159199u, 3u),
+    uvec4(470221248u, 3338780784u, 33324831u, 0u),
+    uvec4(2413885440u, 3891920511u, 4079519u, 0u),
+    uvec4(2631940110u, 3879325299u, 33456031u, 0u),
+    uvec4(2162178062u, 3761769987u, 16662415u, 0u),
+    uvec4(2680668160u, 3774365311u, 32538399u, 0u),
+    uvec4(264364032u, 3891920447u, 30307228u, 0u),
+    uvec4(2413885440u, 3888246911u, 4079519u, 0u)
+);
+
+bool maskBit(uvec2 m, int x, int y) {
+    if (x < 0 || x > 7 || y < 0 || y > 7) {
+        return false;
+    }
+    int idx = y * 8 + x;
+    return (((idx < 32 ? m.x : m.y) >> uint(idx & 31)) & 1u) == 1u;
+}
+
+bool haloBit(uvec4 m, int x, int y) {
+    if (x < -1 || x > 8 || y < -1 || y > 8) {
+        return false;
+    }
+    int idx = (y + 1) * 10 + (x + 1);
+    uint w = idx < 32 ? m.x : (idx < 64 ? m.y : (idx < 96 ? m.z : m.w));
+    return ((w >> uint(idx & 31)) & 1u) == 1u;
+}
+
+float runeCell(uvec2 gm, uvec4 hm, int gx, int gy, float br, uint hc) {
+    if (maskBit(gm, gx, gy)) {
+        return br;
+    }
+    if (haloBit(hm, gx, gy)) {
+        return 0.08 + 0.18 * rnd(pcg(hc + uint((gx + 1) * 10 + gy + 1) * 2654435761u));
+    }
+    return 0.0;
+}
+
+const mat3[] FRAME = mat3[](
+    mat3(0.0000, 0.0000, -1.0000, -0.7880, 0.6157, 0.0000, 0.6157, 0.7880, 0.0000),
+    mat3(0.8192, 0.0000, -0.5736, -0.3984, 0.7193, -0.5690, 0.4126, 0.6947, 0.5892),
+    mat3(1.0000, 0.0000, -0.0000, -0.0000, 0.6157, -0.7880, 0.0000, 0.7880, 0.6157),
+    mat3(0.5736, -0.0000, 0.8192, 0.5690, 0.7193, -0.3984, -0.5892, 0.6947, 0.4126),
+    mat3(0.0000, -0.0000, 1.0000, 0.7880, 0.6157, -0.0000, -0.6157, 0.7880, 0.0000),
+    mat3(-0.8192, 0.0000, 0.5736, 0.3984, 0.7193, 0.5690, -0.4126, 0.6947, -0.5892),
+    mat3(-1.0000, 0.0000, 0.0000, 0.0000, 0.6157, 0.7880, -0.0000, 0.7880, -0.6157),
+    mat3(-0.5736, 0.0000, -0.8192, -0.5690, 0.7193, 0.3984, 0.5892, 0.6947, -0.4126)
+);
+const float CELL = 34.0;
+#moj_import <rubinated_extra_consts.glsl>
+
+const mat3[] GROUP_ROT = mat3[](
+    mat3(1.0000000, 0.0, 0.0000000, 0.0, 1.0, 0.0, 0.0000000, 0.0, 1.0000000),
+    mat3(0.9238792, 0.0, -0.3826843, 0.0, 1.0, 0.0, 0.3826843, 0.0, 0.9238792),
+    mat3(0.7071055, 0.0, -0.7071081, 0.0, 1.0, 0.0, 0.7071081, 0.0, 0.7071055),
+    mat3(0.3826809, 0.0, -0.9238806, 0.0, 1.0, 0.0, 0.9238806, 0.0, 0.3826809)
+);
+
+mat3 runeGroupRotation(int grp) {
+    return GROUP_ROT[grp];
+}
+
+#ifdef CELL_CACHE
+int CELL_GRP = 0;
+#endif
+
+float runeValueBase(vec3 d, int layer, float occ, uint salt) {
+    float k = SCALE[layer];
+    int si = SCALE_IDX[layer];
+    vec4 sa = ScaleA[si];
+    vec4 sb = ScaleB[si];
+    float TA = sa.x;
+    float invTA = sa.y;
+    float nr = sa.z;
+    float dth = sa.w;
+
+    vec3 dl = d * FRAME[layer];
+    float sinT = length(dl.xy);
+    float theta = acos(clamp(dl.z, -1.0, 1.0));
+    float rowf = theta * sb.x;
+    float row = floor(rowf);
+    if (row < 3.0 || row > nr - 4.0) {
+        return 0.0;
+    }
+    float thMid = (row + 0.5) * dth;
+    float sM = sin(thMid);
+    float nCells = max(1.0, floor(TAU * sM / dth + 0.5));
+    float invN = 1.0 / nCells;
+    float colf = (fatan2(dl.y, dl.x) * (1.0 / TAU) + 0.5) * nCells;
+    float col = min(floor(colf), nCells - 1.0);
+
+    uint hc;
+    float fade;
+    vec2 c;
+    bool cached = false;
+#ifdef CELL_CACHE
+    if (CellOn > 0.5) {
+        vec4 tx = texelFetch(CellData, ivec2(int(col), int(CellRows) * (CELL_GRP * 8 + layer) + int(row)), 0);
+        if (tx.a <= 0.0) {
+            return 0.0;
+        }
+        float hb = floor(tx.a * (1.0 / 65536.0));
+        hc = (uint(tx.z) << 8) | uint(hb);
+        fade = (tx.a - hb * 65536.0) * (1.0 / 65535.0);
+        c = tx.xy;
+        cached = true;
+    }
+#endif
+
+    float fu = colf - col;
+    float fv = rowf - row;
+    float cellW = (TAU * invN) * invTA;
+    float W = cellW * sinT;
+    float H = dth * invTA;
+
+    if (!cached) {
+        float cM = cos(thMid);
+        uint h0 = hash3(uint(int(col)), uint(int(row)), 0u, PRZ[layer] ^ salt);
+        int li = int(h0 % 6u);
+        float len = LENS[li];
+        float a = GameTime * 24000.0 + rnd(pcg(h0 + 7u)) * len;
+        float cidx = floor(a * INV_LENS[li]);
+        float age = a - cidx * len;
+        float cm = cidx - CYCLES[li] * floor(cidx * INV_CYCLES[li]);
+        hc = pcg(h0 ^ (uint(cm) * 2654435761u));
+        if (rnd(hc) >= occ || age >= mix(0.75, 1.0, FILL) * len) {
+            return 0.0;
+        }
+        float sinLo = max(sM * sb.z - abs(cM) * sb.y, 0.0);
+        float wMin = cellW * sinLo;
+        float lim = max(0.0, 0.5 * min(wMin, H) - 6.6);
+        uint hs = pcg(hc + 3u);
+        uint he = pcg(hc + 6u);
+        vec2 s = (vec2(float(hs & 65535u), float(hs >> 16)) * (2.0 / 65536.0) - 1.0) * lim;
+        vec2 e = (vec2(float(he & 65535u), float(he >> 16)) * (2.0 / 65536.0) - 1.0) * lim;
+        c = mix(s, e, min(age / (0.75 * len), 1.0));
+        fade = mix(clamp(1.0 - (age - 0.5 * len) * (4.0 * INV_LENS[li]), 0.0, 1.0), 1.0, FILL);
+    }
+
+    vec2 q = vec2((0.5 - fu) * W - c.x, (fv - 0.5) * H - c.y);
+    if (abs(q.x) >= 9.3 || abs(q.y) >= 9.3) {
+        return 0.0;
+    }
+
+    float cM = cos(thMid);
+    float dd = c.y * TA;
+    float d2 = dd * dd;
+    float sd = dd * (1.0 - d2 * (1.0 / 6.0) * (1.0 - d2 * 0.05));
+    float cd = 1.0 - d2 * 0.5 * (1.0 - d2 * (1.0 / 12.0) * (1.0 - d2 * (1.0 / 30.0)));
+    float sA = sM * cd + cM * sd;
+    float cA = cM * cd - sM * sd;
+
+    float phC = ((col + 0.5) * invN - 0.5) * TAU;
+    float ee = c.x * TA / sM;
+    float e2 = ee * ee;
+    float se = ee * (1.0 - e2 * (1.0 / 6.0) * (1.0 - e2 * 0.05));
+    float ce = 1.0 - e2 * 0.5 * (1.0 - e2 * (1.0 / 12.0) * (1.0 - e2 * (1.0 / 30.0)));
+    float sP = sin(phC);
+    float cP = cos(phC);
+    float sPh = sP * ce - cP * se;
+    float cPh = cP * ce + sP * se;
+
+    vec3 an = FRAME[layer] * vec3(sA * cPh, sA * sPh, cA);
+    float l1s = an.x * an.x + an.z * an.z;
+    float dn = dot(d, an);
+    if (dn <= 0.5) {
+        return 0.0;
+    }
+    float ex;
+    float ey;
+    if (l1s > 1e-12) {
+        float il1 = inversesqrt(l1s);
+        ex = (d.z * an.x - d.x * an.z) * il1;
+        ey = (l1s * d.y - an.y * (an.x * d.x + an.z * d.z)) * il1;
+    } else {
+        ex = d.x;
+        ey = d.z * an.y - d.y * an.z;
+    }
+    vec2 g = vec2(ex, -ey) * (invTA / dn) + 4.0;
+    if (abs(g.x - 4.0) >= 6.5 || abs(g.y - 4.0) >= 6.5) {
+        return 0.0;
+    }
+
+    vec2 hh = vec2(0.5 / k);
+    ivec2 lo = ivec2(floor(g - hh));
+    ivec2 hi = ivec2(floor(g + hh));
+    if (hi.x < -1 || lo.x > 8 || hi.y < -1 || lo.y > 8) {
+        return 0.0;
+    }
+
+    uint hg = pcg(hc + 1u);
+    int gi = int(((hg >> 16) * 36u) >> 16);
+    uvec2 gm = GLYPHS[gi];
+    uvec4 hm = HALO[gi];
+    float br = 0.55 + 0.45 * float(hg & 65535u) * (1.0 / 65536.0);
+
+    vec2 wb = vec2(lo.x == hi.x ? 0.0 : (g.x + hh.x - float(hi.x)) * k,
+                   lo.y == hi.y ? 0.0 : (g.y + hh.y - float(hi.y)) * k);
+    vec2 wa = 1.0 - wb;
+
+    bool splitX = lo.x != hi.x;
+    bool splitY = lo.y != hi.y;
+    float v = runeCell(gm, hm, lo.x, lo.y, br, hc) * wa.x * wa.y;
+    if (splitX) {
+        v += runeCell(gm, hm, hi.x, lo.y, br, hc) * wb.x * wa.y;
+    }
+    if (splitY) {
+        v += runeCell(gm, hm, lo.x, hi.y, br, hc) * wa.x * wb.y;
+        if (splitX) {
+            v += runeCell(gm, hm, hi.x, hi.y, br, hc) * wb.x * wb.y;
+        }
+    }
+    return v * fade;
+}
+
+float runeValue(vec3 d, int layer, float occ) {
+    if (occ <= 0.0) {
+        return 0.0;
+    }
+    return runeValueBase(d, layer, occ, 0u);
+}
+
+const vec3[] AXIS = vec3[](
+    vec3(-0.7165, -0.6250, 0.3099),
+    vec3(0.1978, -0.8750, -0.4419),
+    vec3(0.7738, 0.3750, -0.5106),
+    vec3(-0.4719, -0.1250, -0.8727),
+    vec3(0.3009, 0.8750, 0.3792),
+    vec3(-0.2415, 0.1250, 0.9623),
+    vec3(-0.7709, 0.6250, -0.1231),
+    vec3(0.8760, -0.3750, 0.3034)
+);
+
+float dotVal(vec3 p, int layer, float k, float G) {
+    vec3 q = p * G;
+    vec3 c = floor(q);
+    uint ht = hash3(uint(int(c.x)), uint(int(c.y)), uint(int(c.z)), PD[layer]);
+
+    float v = 0.0;
+    if (rnd(ht) < 0.30) {
+        v = min(0.004 - log(1.0 - rnd(pcg(ht + 1u))) * 0.045, 0.12);
+    }
+    if (!NO_DOTS) {
+        uint hb = pcg(ht + 3u);
+        if (float(hb & 65535u) < 0.026 * 65536.0) {
+            v = max(v, 0.25 + 0.65 * float(hb >> 16) * (1.0 / 65536.0));
+        }
+    }
+    if (v <= 0.0) {
+        return 0.0;
+    }
+    vec3 f = q - c;
+    uint hp = pcg(ht + 5u);
+    vec3 j = 0.25 + 0.5 * (vec3(uvec3(hp, hp >> 10u, hp >> 20u) & 1023u) + 0.5) * (1.0 / 1024.0);
+    vec3 fj = f - j;
+    float rr = 0.25 + 0.25 / k;
+    float dist2 = dot(fj, fj);
+    if (dist2 >= rr * rr) {
+        return 0.0;
+    }
+#if defined(FANCY)
+    float al = clamp((rr * rr - dist2) * (1.25 * k / rr), 0.0, 1.0);
+#else
+    float al = clamp((rr - sqrt(dist2)) * (2.0 * k), 0.0, 1.0);
+#endif
+    return v * al;
+}
+
+vec3 rubinatedBackground(vec3 d) {
+    float gb = 1.0 / (12.0 * PIX);
+    ivec3 bc = ivec3(floor(d * gb));
+    return BASE * (0.3 + 0.35 * rnd(hash3(uint(bc.x), uint(bc.y), uint(bc.z), BG)));
+}
+
+float runeValueFast(vec3 d, int layer, float occ, uint salt) {
+    if (occ <= 0.0) {
+        return 0.0;
+    }
+    int si = SCALE_IDX[layer];
+    vec4 sa = ScaleA[si];
+    float TA = sa.x;
+    float invTA = sa.y;
+    float nr = sa.z;
+    float dth = sa.w;
+
+    vec3 dl = d * FRAME[layer];
+    float sinT = length(dl.xy);
+    float theta = acos(clamp(dl.z, -1.0, 1.0));
+    float rowf = theta * ScaleB[si].x;
+    float row = floor(rowf);
+    if (row < 3.0 || row > nr - 4.0) {
+        return 0.0;
+    }
+    float thMid = (row + 0.5) * dth;
+    float sM = sin(thMid);
+    float nCells = max(1.0, floor(TAU * sM / dth + 0.5));
+    float colf = (fatan2(dl.y, dl.x) * (1.0 / TAU) + 0.5) * nCells;
+    float col = min(floor(colf), nCells - 1.0);
+
+    float invN = 1.0 / nCells;
+    float W = (TAU * invN) * sinT * invTA;
+    float H = dth * invTA;
+    vec2 q = vec2((0.5 - (colf - col)) * W, (rowf - row - 0.5) * H);
+    if (abs(q.x) >= 9.3 || abs(q.y) >= 9.3) {
+        return 0.0;
+    }
+
+    uint h0 = hash3(uint(int(col)), uint(int(row)), 0u, PRZ[layer] ^ salt);
+    int li = int(h0 % 6u);
+    float len = LENS[li];
+    float a = GameTime * 24000.0 + rnd(pcg(h0 + 7u)) * len;
+    float cidx = floor(a * INV_LENS[li]);
+    float age = a - cidx * len;
+    float cm = cidx - CYCLES[li] * floor(cidx * INV_CYCLES[li]);
+    uint hc = pcg(h0 ^ (uint(cm) * 2654435761u));
+    if (rnd(hc) >= occ || age >= mix(0.75, 1.0, FILL) * len) {
+        return 0.0;
+    }
+
+    float phC = ((col + 0.5) * invN - 0.5) * TAU;
+    vec3 an = FRAME[layer] * vec3(sM * cos(phC), sM * sin(phC), cos(thMid));
+    float dn = dot(d, an);
+    if (dn <= 0.5) {
+        return 0.0;
+    }
+    float l1s = an.x * an.x + an.z * an.z;
+    float ex;
+    float ey;
+    if (l1s > 1e-12) {
+        float il1 = inversesqrt(l1s);
+        ex = (d.z * an.x - d.x * an.z) * il1;
+        ey = (l1s * d.y - an.y * (an.x * d.x + an.z * d.z)) * il1;
+    } else {
+        ex = d.x;
+        ey = d.z * an.y - d.y * an.z;
+    }
+    ivec2 gc = ivec2(floor(vec2(ex, -ey) * (invTA / dn) + 4.0));
+    if (gc.x < -1 || gc.x > 8 || gc.y < -1 || gc.y > 8) {
+        return 0.0;
+    }
+
+    uint hg = pcg(hc + 1u);
+    int gi = int(((hg >> 16) * 36u) >> 16);
+    uvec2 gm = GLYPHS[gi];
+    uvec4 hm = HALO[gi];
+    float br = 0.55 + 0.45 * float(hg & 65535u) * (1.0 / 65536.0);
+    float fade = mix(clamp(1.0 - (age - 0.5 * len) * (4.0 * INV_LENS[li]), 0.0, 1.0), 1.0, FILL);
+    return runeCell(gm, hm, gc.x, gc.y, br, hc) * fade;
+}
+
+#if defined(FAST)
+const int[] FAST_HAZE = int[](0, 5, 7);
+const int[] FAST_RUNE = int[](0, 4);
+
+float dotValFast(vec3 p, int layer, float k, float G) {
+    vec3 q = p * G;
+    vec3 c = floor(q);
+    uint ht = hash3(uint(int(c.x)), uint(int(c.y)), uint(int(c.z)), PD[layer]);
+
+    float v = 0.0;
+    if ((ht & 1023u) < 307u) {
+        float u = float((ht >> 10u) & 1023u) * (1.0 / 1024.0);
+        v = 0.004 + 0.116 * u * u;
+    }
+    if (!NO_DOTS && ((ht >> 20u) & 255u) < 7u) {
+        v = max(v, 0.25 + 0.65 * (float(ht >> 28u) + 0.5) * (1.0 / 16.0));
+    }
+    if (v <= 0.0) {
+        return 0.0;
+    }
+    uint hp = pcg(ht);
+    vec3 j = 0.25 + 0.5 * (vec3(uvec3(hp, hp >> 10u, hp >> 20u) & 1023u) + 0.5) * (1.0 / 1024.0);
+    vec3 fj = q - c - j;
+    float rr = 0.25 + 0.25 / k;
+    float rr2 = rr * rr;
+    float dist2 = dot(fj, fj);
+    if (dist2 >= rr2) {
+        return 0.0;
+    }
+    return v * clamp((rr2 - dist2) * (k / rr), 0.0, 1.0);
+}
+
+void fastHazeLayer(inout vec3 color, vec3 d, int g) {
+    int hi = FAST_HAZE[g];
+    float k = SCALE[hi];
+    vec3 a = AXIS[hi];
+    vec2 r = Rot[g];
+    vec3 p = d * r.x + cross(a, d) * r.y + a * (dot(a, d) * (1.0 - r.x));
+    color += COLORS[hi] * dotValFast(p, hi, k, ScaleB[SCALE_IDX[hi]].w);
+}
+
+void fastRuneLayer(inout vec3 color, vec3 d, float culled, int g) {
+    int ri = FAST_RUNE[g];
+    if (float((ri * 13) % 32) >= culled) {
+        color += COLORS[ri] * runeValueFast(d, ri, OCC, 0u);
+    }
+}
+
+vec3 rubinatedLayers(vec3 d, float culled, float broken) {
+    vec3 color = vec3(0.0);
+    if (broken < 7.0) {
+        fastHazeLayer(color, d, 0);
+        fastHazeLayer(color, d, 1);
+        fastHazeLayer(color, d, 2);
+    }
+    fastRuneLayer(color, d, culled, 0);
+    fastRuneLayer(color, d, culled, 1);
+    return color;
+}
+#elif defined(FANCY)
+void fancyLayer(inout vec3 color, vec3 d, float culled, float broken, int g) {
+    float k0 = broken >= 7.0 ? 0.0 : Fade[g];
+    float k1 = broken >= 7.0 ? 0.0 : 1.0 - Fade[g];
+    vec4 sp = Spin[g];
+
+    int hi = (g & 1) == 0 ? g : g + 4;
+    float haze = 0.0;
+    if (k0 > 0.0 || k1 > 0.0) {
+        vec3 a = AXIS[hi];
+        vec3 axisCrossD = cross(a, d);
+        vec3 axisProjection = a * dot(a, d);
+        float k = SCALE[hi];
+        float G = ScaleB[SCALE_IDX[hi]].w;
+        if (k0 > 0.0) {
+            haze += k0 * dotVal(d * sp.x + axisCrossD * sp.y + axisProjection * (1.0 - sp.x), hi, k, G);
+        }
+        if (k1 > 0.0) {
+            haze += k1 * dotVal(d * sp.z + axisCrossD * sp.w + axisProjection * (1.0 - sp.z), hi, k, G);
+        }
+    }
+    color += COLORS[hi] * haze;
+
+    int ri = g * 2;
+    float rv = float((ri * 13) % 32) < culled ? 0.0 : runeValue(d, ri, OCC);
+    color += COLORS[ri] * rv;
+}
+
+vec3 rubinatedLayers(vec3 d, float culled, float broken) {
+    vec3 color = vec3(0.0);
+    fancyLayer(color, d, culled, broken, 0);
+    fancyLayer(color, d, culled, broken, 1);
+    fancyLayer(color, d, culled, broken, 2);
+    fancyLayer(color, d, culled, broken, 3);
+    return color;
+}
+#else
+void baseLayer(inout vec3 color, vec3 d, float culled, float broken, int i) {
+    float k0 = broken >= 7.0 ? 0.0 : Fade[i & 3];
+    float k1 = broken >= 7.0 ? 0.0 : 1.0 - Fade[i & 3];
+    vec4 sp = Spin[i & 3];
+    float haze = 0.0;
+    if (k0 > 0.0 || k1 > 0.0) {
+        vec3 a = AXIS[i];
+        vec3 axisCrossD = cross(a, d);
+        vec3 axisProjection = a * dot(a, d);
+        float k = SCALE[i];
+        float G = ScaleB[SCALE_IDX[i]].w;
+        if (k0 > 0.0) {
+            haze += k0 * dotVal(d * sp.x + axisCrossD * sp.y + axisProjection * (1.0 - sp.x), i, k, G);
+        }
+        if (k1 > 0.0) {
+            haze += k1 * dotVal(d * sp.z + axisCrossD * sp.w + axisProjection * (1.0 - sp.z), i, k, G);
+        }
+    }
+    float rv = float((i * 13) % 32) < culled ? 0.0 : runeValue(d, i, OCC);
+    color += COLORS[i] * max(rv, haze);
+}
+
+vec3 rubinatedLayers(vec3 d, float culled, float broken) {
+    vec3 color = vec3(0.0);
+    baseLayer(color, d, culled, broken, 0);
+    baseLayer(color, d, culled, broken, 4);
+    baseLayer(color, d, culled, broken, 1);
+    baseLayer(color, d, culled, broken, 5);
+    baseLayer(color, d, culled, broken, 2);
+    baseLayer(color, d, culled, broken, 6);
+    baseLayer(color, d, culled, broken, 3);
+    baseLayer(color, d, culled, broken, 7);
+    return color;
+}
+#endif

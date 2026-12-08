@@ -1,5 +1,6 @@
 package corundum.rubinated_nether.client.render;
 
+import corundum.rubinated_nether.utils.RNConfig;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -11,6 +12,7 @@ import java.util.function.BooleanSupplier;
 @OnlyIn(Dist.CLIENT)
 public class ShaderHelper {
 	private static final BooleanSupplier shaderPackInUse;
+	private static final boolean IRIS_LOADED = ModList.get().isLoaded("iris");
 
 	static {
 		if (ModList.get().isLoaded("iris") || ModList.get().isLoaded("oculus")) {
@@ -24,6 +26,24 @@ public class ShaderHelper {
 
 	public static boolean isShaderPackInUse() {
 		return shaderPackInUse.getAsBoolean();
+	}
+
+	public static boolean isRenderingShadowPass() {
+		if (!IRIS_LOADED) return false;
+		try {
+			return IrisApi.getInstance().isRenderingShadowPass();
+		} catch (Throwable ignored) {
+			return false;
+		}
+	}
+
+	public static boolean canDrawRealm() {
+		if (!isShaderPackInUse()) return true;
+		return RNConfig.shaderPackRealm && IRIS_LOADED;
+	}
+
+	public static boolean usePostPass() {
+		return isShaderPackInUse() && canDrawRealm();
 	}
 
 	/**

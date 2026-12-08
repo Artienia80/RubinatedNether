@@ -1,20 +1,18 @@
 package corundum.rubinated_nether.content.blocks;
 
-import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNParticleTypes;
+import corundum.rubinated_nether.content.blocks.entities.BrazierBlockEntity;
 import corundum.rubinated_nether.utils.RNConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.PointedDripstoneBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 
 public class BleedingObsidianBlock extends Block {
 
@@ -75,36 +73,25 @@ public class BleedingObsidianBlock extends Block {
                 BlockPos tipPos = findDripstoneTip(level, below, direction, 10);
 
                 if (tipPos != null) {
-                    BlockPos cauldronPos = findCauldronBelow(level, tipPos.below(), 10);
+                    BlockPos targetPos = findDripTargetBelow(level, tipPos.below(), 10);
 
-                    if (cauldronPos != null) {
-                        BlockState cauldronState = level.getBlockState(cauldronPos);
+                    if (targetPos != null) {
+                        BlockState targetState = level.getBlockState(targetPos);
 
-                        if (cauldronState.is(Blocks.CAULDRON)) {
-                            level.setBlockAndUpdate(cauldronPos, RNBlocks.MOLTEN_RUBY_CAULDRON.get().defaultBlockState());
-                            level.levelEvent(1046, cauldronPos, 0);
-                            grantBloodDrippingAdvancement(level, cauldronPos);
+                        if (targetState.is(Blocks.CAULDRON)) {
+                            level.setBlockAndUpdate(targetPos, RNBlocks.MOLTEN_RUBY_CAULDRON.get().defaultBlockState());
+                            level.levelEvent(1046, targetPos, 0);
+                        } else if (targetState.is(RNBlocks.BLOOD_BLOSSOM.get())) {
+                            if (BloodBlossomBlock.advance(level, targetPos, targetState)) {
+                                level.levelEvent(1046, targetPos, 0);
+                            }
+                        } else if (targetState.is(RNBlocks.BRAZIER.get())
+                                && level.getBlockEntity(targetPos) instanceof BrazierBlockEntity brazier
+                                && brazier.fillToMax()) {
+                            level.setBlock(targetPos, targetState.setValue(BrazierBlock.LEVEL, 9), 3);
+                            level.levelEvent(1046, targetPos, 0);
                         }
                     }
-                }
-            }
-        }
-    }
-
-    private void grantBloodDrippingAdvancement(ServerLevel level, BlockPos cauldronPos) {
-        var advancementHolder = level.getServer().getAdvancements()
-                .get(RubinatedNether.id("blood_dripping"));
-
-        if (advancementHolder == null) return;
-
-        Vec3 cauldronCenter = Vec3.atCenterOf(cauldronPos);
-
-        for (ServerPlayer player : level.getPlayers(
-                p -> p.distanceToSqr(cauldronCenter) < 8 * 8)) {
-            var progress = player.getAdvancements().getOrStartProgress(advancementHolder);
-            if (!progress.isDone()) {
-                for (String criterion : progress.getRemainingCriteria()) {
-                    player.getAdvancements().award(advancementHolder, criterion);
                 }
             }
         }
@@ -137,13 +124,13 @@ public class BleedingObsidianBlock extends Block {
     }
 
     @javax.annotation.Nullable
-    private BlockPos findCauldronBelow(ServerLevel level, BlockPos startPos, int maxDistance) {
+    private BlockPos findDripTargetBelow(ServerLevel level, BlockPos startPos, int maxDistance) {
         BlockPos currentPos = startPos;
 
         for (int i = 0; i < maxDistance; i++) {
             BlockState currentState = level.getBlockState(currentPos);
 
-            if (currentState.is(Blocks.CAULDRON)) {
+            if (currentState.is(Blocks.CAULDRON) || currentState.is(RNBlocks.BRAZIER.get()) || currentState.is(RNBlocks.BLOOD_BLOSSOM.get())) {
                 return currentPos;
             }
 

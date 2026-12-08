@@ -2,9 +2,10 @@ package corundum.rubinated_nether.client.render;
 
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNRarity;
-import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.items.RuneItem;
 import corundum.rubinated_nether.utils.RNConfig;
+import corundum.rubinated_nether.utils.RubinatedCurseText;
+import corundum.rubinated_nether.utils.RubinatedText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.locale.Language;
@@ -33,9 +34,10 @@ import java.util.*;
 @OnlyIn(Dist.CLIENT)
 public class RubinatedTextRenderer {
 
-    public static final ResourceLocation RUBIN_FONT = RubinatedNether.id("rubin");
+    public static final ResourceLocation RUBIN_FONT = RubinatedText.RUBIN_FONT;
 
     public static void register(IEventBus modBus) {
+        RubinatedText.setClientCheck(RubinatedTextRenderer::clientShouldUseRubinatedLang);
         NeoForge.EVENT_BUS.addListener(RubinatedTextRenderer::onItemTooltip);
         modBus.addListener(RubinatedTextRenderer::onRegisterReloadListeners);
     }
@@ -53,10 +55,13 @@ public class RubinatedTextRenderer {
             for (var entry : resources.entrySet()) {
                 try (InputStream stream = entry.getValue().open()) {
                     Language.loadFromJson(stream, englishStrings::put);
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    corundum.rubinated_nether.RubinatedNether.LOGGER.warn("Failed to read English language file {}", entry.getKey(), e);
+                }
             }
             englishLoaded = true;
         } catch (Exception e) {
+            corundum.rubinated_nether.RubinatedNether.LOGGER.warn("Failed to load English language files", e);
             englishLoaded = false;
         }
     }
@@ -81,35 +86,37 @@ public class RubinatedTextRenderer {
         });
     }
 
+    /** Common-safe entry point (kept for existing client callers). */
     public static boolean useRubinatedLang() {
-        if (!RNConfig.rubinatedLanguage) return false;
+        return RubinatedText.useRubinatedLang();
+    }
+
+    /** Client-side decision, installed into {@link RubinatedText} by {@link #register}. */
+    private static boolean clientShouldUseRubinatedLang() {
         try {
             Minecraft mc = Minecraft.getInstance();
             if (mc == null || !mc.isSameThread()) return true;
             var player = mc.player;
             if (player == null) return true;
-            return !(player.getItemBySlot(EquipmentSlot.HEAD).getItem()
-                    instanceof corundum.rubinated_nether.content.items.RubyLensItem);
+            return !corundum.rubinated_nether.utils.RubyLensHelper.isWearing(player);
         } catch (Exception e) {
             return true;
         }
     }
 
     private static String applySubs(String text) {
-        return text
-                .replaceAll("(?i)(?<=\\s|^)the(?=\\s|$)", "\u00F0")
-                .replaceAll("(?i)(?<=\\s|^)and(?=\\s|$)", "&")
-                .replace("TH", "\u00DE")
-                .replace("Th", "\u00DE")
-                .replace("th", "\u00FE");
+        return RubinatedText.applySubs(text);
     }
 
     private static void onItemTooltip(ItemTooltipEvent event) {
         var stack = event.getItemStack();
-        if (!isRubinated(stack)) return;
 
         List<Component> lines = event.getToolTip();
         if (lines.isEmpty()) return;
+
+        restyleCurseLines(stack, lines);
+
+        if (!isRubinated(stack)) return;
 
         boolean useRubin = useRubinatedLang();
 
@@ -121,6 +128,35 @@ public class RubinatedTextRenderer {
 
         if (!useRubin) {
             stripRubinFromCurses(lines, stack);
+        }
+    }
+
+    /**
+     * Vanilla builds enchantment lines with {@link Enchantment#getFullname}; this rewrites the lines of Rubinated
+     * curses to {@link RubinatedCurseText#fullName} (replaces the former EnchantmentMixin). Independent of the
+     * stack's rarity, like the mixin was. Runes build their own lines through RubinatedCurseText already.
+     */
+    private static void restyleCurseLines(ItemStack stack, List<Component> lines) {
+        if (lines.size() < 2 || stack.getItem() instanceof RuneItem) return;
+
+        var enchantments = EnchantmentHelper.getEnchantmentsForCrafting(stack);
+        if (enchantments.isEmpty()) return;
+
+        Map<String, Component> styled = null;
+        for (var entry : enchantments.entrySet()) {
+            var holder = entry.getKey();
+            if (!RubinatedCurseText.isRubyRed(holder)) continue;
+            if (styled == null) styled = new HashMap<>();
+            styled.put(
+                    Enchantment.getFullname(holder, entry.getIntValue()).getString(),
+                    RubinatedCurseText.fullName(holder, entry.getIntValue())
+            );
+        }
+        if (styled == null) return;
+
+        for (int i = 1; i < lines.size(); i++) {
+            Component replacement = styled.get(lines.get(i).getString());
+            if (replacement != null) lines.set(i, replacement);
         }
     }
 
@@ -139,15 +175,15 @@ public class RubinatedTextRenderer {
             var level = Minecraft.getInstance().level;
             if (level != null) {
                 for (var enchant : runeItem.getRubination().getEnchantments(level.registryAccess())) {
-                    if (enchant != null && enchant.enchantment.is(RNTags.Enchantments.RUBINATED_CURSES)) {
-                        texts.add(Enchantment.getFullname(enchant.enchantment, enchant.level).getString());
+                    if (enchant != null && RubinatedCurseText.isRubyRed(enchant.enchantment)) {
+                        texts.add(RubinatedCurseText.fullName(enchant.enchantment, enchant.level).getString());
                     }
                 }
             }
         } else {
             EnchantmentHelper.getEnchantmentsForCrafting(stack).entrySet().forEach(entry -> {
-                if (entry.getKey().is(RNTags.Enchantments.RUBINATED_CURSES)) {
-                    texts.add(Enchantment.getFullname(entry.getKey(), entry.getIntValue()).getString());
+                if (RubinatedCurseText.isRubyRed(entry.getKey())) {
+                    texts.add(RubinatedCurseText.fullName(entry.getKey(), entry.getIntValue()).getString());
                 }
             });
         }
@@ -175,16 +211,11 @@ public class RubinatedTextRenderer {
     }
 
     public static MutableComponent applyRubin(Component component) {
-        MutableComponent result = Component.empty();
-        component.visit((style, text) -> {
-            result.append(Component.literal(applySubs(text)).withStyle(style.withFont(RUBIN_FONT)));
-            return Optional.empty();
-        }, Style.EMPTY);
-        return result;
+        return RubinatedText.applyRubin(component);
     }
 
     public static MutableComponent applyRubin(String text) {
-        return Component.literal(applySubs(text)).withStyle(Style.EMPTY.withFont(RUBIN_FONT));
+        return RubinatedText.applyRubin(text);
     }
 
     public static MutableComponent stripRubin(Component component) {

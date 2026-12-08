@@ -5,12 +5,18 @@ import corundum.rubinated_nether.content.blocks.ChandelierBlock;
 import corundum.rubinated_nether.content.blocks.TarnishingBronzeVentBlock;
 import corundum.rubinated_nether.content.blocks.entities.BrazierBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.BronzeLaserBlockEntity;
+import corundum.rubinated_nether.content.blocks.entities.BronzeStrongboxBlockEntity;
+import corundum.rubinated_nether.content.blocks.entities.BronzeWinderBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.CofferBlockEntity;
-import corundum.rubinated_nether.content.blocks.entities.CopperLaserBlockEntity;
+import corundum.rubinated_nether.content.blocks.entities.BronzeHeadBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.FreezerBlockEntity;
+import corundum.rubinated_nether.content.blocks.entities.PetrifiedRootsBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.VaseBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.gearbox.GearboxBlockEntity;
+import corundum.rubinated_nether.content.blocks.entities.PrimordialRubinateBlockEntity;
+import corundum.rubinated_nether.content.blocks.entities.RubinateEssenceBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
+import corundum.rubinated_nether.content.blocks.entities.RubinatedCofferBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
 import net.minecraft.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -33,6 +39,16 @@ public class RNBlockEntities {
 			).build(
                     Util.fetchChoiceType(References.BLOCK_ENTITY, "freezer")
             )
+	);
+
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PrimordialRubinateBlockEntity>> PRIMORDIAL_RUBINATE = BLOCK_ENTITY_TYPES.register(
+			"primordial_rubinate",
+			() -> BlockEntityType.Builder.of(
+					PrimordialRubinateBlockEntity::new,
+					RNBlocks.PRIMORDIAL_RUBINATE.get()
+			).build(
+					Util.fetchChoiceType(References.BLOCK_ENTITY, "primordial_rubinate")
+			)
 	);
 
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BrazierBlockEntity>> BRAZIER = BLOCK_ENTITY_TYPES.register(
@@ -60,22 +76,34 @@ public class RNBlockEntities {
             )
 			);
 
-	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CopperLaserBlockEntity>> COPPER_LASER =
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BronzeWinderBlockEntity>> BRONZE_WINDER =
 			BLOCK_ENTITY_TYPES.register(
-					"copper_laser",
+					"bronze_winder",
 					() -> BlockEntityType.Builder.of(
-							CopperLaserBlockEntity::new,
-							RNBlocks.COPPER_LASER.get(),
-							RNBlocks.EXPOSED_COPPER_LASER.get(),
-							RNBlocks.WEATHERED_COPPER_LASER.get(),
-							RNBlocks.OXIDIZED_COPPER_LASER.get(),
-							RNBlocks.WAXED_COPPER_LASER.get(),
-							RNBlocks.WAXED_EXPOSED_COPPER_LASER.get(),
-							RNBlocks.WAXED_WEATHERED_COPPER_LASER.get(),
-							RNBlocks.WAXED_OXIDIZED_COPPER_LASER.get()
+							BronzeWinderBlockEntity::new,
+							RNBlocks.BRONZE_WINDER.get(),
+							RNBlocks.DISCOLORED_BRONZE_WINDER.get(),
+							RNBlocks.CORRODED_BRONZE_WINDER.get(),
+							RNBlocks.TARNISHED_BRONZE_WINDER.get(),
+							RNBlocks.CRYSTALLIZED_BRONZE_WINDER.get()
 					).build(
-                    Util.fetchChoiceType(References.BLOCK_ENTITY, "copper_laser")
-            )
+							Util.fetchChoiceType(References.BLOCK_ENTITY, "bronze_winder")
+					)
+			);
+
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BronzeHeadBlockEntity>> BRONZE_HEAD =
+			BLOCK_ENTITY_TYPES.register(
+					"bronze_head",
+					() -> BlockEntityType.Builder.of(
+							BronzeHeadBlockEntity::new,
+							RNBlocks.BRONZE_HEAD.get(),
+							RNBlocks.DISCOLORED_BRONZE_HEAD.get(),
+							RNBlocks.CORRODED_BRONZE_HEAD.get(),
+							RNBlocks.TARNISHED_BRONZE_HEAD.get(),
+							RNBlocks.CRYSTALLIZED_BRONZE_HEAD.get()
+					).build(
+							Util.fetchChoiceType(References.BLOCK_ENTITY, "bronze_head")
+					)
 			);
 
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RunestoneBlockEntity>> RUNESTONE = BLOCK_ENTITY_TYPES.register(
@@ -88,6 +116,16 @@ public class RNBlockEntities {
             )
 	);
 
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PetrifiedRootsBlockEntity>> PETRIFIED_ROOTS = BLOCK_ENTITY_TYPES.register(
+			"petrified_roots",
+			() -> BlockEntityType.Builder.of(
+					PetrifiedRootsBlockEntity::new,
+					RNBlocks.PETRIFIED_ROOTS.get()
+			).build(
+					Util.fetchChoiceType(References.BLOCK_ENTITY, "petrified_roots")
+			)
+	);
+
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RubinationAltarBlockEntity>> RUBINATION_ALTAR = BLOCK_ENTITY_TYPES.register(
 			"rubination_altar",
 			() -> BlockEntityType.Builder.of(
@@ -95,6 +133,16 @@ public class RNBlockEntities {
 					RNBlocks.RUBINATION_ALTAR.get()
 			).build(
                     Util.fetchChoiceType(References.BLOCK_ENTITY, "rubination_altar")
+            )
+	);
+
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RubinateEssenceBlockEntity>> RUBINATE_ESSENCE = BLOCK_ENTITY_TYPES.register(
+			"rubinate_essence",
+			() -> BlockEntityType.Builder.of(
+					RubinateEssenceBlockEntity::new,
+					RNBlocks.RUBINATE_ESSENCE.get()
+			).build(
+                    Util.fetchChoiceType(References.BLOCK_ENTITY, "rubinate_essence")
             )
 	);
 
@@ -106,6 +154,30 @@ public class RNBlockEntities {
 			).build(
                     Util.fetchChoiceType(References.BLOCK_ENTITY, "coffer")
             )
+	);
+
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BronzeStrongboxBlockEntity>> BRONZE_STRONGBOX = BLOCK_ENTITY_TYPES.register(
+			"bronze_strongbox",
+			() -> BlockEntityType.Builder.of(
+					BronzeStrongboxBlockEntity::new,
+					RNBlocks.BRONZE_STRONGBOX.get(),
+					RNBlocks.DISCOLORED_BRONZE_STRONGBOX.get(),
+					RNBlocks.CORRODED_BRONZE_STRONGBOX.get(),
+					RNBlocks.TARNISHED_BRONZE_STRONGBOX.get(),
+					RNBlocks.CRYSTALLIZED_BRONZE_STRONGBOX.get()
+			).build(
+					Util.fetchChoiceType(References.BLOCK_ENTITY, "bronze_strongbox")
+			)
+	);
+
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RubinatedCofferBlockEntity>> RUBINATED_COFFER = BLOCK_ENTITY_TYPES.register(
+			"rubinated_coffer",
+			() -> BlockEntityType.Builder.of(
+					RubinatedCofferBlockEntity::new,
+					RNBlocks.RUBINATED_SHRINE_STONE_COFFER.get()
+			).build(
+					Util.fetchChoiceType(References.BLOCK_ENTITY, "rubinated_coffer")
+			)
 	);
 
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ChandelierBlock.ChandelierBlockEntity>> CHANDELIER = BLOCK_ENTITY_TYPES.register(
@@ -122,17 +194,22 @@ public class RNBlockEntities {
             )
 	);
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GearboxBlockEntity>> GEARBOX = BLOCK_ENTITY_TYPES.register(
-            "gearbox",
+    // The gearbox block entity used to be registered as "gearbox"; keep old saves loading.
+    static {
+        BLOCK_ENTITY_TYPES.addAlias(RubinatedNether.id("gearbox"), RubinatedNether.id("bronze_gearbox"));
+    }
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GearboxBlockEntity>> BRONZE_GEARBOX = BLOCK_ENTITY_TYPES.register(
+            "bronze_gearbox",
             () -> BlockEntityType.Builder.of(
                     GearboxBlockEntity::new,
-                    RNBlocks.GEARBOX.get(),
-                    RNBlocks.DISCOLORED_GEARBOX.get(),
-                    RNBlocks.CORRODED_GEARBOX.get(),
-                    RNBlocks.TARNISHED_GEARBOX.get(),
-                    RNBlocks.CRYSTALLIZED_GEARBOX.get()
+                    RNBlocks.BRONZE_GEARBOX.get(),
+                    RNBlocks.DISCOLORED_BRONZE_GEARBOX.get(),
+                    RNBlocks.CORRODED_BRONZE_GEARBOX.get(),
+                    RNBlocks.TARNISHED_BRONZE_GEARBOX.get(),
+                    RNBlocks.CRYSTALLIZED_BRONZE_GEARBOX.get()
             ).build(
-                    Util.fetchChoiceType(References.BLOCK_ENTITY, "gearbox")
+                    Util.fetchChoiceType(References.BLOCK_ENTITY, "bronze_gearbox")
             )
     );
 

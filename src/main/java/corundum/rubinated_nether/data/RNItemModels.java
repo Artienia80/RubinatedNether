@@ -60,6 +60,13 @@ public class RNItemModels extends ItemModelProvider {
 	@Override
 	protected void registerModels() {
 		// Block items
+		for (var block : RNBlocks.STAINED_FROSTED_GLASS.values())
+			simpleBlockItem(block.get());
+		primordialRubinateItem();
+		withExistingParent("soul_muscari", mcLoc("item/generated"))
+				.texture("layer0", modLoc("block/soul_muscari"));
+		withExistingParent("rubinate_essence", mcLoc("item/generated"))
+				.texture("layer0", modLoc("item/rubinate_essence"));
 		simpleBlockItems(
 				RNBlocks.NETHER_RUBY_ORE,
 				RNBlocks.MOLTEN_RUBY_ORE,
@@ -69,11 +76,23 @@ public class RNItemModels extends ItemModelProvider {
 				RNBlocks.BLEEDING_OBSIDIAN,
 				RNBlocks.MOLTEN_RUBY_CAULDRON,
 				RNBlocks.DRY_ICE,
-				RNBlocks.SOAKSTONE,
+				RNBlocks.PUMICE,
+				RNBlocks.CINDER,
+				RNBlocks.SOUL_STARVED_SAND,
+				RNBlocks.PETRIFIED_SNAG,
+				RNBlocks.STRIPPED_PETRIFIED_SNAG,
+				RNBlocks.PETRIFIED_RIND,
+				RNBlocks.STRIPPED_PETRIFIED_RIND,
+				RNBlocks.PETRIFIED_ROOTS,
+				RNBlocks.PETRIFIED_FLAGS,
+				RNBlocks.PETRIFIED_SLAB,
+				RNBlocks.PETRIFIED_STAIRS,
+				RNBlocks.PETRIFIED_PRESSURE_PLATE,
 				RNBlocks.RUBINATION_ALTAR,
 				RNBlocks.RUBY_GLASS,
 				RNBlocks.ORNATE_RUBY_GLASS,
 				RNBlocks.MOLTEN_RUBY_GLASS,
+				RNBlocks.FROSTED_GLASS,
 				RNBlocks.SHRINE_STONE,
 				RNBlocks.SHRINE_STONE_STAIRS,
 				RNBlocks.SHRINE_STONE_SLAB,
@@ -87,6 +106,9 @@ public class RNItemModels extends ItemModelProvider {
 				RNBlocks.SHRINE_STONE_TILES,
 				RNBlocks.SHRINE_STONE_TILES_STAIRS,
 				RNBlocks.SHRINE_STONE_TILES_SLAB,
+				RNBlocks.SHRINE_STONE_RUBBLE,
+				RNBlocks.SHRINE_STONE_RUBBLE_STAIRS,
+				RNBlocks.SHRINE_STONE_RUBBLE_SLAB,
 				RNBlocks.SHRINE_STONE_PILLAR,
 				RNBlocks.SHRINE_STONE_BRICKS,
 				RNBlocks.SHRINE_STONE_BRICKS_STAIRS,
@@ -95,16 +117,7 @@ public class RNItemModels extends ItemModelProvider {
 				RNBlocks.RUBINATED_CHISELED_SHRINE_STONE_BRICKS,
 				RNBlocks.RUBINATED_SHRINE_STONE_BRICKS,
 				RNBlocks.RUBINATED_SHRINE_STONE_PILLAR,
-				RNBlocks.RUBINATED_SHRINE_STONE_TILES,
-
-				RNBlocks.COPPER_LASER,
-				RNBlocks.EXPOSED_COPPER_LASER,
-				RNBlocks.WEATHERED_COPPER_LASER,
-				RNBlocks.OXIDIZED_COPPER_LASER,
-				RNBlocks.WAXED_COPPER_LASER,
-				RNBlocks.WAXED_EXPOSED_COPPER_LASER,
-				RNBlocks.WAXED_WEATHERED_COPPER_LASER,
-				RNBlocks.WAXED_OXIDIZED_COPPER_LASER
+				RNBlocks.RUBINATED_SHRINE_STONE_TILES
 		);
 
 		waxableBlockItems(
@@ -148,6 +161,12 @@ public class RNItemModels extends ItemModelProvider {
 				RNBlocks.TARNISHED_BRONZE_BULB,
 				RNBlocks.CRYSTALLIZED_BRONZE_BULB,
 
+				RNBlocks.BRONZE_REDSTONE_LAMP,
+				RNBlocks.DISCOLORED_BRONZE_REDSTONE_LAMP,
+				RNBlocks.CORRODED_BRONZE_REDSTONE_LAMP,
+				RNBlocks.TARNISHED_BRONZE_REDSTONE_LAMP,
+				RNBlocks.CRYSTALLIZED_BRONZE_REDSTONE_LAMP,
+
 				RNBlocks.BRONZE_GRATE,
 				RNBlocks.DISCOLORED_BRONZE_GRATE,
 				RNBlocks.CORRODED_BRONZE_GRATE,
@@ -171,6 +190,22 @@ public class RNItemModels extends ItemModelProvider {
 				RNBlocks.CORRODED_BRONZE_VENT,
 				RNBlocks.TARNISHED_BRONZE_VENT,
 				RNBlocks.CRYSTALLIZED_BRONZE_VENT
+		);
+
+		winderItems(
+				RNBlocks.BRONZE_WINDER,
+				RNBlocks.DISCOLORED_BRONZE_WINDER,
+				RNBlocks.CORRODED_BRONZE_WINDER,
+				RNBlocks.TARNISHED_BRONZE_WINDER,
+				RNBlocks.CRYSTALLIZED_BRONZE_WINDER
+		);
+
+		buttonItems(
+				RNBlocks.BRONZE_BUTTON,
+				RNBlocks.DISCOLORED_BRONZE_BUTTON,
+				RNBlocks.CORRODED_BRONZE_BUTTON,
+				RNBlocks.TARNISHED_BRONZE_BUTTON,
+				RNBlocks.CRYSTALLIZED_BRONZE_BUTTON
 		);
 
 		customItemTextures("item/bronze/bronze_chandelier",
@@ -213,30 +248,109 @@ public class RNItemModels extends ItemModelProvider {
 				RNBlocks.ORNATE_RUBY_GLASS_PANE,
 				"block/ornate_ruby_glass"
 		);
+		withExistingParent(
+				RNBlocks.SUSPICIOUS_SHRINE_STONE_RUBBLE.getId().getPath(),
+				modLoc("block/suspicious_shrine_stone_rubble_0")
+		);
+		withExistingParent(
+				RNBlocks.SUSPICIOUS_CINDER.getId().getPath(),
+				modLoc("block/suspicious_cinder_0")
+		);
+
 		paneItem(
 				RNBlocks.MOLTEN_RUBY_GLASS_PANE,
 				"block/molten_ruby_glass"
 		);
 
+		withExistingParent(
+				RNBlocks.PETRIFIED_TRAPDOOR.getId().getPath(),
+				modLoc("block/petrified_trapdoor_bottom")
+		);
+		withExistingParent(
+				RNBlocks.PETRIFIED_BUTTON.getId().getPath(),
+				modLoc("block/petrified_button_inventory")
+		);
+		wallInventory(
+				RNBlocks.PETRIFIED_WALL.getId().toString(),
+				modLoc("block/petrified/petrified_flags")
+		);
+		withExistingParent(
+				RNBlocks.PETRIFIED_FENCE.getId().getPath(),
+				mcLoc("block/fence_inventory")
+		)
+				.texture("texture", modLoc("block/petrified/petrified_flags"));
+		withExistingParent(
+				RNBlocks.PETRIFIED_FENCE_GATE.getId().getPath(),
+				modLoc("block/petrified_fence_gate")
+		);
+		basicItem(RNBlocks.PETRIFIED_DOOR.asItem());
+		basicItem(RNBlocks.PETRIFIED_SIGN_ITEM.get());
+		basicItem(RNBlocks.PETRIFIED_HANGING_SIGN_ITEM.get());
+		basicItem(RNItems.PETRIFIED_BOAT.get());
+		basicItem(RNItems.PETRIFIED_CHEST_BOAT.get());
+		basicItem(RNItems.NETHER_MORION.get());
+		simpleBlockItems(
+				RNBlocks.MORION_BLOCK,
+				RNBlocks.CHISELED_MORION_BLOCK,
+				RNBlocks.MORION_PILLAR,
+				RNBlocks.MORION_BRICKS,
+				RNBlocks.SMOOTH_MORION,
+				RNBlocks.MORION_SLAB,
+				RNBlocks.MORION_STAIRS,
+				RNBlocks.SMOOTH_MORION_SLAB,
+				RNBlocks.SMOOTH_MORION_STAIRS,
+				RNBlocks.QUARTZ_TILES,
+				RNBlocks.QUARTZ_TILES_STAIRS,
+				RNBlocks.QUARTZ_TILES_SLAB,
+				RNBlocks.MORION_TILES,
+				RNBlocks.MORION_TILES_STAIRS,
+				RNBlocks.MORION_TILES_SLAB,
+				RNBlocks.QUARTZ_MOSAIC,
+				RNBlocks.QUARTZ_MOSAIC_STAIRS,
+				RNBlocks.QUARTZ_MOSAIC_SLAB,
+				RNBlocks.MORION_MOSAIC,
+				RNBlocks.MORION_MOSAIC_STAIRS,
+				RNBlocks.MORION_MOSAIC_SLAB,
+				RNBlocks.QUARTZ_BRICKS_SLAB,
+				RNBlocks.QUARTZ_BRICKS_STAIRS,
+				RNBlocks.MORION_BRICKS_SLAB,
+				RNBlocks.MORION_BRICKS_STAIRS
+		);
+		flippableBlockItems();
+
+		withExistingParent(
+				RNBlocks.REDSTONE_ACCUMULATOR.getId().toString(),
+				mcLoc("item/generated")
+		)
+				.texture("layer0", modLoc("item/redstone_accumulator"));
+		withExistingParent(
+				RNBlocks.MOONPHASE_DETECTOR.getId().toString(),
+				modLoc("block/moonphase_detector_rising")
+		);
+
 		wallInventory(
 				RNBlocks.SHRINE_STONE_WALL.getId().toString(),
-				modLoc("block/shrine_stone")
+				modLoc("block/shrine_stone/shrine_stone")
 		);
 		wallInventory(
 				RNBlocks.COBBLED_SHRINE_STONE_WALL.getId().toString(),
-				modLoc("block/cobbled_shrine_stone")
+				modLoc("block/shrine_stone/cobbled_shrine_stone")
 		);
 		wallInventory(
 				RNBlocks.POLISHED_SHRINE_STONE_WALL.getId().toString(),
-				modLoc("block/polished_shrine_stone")
+				modLoc("block/shrine_stone/polished_shrine_stone")
 		);
 		wallInventory(
 				RNBlocks.SHRINE_STONE_TILES_WALL.getId().toString(),
-				modLoc("block/shrine_stone_tiles")
+				modLoc("block/shrine_stone/shrine_stone_tiles")
 		);
 		wallInventory(
 				RNBlocks.SHRINE_STONE_BRICKS_WALL.getId().toString(),
-				modLoc("block/shrine_stone_bricks")
+				modLoc("block/shrine_stone/shrine_stone_bricks")
+		);
+		wallInventory(
+				RNBlocks.SHRINE_STONE_RUBBLE_WALL.getId().toString(),
+				modLoc("block/shrine_stone/shrine_stone_rubble")
 		);
 
 		paneItem(
@@ -248,6 +362,8 @@ public class RNItemModels extends ItemModelProvider {
 		handheldItem(RNItems.BRONZE_DRILL, "item/bronze_drill");
 		handheldItem(RNItems.BRONZE_JACKHAMMER, "item/bronze_jackhammer");
 		handheldItem(RNItems.BRONZE_CHAINSAW, "item/bronze_chainsaw");
+		handheldItem(RNItems.BRONZE_ROD, "item/bronze_rod");
+		handheldRodItem(RNItems.RITUAL_OFFERING, "item/ritual_offering");
 
 
 		// Basic items
@@ -258,17 +374,18 @@ public class RNItemModels extends ItemModelProvider {
 				RNItems.MOLTEN_RUBY,
 				RNItems.RUBY_SHARD,
 				RNItems.MOLTEN_RUBY_NUGGET,
+				RNItems.POMEGRANATE,
+				RNItems.RUBINATED_POMEGRANATE,
 				RNItems.MUSIC_DISC_SHIMMER,
 				RNItems.MUSIC_DISC_SINNER,
-				RNItems.BRONZE_ROD,
+				RNItems.MUSIC_DISC_SINNER_MUSIC_BOX,
 				RNItems.BRONZE_POWDER,
 				RNItems.BRONZE_SCRAP,
 				RNItems.BRONZE_SHOT,
 				RNItems.CRYSTALLIZED_BRONZE_SHOT,
-				RNItems.RITUAL_OFFERING,
 				RNItems.COGWHEEL,
 				RNItems.WINDING_KEY,
-				RNBlocks.CRYSTALLIZED_BRONZE_CRYSTAL,
+				RNBlocks.CRYSTALLIZED_BRONZE_BLIGHT,
 				RNItems.MOLTEN_RUBY_BUCKET,
 
 				RNItems.COGS_BANNER_PATTERN.get()
@@ -327,19 +444,49 @@ public class RNItemModels extends ItemModelProvider {
 
 		carvedRuneItem();
 		pocketwatchItem();
+		musicBoxItem();
 
 		withExistingParent(
 				RNBlocks.BRAZIER.getId().toString(),
 				modLoc("block/ruby_brazier_0")
-		);
+		).override()
+				.predicate(mcLoc("custom_model_data"), 1)
+				.model(getExistingFile(modLoc("item/ruby_brazier_filled")));
 
 		spawnEggItems(
 				RNItems.BRONZE_SPAWN_EGG,
 				RNItems.DISCOLORED_BRONZE_SPAWN_EGG,
 				RNItems.CORRODED_BRONZE_SPAWN_EGG,
 				RNItems.TARNISHED_BRONZE_SPAWN_EGG,
-				RNItems.CRYSTALLIZED_BRONZE_SPAWN_EGG
+				RNItems.CRYSTALLIZED_BRONZE_SPAWN_EGG,
+				RNItems.WAXED_BRONZE_SPAWN_EGG,
+				RNItems.WAXED_DISCOLORED_BRONZE_SPAWN_EGG,
+				RNItems.WAXED_CORRODED_BRONZE_SPAWN_EGG,
+				RNItems.WAXED_TARNISHED_BRONZE_SPAWN_EGG,
+				RNItems.WAXED_CRYSTALLIZED_BRONZE_SPAWN_EGG
 		);
+	}
+
+	private void primordialRubinateItem() {
+		ItemModelBuilder wrapper = getBuilder("primordial_rubinate")
+				.parent(new ModelFile.UncheckedModelFile(mcLoc("builtin/entity")))
+				.texture("particle", modLoc("block/primordial_rubinate"));
+
+		wrapper.transforms()
+				.transform(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND)
+				.rotation(75, 45, 0).translation(0, 2.5f, 0).scale(0.375f, 0.375f, 0.375f).end()
+				.transform(ItemDisplayContext.THIRD_PERSON_LEFT_HAND)
+				.rotation(75, 45, 0).translation(0, 2.5f, 0).scale(0.375f, 0.375f, 0.375f).end()
+				.transform(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND)
+				.rotation(0, 45, 0).scale(0.4f, 0.4f, 0.4f).end()
+				.transform(ItemDisplayContext.FIRST_PERSON_LEFT_HAND)
+				.rotation(0, 225, 0).scale(0.4f, 0.4f, 0.4f).end()
+				.transform(ItemDisplayContext.GROUND)
+				.translation(0, 3, 0).scale(0.25f, 0.25f, 0.25f).end()
+				.transform(ItemDisplayContext.GUI)
+				.rotation(30, 225, 0).scale(0.625f, 0.625f, 0.625f).end()
+				.transform(ItemDisplayContext.FIXED)
+				.scale(0.5f, 0.5f, 0.5f).end();
 	}
 
 	private void carvedRuneItem() {
@@ -369,6 +516,38 @@ public class RNItemModels extends ItemModelProvider {
 					modLoc(WaxableBlockItem.getWaxableItem(block)).toString(),
 					mcLoc("item/generated")
 			).texture("layer0", modLoc(baseTexture + "/" + blockName));
+		}
+	}
+
+	private void buttonItems(DeferredBlock<?>... blocks) {
+		for (var block : blocks) {
+			String blockName = block.getId().getPath();
+
+			withExistingParent(
+					block.getId().toString(),
+					modLoc("block/" + blockName + "_inventory")
+			);
+
+			withExistingParent(
+					modLoc(WaxableBlockItem.getWaxableItem(block)).toString(),
+					modLoc("block/" + blockName + "_inventory")
+			);
+		}
+	}
+
+	private void winderItems(DeferredBlock<?>... blocks) {
+		for (var block : blocks) {
+			String blockName = block.getId().getPath();
+
+			withExistingParent(
+					block.getId().toString(),
+					modLoc("block/" + blockName + "_item")
+			);
+
+			withExistingParent(
+					modLoc(WaxableBlockItem.getWaxableItem(block)).toString(),
+					block.getId()
+			);
 		}
 	}
 
@@ -403,6 +582,34 @@ public class RNItemModels extends ItemModelProvider {
 				mcLoc("item/handheld")
 		)
 				.texture("layer0", texture);
+	}
+
+	private void handheldRodItem(DeferredItem<?> item, String texture) {
+		withExistingParent(
+				item.getId().toString(),
+				mcLoc("item/handheld_rod")
+		)
+				.texture("layer0", texture);
+	}
+
+	private void flippableBlockItems() {
+		for (var block : RNBlocks.FLIPPABLE_BLOCKS) {
+			String name = block.getId().getPath();
+			if (block.get() instanceof net.minecraft.world.level.block.WallBlock) {
+				String base = name.substring(0, name.length() - "_wall".length());
+				var flippedWall = wallInventory(name + "_flipped", modLoc("block/morion/" + base + "_flipped"));
+				wallInventory(name, modLoc("block/morion/" + base))
+						.override()
+						.predicate(modLoc("flipped"), 1.0F)
+						.model(flippedWall);
+				continue;
+			}
+			var flipped = withExistingParent(name + "_flipped", modLoc("block/" + name + "_flipped"));
+			withExistingParent(name, modLoc("block/" + name))
+					.override()
+					.predicate(modLoc("flipped"), 1.0F)
+					.model(flipped);
+		}
 	}
 
 	private void simpleBlockItems(DeferredBlock<?>... blocks) {
@@ -451,6 +658,21 @@ public class RNItemModels extends ItemModelProvider {
 		}
 	}
 
+	private void musicBoxItem() {
+		var base = withExistingParent(
+				RNItems.MUSIC_BOX.getId().toString(),
+				mcLoc("item/generated")
+		).texture("layer0", modLoc("item/music_box"));
+
+		ItemModelBuilder playingModel = getBuilder("music_box_playing")
+				.parent(new ModelFile.UncheckedModelFile(mcLoc("item/generated")))
+				.texture("layer0", modLoc("item/music_box_playing"));
+
+		base.override()
+				.predicate(modLoc("playing"), 1.0F)
+				.model(playingModel);
+	}
+
 	private void pocketwatchItem() {
 		var base = withExistingParent(
 				RNItems.POCKETWATCH.getId().toString(),
@@ -474,6 +696,14 @@ public class RNItemModels extends ItemModelProvider {
 		base.override()
 				.predicate(mcLoc("custom_model_data"), PocketwatchItem.BROKEN_MODEL_VALUE)
 				.model(brokenModel);
+
+		ItemModelBuilder rewindModel = getBuilder("pocketwatch_rewind")
+				.parent(new ModelFile.UncheckedModelFile(mcLoc("item/generated")))
+				.texture("layer0", modLoc("item/pocketwatch_rewind"));
+
+		base.override()
+				.predicate(mcLoc("custom_model_data"), PocketwatchItem.REWIND_MODEL_VALUE)
+				.model(rewindModel);
 	}
 
 

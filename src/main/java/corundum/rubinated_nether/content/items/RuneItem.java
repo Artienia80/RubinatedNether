@@ -1,13 +1,12 @@
 package corundum.rubinated_nether.content.items;
 
 import corundum.rubinated_nether.content.RNBannerPatterns;
-import net.minecraft.client.Minecraft;
+import corundum.rubinated_nether.utils.RubinatedCurseText;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BannerPatternItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.enchantment.Enchantment;
 
 import java.util.List;
 
@@ -31,7 +30,7 @@ public class RuneItem extends BannerPatternItem {
 
 	@Override
 	public boolean isFoil(ItemStack stack) {
-		return false;
+		return true;
 	}
 
 	@Override
@@ -47,13 +46,13 @@ public class RuneItem extends BannerPatternItem {
 						.withItalic(true));
 		tooltipComponents.add(patternDesc);
 
-		var level = Minecraft.getInstance().level;
-		if (level == null) return;
+		var registries = context.registries();
+		if (registries == null) return;
 
-		for (var enchant : this.getRubination().getEnchantments(level.registryAccess())) {
+		for (var enchant : this.getRubination().getEnchantments(registries)) {
 			if (enchant == null) continue;
 
-			tooltipComponents.add(Enchantment.getFullname(enchant.enchantment, enchant.level));
+			tooltipComponents.add(RubinatedCurseText.fullName(enchant.enchantment, enchant.level));
 		}
 	}
 }

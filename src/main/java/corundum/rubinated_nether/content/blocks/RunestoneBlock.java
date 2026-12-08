@@ -1,18 +1,15 @@
 package corundum.rubinated_nether.content.blocks;
 
 import com.mojang.serialization.MapCodec;
-import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNBlockStateProperties;
 import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNTags;
+import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
 import corundum.rubinated_nether.content.items.Rubination;
 import corundum.rubinated_nether.content.items.RuneItem;
-import corundum.rubinated_nether.mixin.accessors.DoublePlantBlockAccessor;
-import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -29,6 +26,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -55,7 +53,7 @@ public class RunestoneBlock extends BaseEntityBlock {
 	protected static final VoxelShape SHAPE_TOP = Shapes.or(Block.box(1.0, 0.0, 1.0, 15.0, 8.0, 15.0), Block.box(0.0, 8.0, 0.0, 16.0, 16.0, 16.0));
 	protected static final VoxelShape SHAPE_BOTTOM = Shapes.or(Block.box(0.0, 0.0, 0.0, 16.0, 10.0, 16.0), Block.box(1.0, 10.0, 1.0, 15.0, 16.0, 15.0));
 
-	public RunestoneBlock(BlockBehaviour.Properties properties) {
+	public RunestoneBlock(Properties properties) {
 		super(properties);
 		this.registerDefaultState(this.stateDefinition.any().setValue(HALF, DoubleBlockHalf.LOWER).setValue(HAS_RUNE, Rubination.EMPTY));
 	}
@@ -101,7 +99,7 @@ public class RunestoneBlock extends BaseEntityBlock {
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
 		if (!level.isClientSide && (player.isCreative() || !player.hasCorrectToolForDrops(state, level, pos)))
-			DoublePlantBlockAccessor.invokePreventDropFromBottomPart(level, pos, state, player);
+			DoublePlantBlock.preventDropFromBottomPart(level, pos, state, player);
 
 		return super.playerWillDestroy(level, pos, state, player);
 	}
@@ -142,11 +140,12 @@ public class RunestoneBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+		if (isRitualRunning(level, getCorrectBlockPos(pos, state))) return InteractionResult.CONSUME;
 		if (state.getValue(HAS_RUNE) == Rubination.EMPTY) return InteractionResult.PASS;
 
 		if(level.getBlockEntity(getCorrectBlockPos(pos, state)) instanceof RunestoneBlockEntity runestoneBlockEntity) {
 			runestoneBlockEntity.popOutTheItem();
-			handleSyncRuneValue(level, pos, Rubination.EMPTY);
+			syncRuneValue(level, pos, Rubination.EMPTY);
 			level.playLocalSound(player, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
 			return InteractionResult.sidedSuccess(level.isClientSide);
 		}
@@ -156,6 +155,7 @@ public class RunestoneBlock extends BaseEntityBlock {
 
 	@Override
 	protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+		if (isRitualRunning(level, getCorrectBlockPos(pos, state))) return ItemInteractionResult.CONSUME;
 		if (state.getValue(HAS_RUNE) != Rubination.EMPTY)
 			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
@@ -173,6 +173,24 @@ public class RunestoneBlock extends BaseEntityBlock {
 			runestoneBlockEntity.popOutTheItem();
 
 		super.onRemove(state, level, pos, newState, isMoving);
+	}
+
+	@Override
+	protected boolean hasAnalogOutputSignal(BlockState state) {
+		return true;
+	}
+
+	@Override
+	protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+		return switch (Rubination.parseRubinationTextureName(state.getValue(HAS_RUNE))) {
+			case "weapon" -> 2;
+			case "armor" -> 3;
+			case "bow" -> 4;
+			case "crossbow" -> 5;
+			case "trident" -> 6;
+			case "mace" -> 7;
+			default -> state.getValue(HAS_RUNE) == Rubination.EMPTY ? 0 : 1;
+		};
 	}
 
 	@Override
@@ -196,19 +214,22 @@ public class RunestoneBlock extends BaseEntityBlock {
 	 * <p>
 	 * The blocks NEED to be replaced to alter their values.
 	 */
-	private void handleSyncRuneValue(Level level, BlockPos pos, Rubination rubination) {
+	public void syncRuneValue(Level level, BlockPos pos, Rubination rubination) {
 		var state = level.getBlockState(pos);
+		if (!state.is(this)) return;
 
-		if(state.getValue(HALF) == DoubleBlockHalf.LOWER) {
-			level.setBlock(pos, state.setValue(HAS_RUNE, rubination)
-				.setValue(HALF, DoubleBlockHalf.LOWER), 2);
-			level.setBlock(pos.above(), state.setValue(HAS_RUNE, rubination)
-				.setValue(HALF, DoubleBlockHalf.UPPER), 2);
-		} else {
-			level.setBlock(pos, state.setValue(HAS_RUNE, rubination)
-				.setValue(HALF, DoubleBlockHalf.UPPER), 2);
-			level.setBlock(pos.below(), state.setValue(HAS_RUNE, rubination)
-				.setValue(HALF, DoubleBlockHalf.LOWER), 2);
+		var lowerPos = getCorrectBlockPos(pos, state);
+		var lower = level.getBlockState(lowerPos);
+		var upper = level.getBlockState(lowerPos.above());
+		if (!lower.is(this) || !upper.is(this)) return;
+		if (lower.getValue(HAS_RUNE) == rubination && upper.getValue(HAS_RUNE) == rubination) return;
+
+		level.setBlock(lowerPos, lower.setValue(HAS_RUNE, rubination).setValue(HALF, DoubleBlockHalf.LOWER), 2);
+		level.setBlock(lowerPos.above(), upper.setValue(HAS_RUNE, rubination).setValue(HALF, DoubleBlockHalf.UPPER), 2);
+
+		if (!level.isClientSide) {
+			level.updateNeighbourForOutputSignal(lowerPos, this);
+			level.updateNeighbourForOutputSignal(lowerPos.above(), this);
 		}
 	}
 
@@ -230,9 +251,19 @@ public class RunestoneBlock extends BaseEntityBlock {
 		//  ItemInteractionResult.CONSUME; // Changed from sidedSuccess
 	}
 
+	private static boolean isRitualRunning(Level level, BlockPos lowerPos) {
+		for (BlockPos offset : RubinationAltarBlock.RUNESTONE_OFFSETS) {
+			if (level.getBlockEntity(lowerPos.subtract(offset)) instanceof RubinationAltarBlockEntity altar
+					&& altar.getRitualState() == RubinationAltarBlockEntity.RitualState.RUNNING) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private void setItemIntoRunestone(Level level, BlockPos pos, BlockState blockState, Player player, ItemStack stack) {
 		// Update the block state FIRST
-		handleSyncRuneValue(level, pos, ((RuneItem) stack.getItem()).getRubination());
+		syncRuneValue(level, pos, ((RuneItem) stack.getItem()).getRubination());
 
 		// NOW get the block entity (which will be the new one after the block state change)
 		var blockEntity = level.getBlockEntity(getCorrectBlockPos(pos, blockState));
@@ -241,21 +272,6 @@ public class RunestoneBlock extends BaseEntityBlock {
 		var itemStack = stack.consumeAndReturn(1, player);
 		((RunestoneBlockEntity) blockEntity).setTheItem(itemStack);
 		blockEntity.setChanged();
-
-		if (player instanceof ServerPlayer serverPlayer) {
-			AdvancementHolder advancementHolder = serverPlayer.server.getAdvancements()
-					.get(RubinatedNether.id("insert_rune"));
-
-			if (advancementHolder != null) {
-				var progress = serverPlayer.getAdvancements().getOrStartProgress(advancementHolder);
-				if (!progress.isDone()) {
-					// Grant all remaining criteria to complete the advancement
-					for (String criterion : progress.getRemainingCriteria()) {
-						serverPlayer.getAdvancements().award(advancementHolder, criterion);
-					}
-				}
-			}
-		}
 
 		level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, blockState));
 	}

@@ -27,6 +27,7 @@ import java.util.List;
 public class PocketwatchItem extends Item {
 
     public static final int BROKEN_MODEL_VALUE = 16;
+    public static final int REWIND_MODEL_VALUE = 17;
 
     public PocketwatchItem(Properties properties) {
         super(properties);
@@ -116,8 +117,6 @@ public class PocketwatchItem extends Item {
         if (data.broken()) {
             tooltipComponents.add(Component.translatable("item.rubinated_nether.pocketwatch.tooltip.broken")
                     .withStyle(ChatFormatting.RED, ChatFormatting.ITALIC));
-            tooltipComponents.add(Component.translatable("item.rubinated_nether.pocketwatch.tooltip.broken_repair")
-                    .withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
 
@@ -148,7 +147,7 @@ public class PocketwatchItem extends Item {
         } else {
             int currentTicks = getRemainingTicks(data, gameTime);
             long thresholdTicks = RNConfig.altarFullBlessingThreshold * 60L * 20L;
-            frame = (int) Math.min(15, (currentTicks * 16L) / thresholdTicks);
+            frame = (int) (((currentTicks * 16L) / thresholdTicks) % 16L);
             charged = currentTicks >= thresholdTicks;
         }
 
@@ -187,26 +186,42 @@ public class PocketwatchItem extends Item {
         return (int) Math.max(0, data.storedTicks() - elapsed);
     }
 
+    public static boolean isBroken(ItemStack stack) {
+        return stack.getItem() instanceof PocketwatchItem
+                && stack.getOrDefault(RNDataComponents.POCKETWATCH_DATA, PocketwatchData.EMPTY).broken();
+    }
+
+    public static ItemStack repaired(ItemStack stack) {
+        ItemStack result = stack.copy();
+        result.set(RNDataComponents.POCKETWATCH_DATA, PocketwatchData.EMPTY);
+        result.remove(DataComponents.CUSTOM_MODEL_DATA);
+        return result;
+    }
+
     public static boolean isEffectivelyTicking(PocketwatchData data, long gameTime) {
         return !data.broken() && data.ticking() && getRemainingTicks(data, gameTime) > 0;
     }
 
+    /** Working pocketwatches only: broken ones are skipped, as if they weren't in the inventory. */
     public static List<ItemStack> findPocketwatches(Player player) {
         List<ItemStack> result = new ArrayList<>();
 
         for (ItemStack stack : player.getInventory().items) {
-            if (stack.getItem() instanceof PocketwatchItem) {
-                result.add(stack);
-            }
+            addIfUsable(stack, result);
         }
 
         for (ItemStack stack : player.getInventory().offhand) {
-            if (stack.getItem() instanceof PocketwatchItem) {
-                result.add(stack);
-            }
+            addIfUsable(stack, result);
         }
 
         return result;
+    }
+
+    private static void addIfUsable(ItemStack stack, List<ItemStack> result) {
+        if (stack.getItem() instanceof PocketwatchItem
+                && !stack.getOrDefault(RNDataComponents.POCKETWATCH_DATA, PocketwatchData.EMPTY).broken()) {
+            result.add(stack);
+        }
     }
 
     private static boolean hasAnotherTickingPocketwatch(Player player, ItemStack excluded, long gameTime) {

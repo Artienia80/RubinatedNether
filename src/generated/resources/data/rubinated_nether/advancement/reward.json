@@ -1,0 +1,33 @@
+{
+  "parent": "rubinated_nether:fighter",
+  "criteria": {
+    "reward": {
+      "conditions": {
+        "items": [
+          {
+            "items": "rubinated_nether:rubinate_essence"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.rubinated_nether.reward.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "rubinated_nether:rubinate_essence"
+    },
+    "title": {
+      "translate": "advancements.rubinated_nether.reward.title"
+    }
+  },
+  "requirements": [
+    [
+      "reward"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

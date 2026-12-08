@@ -1,39 +1,41 @@
 {
   "required": true,
   "package": "corundum.rubinated_nether.mixin",
-  "compatibilityLevel": "JAVA_17",
+  "compatibilityLevel": "JAVA_21",
   "minVersion": "0.8",
   "mixins": [
-    "GuiMixin",
-    "HumanoidArmorLayerMixin",
-    "ItemRendererMixin",
     "LoomMenuMixin",
     "SmithingMenuMixin",
     "PointedDripstoneBlockMixin",
-    "EnchantmentMixin",
-    "AnvilMenuMixin",
-    "BlessedFortuneMixin",
-    "BlessedLootingMixin",
-    "CrookedShotCrossbowMixin",
-    "EntityRenderDispatcherMixin",
-    "ExposureCurseMixin",
-    "FogRendererMixin",
-    "HopperBehaviourMixin",
     "ItemEntityMixin",
-    "LevelMixin",
-    "MaceItemMixin",
-    "MultishotSpreadMixin",
-    "ScreenEffectRendererMixin",
-    "ThornsShockwaveMixin",
-    "accessors.AbstractFurnaceBlockEntityAccessor",
-    "accessors.DoublePlantBlockAccessor",
-    "accessors.EntityRenderDispatcherAccessor",
-    "accessors.LevelAccessor"
+    "PlayerMixin",
+    "BoatMixin",
+    "StonecutterMenuMixin",
+    "AnvilMenuMixin",
+    "ProjectileWeaponItemMixin",
+    "SurfaceSystemMixin",
+    "AdvancementNodeMixin",
+    "EntityMixin",
+    "LivingEntityMixin",
+    "TargetingConditionsMixin",
+    "ProjectileMixin",
+    "TamableAnimalMixin",
+    "MobCanWearArmorEntitySelectorMixin"
   ],
   "injectors": {
     "defaultRequire": 1
   },
   "client": [
-    "accessors.GuiAccessor"
-	]
+    "HumanoidArmorLayerMixin",
+    "ItemRendererMixin",
+    "EntityRenderDispatcherMixin",
+    "PanoramaRendererMixin",
+    "GameRendererMixin",
+    "LevelRendererMixin",
+    "ItemInHandLayerMixin",
+    "AdvancementWidgetMixin",
+    "BetterAdvancementWidgetMixin",
+    "CameraMixin",
+    "SodiumWorldRendererMixin"
+  ]
 }

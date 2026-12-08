@@ -4,6 +4,7 @@ import corundum.rubinated_nether.content.enchantment.RNEnchantments;
 import corundum.rubinated_nether.content.RNItems;
 import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNTags;
+import corundum.rubinated_nether.content.items.Hyperrubination;
 import fuzs.puzzleslib.api.event.v1.core.EventResult;
 import fuzs.puzzleslib.api.event.v1.entity.player.AnvilEvents;
 import net.minecraft.core.component.DataComponents;
@@ -47,6 +48,10 @@ public class RNAnvilRepairHandler {
 		}
 
 		if (!hasRubination(primaryItem)) {
+			return EventResult.PASS;
+		}
+
+		if (Hyperrubination.hasReconstitution(primaryItem)) {
 			return EventResult.PASS;
 		}
 

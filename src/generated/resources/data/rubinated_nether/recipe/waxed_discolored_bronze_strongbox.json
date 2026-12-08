@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "rubinated_nether:waxed_discolored_bronze_block"
+    },
+    "C": {
+      "item": "rubinated_nether:cogwheel"
+    },
+    "R": {
+      "item": "rubinated_nether:waxed_discolored_bronze_grate"
+    }
+  },
+  "pattern": [
+    "BCB",
+    "CRC",
+    "BCB"
+  ],
+  "result": {
+    "count": 1,
+    "id": "rubinated_nether:waxed_discolored_bronze_strongbox"
+  }
+}

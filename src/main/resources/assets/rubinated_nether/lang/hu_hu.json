@@ -22,7 +22,7 @@
 "block.rubinated_nether.ruby_brazier": "Parázstartó",
 
 "block.rubinated_nether.dry_ice": "Szárazjég",
-"block.rubinated_nether.soakstone": "Áztatókő",
+"block.rubinated_nether.pumice": "Habkő",
 
 "block.rubinated_nether.ruby_glass": "Rubinüveg",
 "block.rubinated_nether.ruby_glass_pane": "Rubinüveglap",
@@ -160,6 +160,18 @@
 "item.rubinated_nether.waxed_tarnished_bronze_grate": "Viaszolt megfakult bronzrostély",
 "item.rubinated_nether.waxed_crystallized_bronze_grate": "Viaszolt kristályosodott bronzrostély",
 
+"block.rubinated_nether.bronze_button": "Bronzgomb",
+"block.rubinated_nether.discolored_bronze_button": "Elszíneződött bronzgomb",
+"block.rubinated_nether.corroded_bronze_button": "Korrodált bronzgomb",
+"block.rubinated_nether.tarnished_bronze_button": "Megfakult bronzgomb",
+"block.rubinated_nether.crystallized_bronze_button": "Kristályosodott bronzgomb",
+
+"item.rubinated_nether.waxed_bronze_button": "Viaszolt bronzgomb",
+"item.rubinated_nether.waxed_discolored_bronze_button": "Viaszolt elszíneződött bronzgomb",
+"item.rubinated_nether.waxed_corroded_bronze_button": "Viaszolt korrodált bronzgomb",
+"item.rubinated_nether.waxed_tarnished_bronze_button": "Viaszolt megfakult bronzgomb",
+"item.rubinated_nether.waxed_crystallized_bronze_button": "Viaszolt kristályosodott bronzgomb",
+
 "block.rubinated_nether.bronze_lantern": "Bronzlámpás",
 "block.rubinated_nether.discolored_bronze_lantern": "Elszíneződött bronzlámpás",
 "block.rubinated_nether.corroded_bronze_lantern": "Korrodált bronzlámpás",
@@ -225,21 +237,23 @@
 "block.rubinated_nether.corroded_bronze_laser": "Korrodált bronzlézer",
 "block.rubinated_nether.tarnished_bronze_laser": "Megfakult bronzlézer",
 "block.rubinated_nether.crystallized_bronze_laser": "Kristályosodott bronzlézer",
+"block.rubinated_nether.bronze_head": "Bronzfej",
+"block.rubinated_nether.discolored_bronze_head": "Elszíneződött bronzfej",
+"block.rubinated_nether.corroded_bronze_head": "Korrodált bronzfej",
+"block.rubinated_nether.tarnished_bronze_head": "Megfakult bronzfej",
+"block.rubinated_nether.crystallized_bronze_head": "Kristályosodott bronzfej",
 
 "item.rubinated_nether.waxed_bronze_laser": "Viaszolt bronzlézer",
 "item.rubinated_nether.waxed_discolored_bronze_laser": "Viaszolt elszíneződött bronzlézer",
 "item.rubinated_nether.waxed_corroded_bronze_laser": "Viaszolt korrodált bronzlézer",
 "item.rubinated_nether.waxed_tarnished_bronze_laser": "Viaszolt megfakult bronzlézer",
 "item.rubinated_nether.waxed_crystallized_bronze_laser": "Viaszolt kristályosodott bronzlézer",
+"item.rubinated_nether.waxed_bronze_head": "Viaszolt bronzfej",
+"item.rubinated_nether.waxed_discolored_bronze_head": "Viaszolt elszíneződött bronzfej",
+"item.rubinated_nether.waxed_corroded_bronze_head": "Viaszolt korrodált bronzfej",
+"item.rubinated_nether.waxed_tarnished_bronze_head": "Viaszolt megfakult bronzfej",
+"item.rubinated_nether.waxed_crystallized_bronze_head": "Viaszolt kristályosodott bronzfej",
 
-"block.rubinated_nether.copper_laser": "Rézlézer",
-"block.rubinated_nether.exposed_copper_laser": "Megviselt rézlézer",
-"block.rubinated_nether.weathered_copper_laser": "Viharvert rézlézer",
-"block.rubinated_nether.oxidized_copper_laser": "Patinás rézlézer",
-"block.rubinated_nether.waxed_copper_laser": "Viaszolt rézlézer",
-"block.rubinated_nether.waxed_exposed_copper_laser": "Viaszolt megviselt rézlézer",
-"block.rubinated_nether.waxed_weathered_copper_laser": "Viaszolt viharvert rézlézer",
-"block.rubinated_nether.waxed_oxidized_copper_laser": "Viaszolt patinás rézlézer",
 
 "item.rubinated_nether.bronze_rod": "Bronzrúd",
 "item.rubinated_nether.bronze_powder": "Bronzpor",
@@ -356,7 +370,7 @@
  "advancements.rubinated_nether.wear_lens.description": "Végy fel egy rubinlencse párt, hogy lásd a lézereket",
  "advancements.rubinated_nether.wear_lens.title": "Rózsaszín szemüveg",
  "advancements.rubinated_nether.laser_detection.title": "Látlak...",
- "advancements.rubinated_nether.laser_detection.description": "Észleljen egy bronz vagy réz lézer",
+ "advancements.rubinated_nether.laser_detection.description": "Észleljen egy bronz lézer vagy bronzfej",
 
  "advancements.rubinated_nether.obtain_brazier.description": "Készíts egy parázstartót",
  "advancements.rubinated_nether.obtain_brazier.title": "Visszajövök",
