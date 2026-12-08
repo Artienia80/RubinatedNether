@@ -326,6 +326,11 @@ public class RNClientSubscriber {
     }
 
     @SubscribeEvent
+    public static void registerTooltipComponents(RegisterClientTooltipComponentFactoriesEvent event) {
+        event.register(corundum.rubinated_nether.content.items.SextantTooltip.class, ClientSextantTooltip::new);
+    }
+
+    @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(RNBlockEntities.COFFER.get(), CofferRenderer::new);
         event.registerBlockEntityRenderer(RNBlockEntities.RUBINATED_COFFER.get(), CofferRenderer::new);
@@ -337,6 +342,7 @@ public class RNClientSubscriber {
         event.registerBlockEntityRenderer(RNBlockEntities.PRIMORDIAL_RUBINATE.get(), PrimordialRubinateRenderer::new);
         event.registerBlockEntityRenderer(RNBlockEntities.RUBINATION_ALTAR.get(), RubinationAltarRenderer::new);
         event.registerBlockEntityRenderer(RNBlockEntities.RUBINATE_ESSENCE.get(), RubinateEssenceRenderer::new);
+        event.registerBlockEntityRenderer(RNBlockEntities.WAYSTONE.get(), WaystoneRenderer::new);
         event.registerEntityRenderer(RNEntityCreator.BRONZE_SHOT.get(), BronzeShotProjectileRenderer::new);
         event.<Boat>registerEntityRenderer(RNEntityCreator.PETRIFIED_BOAT.get(), context -> new PetrifiedBoatRenderer(context, false));
         event.<Boat>registerEntityRenderer(RNEntityCreator.PETRIFIED_CHEST_BOAT.get(), context -> new PetrifiedBoatRenderer(context, true));

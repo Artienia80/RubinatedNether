@@ -9,6 +9,8 @@ import corundum.rubinated_nether.content.items.Rubination;
 import corundum.rubinated_nether.content.items.SextantData;
 import corundum.rubinated_nether.content.trim.VaseEngraving;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -22,6 +24,12 @@ import java.util.Map;
 
 public class RNDataComponents {
     public static final DeferredRegister<DataComponentType<?>> DATA_COMPONENTS = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, RubinatedNether.MODID);
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Item>> WAYSTONE_ICON = DATA_COMPONENTS.register("waystone_icon",
+            () -> DataComponentType.<Item>builder()
+                    .persistent(BuiltInRegistries.ITEM.byNameCodec())
+                    .networkSynchronized(ByteBufCodecs.registry(Registries.ITEM))
+                    .build());
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> BLOCKS_BROKEN = DATA_COMPONENTS.register("blocks_broken",
             () -> DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.INT).build());

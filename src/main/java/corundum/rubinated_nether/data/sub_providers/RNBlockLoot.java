@@ -604,7 +604,7 @@ public class RNBlockLoot extends BlockLootSubProvider {
 												.setRolls(ConstantValue.exactly(1.0F))
 												.add(LootItem.lootTableItem(RNBlocks.WAYSTONE.get())
 														.apply(CopyBlockState.copyState(RNBlocks.WAYSTONE.get()).copy(WaystoneBlock.RUBINATED))
-														.apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY).include(DataComponents.CUSTOM_NAME))
+														.apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY).include(DataComponents.CUSTOM_NAME).include(RNDataComponents.WAYSTONE_ICON.get()))
 														.apply(SetComponentsFunction.setComponent(DataComponents.RARITY, RNRarity.RUBINATED_NETHER_RUBY.get()).when(rubinated))
 														.apply(SetComponentsFunction.setComponent(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(WaystoneBlock.RUBINATED_MODEL_VALUE)).when(rubinated)))
 								)

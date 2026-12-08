@@ -16,7 +16,10 @@ import corundum.rubinated_nether.content.module.ToolModules;
 import corundum.rubinated_nether.misc.DatapackRegistry;
 import corundum.rubinated_nether.networking.CollectDiscsPayload;
 import corundum.rubinated_nether.networking.SextantCyclePayload;
+import corundum.rubinated_nether.content.RNBlocks;
+import corundum.rubinated_nether.content.blocks.WaystoneBlock;
 import corundum.rubinated_nether.content.blocks.WaystoneChunkLoader;
+import corundum.rubinated_nether.content.blocks.entities.WaystoneBlockEntity;
 import corundum.rubinated_nether.content.items.SextantItem;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import corundum.rubinated_nether.networking.ConfigSync;
@@ -41,6 +44,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityDimensions;
@@ -48,7 +54,9 @@ import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameRules;
@@ -131,6 +139,27 @@ public class RNCommonSubscriber {
                 event.setUseBlock(TriState.FALSE);
             }
         }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onWaystoneIconSet(PlayerInteractEvent.RightClickBlock event) {
+        Player player = event.getEntity();
+        if (!player.isSecondaryUseActive()) return;
+        ItemStack held = event.getItemStack();
+        if (held.isEmpty() || held.getItem() instanceof SextantItem) return;
+        if (corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity.isRealmLocked(player)) return;
+        Level level = event.getLevel();
+        BlockPos pos = event.getPos();
+        if (!(level.getBlockState(pos).getBlock() instanceof WaystoneBlock)) return;
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof WaystoneBlockEntity waystone) {
+            Item icon = held.is(RNBlocks.WAYSTONE.asItem()) ? null : held.getItem();
+            if (waystone.getIcon() != icon) {
+                waystone.setIcon(icon);
+                level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
+            }
+        }
+        event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
+        event.setCanceled(true);
     }
 
     @SubscribeEvent

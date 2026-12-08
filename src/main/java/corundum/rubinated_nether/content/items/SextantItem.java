@@ -18,6 +18,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.item.BundleItem;
@@ -52,6 +53,17 @@ public class SextantItem extends BundleItem {
                     .append(items.get(i).getHoverName())
                     .withStyle(selected ? ChatFormatting.WHITE : ChatFormatting.GRAY));
         }
+    }
+
+    @Override
+    public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
+        List<ItemStack> items = stack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY).itemCopyStream().toList();
+        return items.isEmpty() ? Optional.empty() : Optional.of(new SextantTooltip(items));
+    }
+
+    @Override
+    public boolean isBarVisible(ItemStack stack) {
+        return false;
     }
 
     @Override
@@ -167,9 +179,10 @@ public class SextantItem extends BundleItem {
             if (target == null || !target.isLoaded(bound.pos())) {
                 return;
             }
-            ItemStack display = WaystoneBlock.stackOf(
+            ItemStack display = WaystoneBlock.displayStackOf(
                     data.tracking() && i == data.selected(),
-                    WaystoneBlock.nameAt(target, bound.pos())
+                    WaystoneBlock.nameAt(target, bound.pos()),
+                    WaystoneBlock.iconAt(target, bound.pos())
             );
             display.set(DataComponents.MAX_STACK_SIZE, SextantData.MAX_BOUND);
             desired.add(display);

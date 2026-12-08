@@ -2,6 +2,7 @@ package corundum.rubinated_nether.content.blocks;
 
 import com.mojang.serialization.MapCodec;
 import corundum.rubinated_nether.content.RNBlocks;
+import corundum.rubinated_nether.content.RNDataComponents;
 import corundum.rubinated_nether.content.RNRarity;
 import corundum.rubinated_nether.content.blocks.entities.WaystoneBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -14,6 +15,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.BlockItemStateProperties;
@@ -47,7 +49,14 @@ public class WaystoneBlock extends Block implements EntityBlock {
 	}
 
 	public static ItemStack stackOf(boolean rubinated, @Nullable Component name) {
+		return stackOf(rubinated, name, null);
+	}
+
+	public static ItemStack stackOf(boolean rubinated, @Nullable Component name, @Nullable Item icon) {
 		ItemStack stack = new ItemStack(RNBlocks.WAYSTONE.get());
+		if (icon != null) {
+			stack.set(RNDataComponents.WAYSTONE_ICON.get(), icon);
+		}
 		if (rubinated) {
 			stack.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(RUBINATED, true));
 			stack.set(DataComponents.RARITY, RNRarity.RUBINATED_NETHER_RUBY.get());
@@ -64,6 +73,25 @@ public class WaystoneBlock extends Block implements EntityBlock {
 		return level.getBlockEntity(pos) instanceof WaystoneBlockEntity waystone ? waystone.getCustomName() : null;
 	}
 
+	public static ItemStack displayStackOf(boolean rubinated, @Nullable Component name, @Nullable Item icon) {
+		if (icon == null) {
+			return stackOf(rubinated, name);
+		}
+		ItemStack stack = new ItemStack(icon);
+		stack.remove(DataComponents.MAX_DAMAGE);
+		stack.remove(DataComponents.DAMAGE);
+		if (rubinated) {
+			stack.set(DataComponents.RARITY, RNRarity.RUBINATED_NETHER_RUBY.get());
+		}
+		stack.set(DataComponents.CUSTOM_NAME, name != null ? name : Component.translatable(RNBlocks.WAYSTONE.get().getDescriptionId()).withStyle(style -> style.withItalic(false)));
+		return stack;
+	}
+
+	@Nullable
+	public static Item iconAt(BlockGetter level, BlockPos pos) {
+		return level.getBlockEntity(pos) instanceof WaystoneBlockEntity waystone ? waystone.getIcon() : null;
+	}
+
 	@Nullable
 	@Override
 	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
@@ -72,7 +100,7 @@ public class WaystoneBlock extends Block implements EntityBlock {
 
 	@Override
 	public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
-		return stackOf(state.getValue(RUBINATED), nameAt(level, pos));
+		return stackOf(state.getValue(RUBINATED), nameAt(level, pos), iconAt(level, pos));
 	}
 
 	@Override
@@ -87,11 +115,12 @@ public class WaystoneBlock extends Block implements EntityBlock {
 			}
 			return ItemInteractionResult.sidedSuccess(level.isClientSide);
 		}
-		if (waystone.getCustomName() != null && stack.canPerformAction(ItemAbilities.AXE_SCRAPE)) {
+		if ((waystone.getCustomName() != null || waystone.getIcon() != null) && stack.canPerformAction(ItemAbilities.AXE_SCRAPE)) {
 			level.playSound(player, pos, SoundEvents.AXE_SCRAPE, SoundSource.BLOCKS, 1.0F, 1.0F);
 			level.levelEvent(player, 3005, pos, 0);
 			if (!level.isClientSide) {
 				waystone.setCustomName(null);
+				waystone.setIcon(null);
 				stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
 			}
 			return ItemInteractionResult.sidedSuccess(level.isClientSide);
