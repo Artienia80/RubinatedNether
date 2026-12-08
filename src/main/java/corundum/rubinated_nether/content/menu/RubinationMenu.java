@@ -11,7 +11,6 @@ import corundum.rubinated_nether.utils.RNAdvancementAwards;
 import corundum.rubinated_nether.utils.RNConfig;
 import net.minecraft.Util;
 import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -19,7 +18,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.stats.Stats;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -35,7 +33,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.common.CommonHooks;
 
 import java.util.*;
 
@@ -260,18 +257,12 @@ public class RubinationMenu extends AbstractContainerMenu {
             itemstack2.set(net.minecraft.core.component.DataComponents.RARITY, RNRarity.RUBINATED_NETHER_RUBY.get());
 
             this.rubinationSlots.setItem(0, itemstack2);
-            CommonHooks.onPlayerEnchantItem(player, itemstack2, selectedEnchantments);
 
             if (!isCreative) {
                 RubinationConverter.derubinateBlocks(level, blockPos, 20, RNConfig.altarRubinationCost);
             }
 
             BlessPlayer(player, RNConfig.altarGreaterBlessingTime*60*20);
-
-            player.awardStat(Stats.ENCHANT_ITEM);
-            if (player instanceof ServerPlayer) {
-                CriteriaTriggers.ENCHANTED_ITEM.trigger((ServerPlayer) player, itemstack2, 1);
-            }
 
             if (player instanceof ServerPlayer serverPlayer) {
                 AdvancementHolder advancementHolder = serverPlayer.server.getAdvancements()
