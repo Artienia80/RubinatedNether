@@ -1,9 +1,63 @@
 {
   "parent": "rubinated_nether:cogwheel",
   "criteria": {
-    "construct_strongbox": {
+    "bronze_strongbox": {
       "conditions": {
         "recipe_id": "rubinated_nether:bronze_strongbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "corroded_bronze_strongbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:corroded_bronze_strongbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "crystallized_bronze_strongbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:crystallized_bronze_strongbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "discolored_bronze_strongbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:discolored_bronze_strongbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "tarnished_bronze_strongbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:tarnished_bronze_strongbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "waxed_bronze_strongbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:waxed_bronze_strongbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "waxed_corroded_bronze_strongbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:waxed_corroded_bronze_strongbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "waxed_crystallized_bronze_strongbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:waxed_crystallized_bronze_strongbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "waxed_discolored_bronze_strongbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:waxed_discolored_bronze_strongbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "waxed_tarnished_bronze_strongbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:waxed_tarnished_bronze_strongbox"
       },
       "trigger": "minecraft:recipe_crafted"
     }
@@ -23,7 +77,16 @@
   },
   "requirements": [
     [
-      "construct_strongbox"
+      "bronze_strongbox",
+      "discolored_bronze_strongbox",
+      "corroded_bronze_strongbox",
+      "tarnished_bronze_strongbox",
+      "crystallized_bronze_strongbox",
+      "waxed_bronze_strongbox",
+      "waxed_discolored_bronze_strongbox",
+      "waxed_corroded_bronze_strongbox",
+      "waxed_tarnished_bronze_strongbox",
+      "waxed_crystallized_bronze_strongbox"
     ]
   ],
   "sends_telemetry_event": true

@@ -33,7 +33,7 @@ public abstract class AbstractLaserBlockEntity extends BlockEntity implements Ti
 	public record BeamSegment(double start, Optional<Integer> color, boolean silly) {}
 
 	// Shapes representing a 1 block long beam segment
-	private static final Map<Direction, VoxelShape> BEAM_SEGMENT_SHAPES = ShapeUtils.allDirections(
+	public static final Map<Direction, VoxelShape> BEAM_SEGMENT_SHAPES = ShapeUtils.allDirections(
 			Shapes.box(.4, 0, .4, .6, 1, .6)
 	);
 

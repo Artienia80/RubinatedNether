@@ -1,9 +1,63 @@
 {
   "parent": "rubinated_nether:cogwheel",
   "criteria": {
-    "construct_gearbox": {
+    "bronze_gearbox": {
       "conditions": {
         "recipe_id": "rubinated_nether:bronze_gearbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "corroded_bronze_gearbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:corroded_bronze_gearbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "crystallized_bronze_gearbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:crystallized_bronze_gearbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "discolored_bronze_gearbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:discolored_bronze_gearbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "tarnished_bronze_gearbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:tarnished_bronze_gearbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "waxed_bronze_gearbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:waxed_bronze_gearbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "waxed_corroded_bronze_gearbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:waxed_corroded_bronze_gearbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "waxed_crystallized_bronze_gearbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:waxed_crystallized_bronze_gearbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "waxed_discolored_bronze_gearbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:waxed_discolored_bronze_gearbox"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "waxed_tarnished_bronze_gearbox": {
+      "conditions": {
+        "recipe_id": "rubinated_nether:waxed_tarnished_bronze_gearbox"
       },
       "trigger": "minecraft:recipe_crafted"
     }
@@ -23,7 +77,16 @@
   },
   "requirements": [
     [
-      "construct_gearbox"
+      "bronze_gearbox",
+      "discolored_bronze_gearbox",
+      "corroded_bronze_gearbox",
+      "tarnished_bronze_gearbox",
+      "crystallized_bronze_gearbox",
+      "waxed_bronze_gearbox",
+      "waxed_discolored_bronze_gearbox",
+      "waxed_corroded_bronze_gearbox",
+      "waxed_tarnished_bronze_gearbox",
+      "waxed_crystallized_bronze_gearbox"
     ]
   ],
   "sends_telemetry_event": true

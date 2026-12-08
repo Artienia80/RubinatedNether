@@ -2242,14 +2242,14 @@ public class RNBlocks {
 
 		RNItems.ITEMS.register(
 				name,
-				() -> new StrongboxBlockItem(register.get(), new Item.Properties())
+				() -> new StrongboxBlockItem(register.get(), new Item.Properties().stacksTo(1))
 		);
 
 		RNItems.ITEMS.register(
 				"waxed_" + name,
 				() -> new WaxableBlockItem(
 						register,
-						new Item.Properties()
+						new Item.Properties().stacksTo(1)
 				)
 		);
 

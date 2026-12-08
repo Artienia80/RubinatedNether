@@ -7,6 +7,7 @@ import corundum.rubinated_nether.content.RNBlockEntities;
 import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.TarnishStage;
+import corundum.rubinated_nether.content.blocks.entities.AbstractLaserBlockEntity;
 import corundum.rubinated_nether.content.items.WaxableBlockItem;
 import corundum.rubinated_nether.utils.BEBlock;
 import corundum.rubinated_nether.utils.RNConfig;
@@ -427,11 +428,7 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
     }
 
     private static VoxelShape rotateSmokeShape(Direction facing) {
-        return switch (facing.getAxis()) {
-            case Z -> Shapes.box(0.125, 0.125, 0, 0.875, 0.875, 1);
-            case X -> Shapes.box(0, 0.125, 0.125, 1, 0.875, 0.875);
-            case Y -> Shapes.box(0.125, 0, 0.125, 0.875, 1, 0.875);
-        };
+        return AbstractLaserBlockEntity.BEAM_SEGMENT_SHAPES.get(facing);
     }
 
     private void dealSteamDamage(ServerLevel level, BlockPos pos, Direction facing, int signal, int smokeRange) {

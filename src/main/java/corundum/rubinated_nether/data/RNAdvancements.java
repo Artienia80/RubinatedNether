@@ -52,6 +52,15 @@ public class RNAdvancements extends AdvancementProvider {
 			return stack;
 		}
 
+		private static void craftedVariants(Advancement.Builder builder, String baseName) {
+			for (String waxed : new String[]{"", "waxed_"}) {
+				for (String stage : new String[]{"", "discolored_", "corroded_", "tarnished_", "crystallized_"}) {
+					String id = waxed + stage + baseName;
+					builder.addCriterion(id, RecipeCraftedTrigger.TriggerInstance.craftedItem(RubinatedNether.id(id)));
+				}
+			}
+		}
+
 		@SuppressWarnings("unused")
 		@Override
 		public void generate(HolderLookup.Provider provider, Consumer<AdvancementHolder> consumer, ExistingFileHelper existingFileHelper) {
@@ -140,27 +149,27 @@ public class RNAdvancements extends AdvancementProvider {
 					.addCriterion("cogwheel", InventoryChangeTrigger.TriggerInstance.hasItems(RNItems.COGWHEEL.get()))
 					.save(consumer, RubinatedNether.id("cogwheel"), existingFileHelper);
 
-			AdvancementHolder constructGearbox = Advancement.Builder.advancement()
+			Advancement.Builder constructGearboxBuilder = Advancement.Builder.advancement()
 					.parent(cogwheel)
 					.display(RNBlocks.BRONZE_GEARBOX.get(),
 							Component.translatable("advancements.rubinated_nether.construct_gearbox.title"),
 							Component.translatable("advancements.rubinated_nether.construct_gearbox.description"),
 							null,
 							AdvancementType.GOAL, true, true, false)
-					.requirements(AdvancementRequirements.Strategy.AND)
-					.addCriterion("construct_gearbox", RecipeCraftedTrigger.TriggerInstance.craftedItem(RubinatedNether.id("bronze_gearbox")))
-					.save(consumer, RubinatedNether.id("construct_gearbox"), existingFileHelper);
+					.requirements(AdvancementRequirements.Strategy.OR);
+			craftedVariants(constructGearboxBuilder, "bronze_gearbox");
+			AdvancementHolder constructGearbox = constructGearboxBuilder.save(consumer, RubinatedNether.id("construct_gearbox"), existingFileHelper);
 
-			AdvancementHolder constructStrongbox = Advancement.Builder.advancement()
+			Advancement.Builder constructStrongboxBuilder = Advancement.Builder.advancement()
 					.parent(cogwheel)
 					.display(RNBlocks.BRONZE_STRONGBOX.get(),
 							Component.translatable("advancements.rubinated_nether.construct_strongbox.title"),
 							Component.translatable("advancements.rubinated_nether.construct_strongbox.description"),
 							null,
 							AdvancementType.GOAL, true, true, false)
-					.requirements(AdvancementRequirements.Strategy.AND)
-					.addCriterion("construct_strongbox", RecipeCraftedTrigger.TriggerInstance.craftedItem(RubinatedNether.id("bronze_strongbox")))
-					.save(consumer, RubinatedNether.id("construct_strongbox"), existingFileHelper);
+					.requirements(AdvancementRequirements.Strategy.OR);
+			craftedVariants(constructStrongboxBuilder, "bronze_strongbox");
+			AdvancementHolder constructStrongbox = constructStrongboxBuilder.save(consumer, RubinatedNether.id("construct_strongbox"), existingFileHelper);
 
 			ItemStack sealedStrongboxIcon = new ItemStack(RNBlocks.BRONZE_STRONGBOX.get());
 			sealedStrongboxIcon.set(RNDataComponents.STRONGBOX_PASSWORD.get(), "secret");
