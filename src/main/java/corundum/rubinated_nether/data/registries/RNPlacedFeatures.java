@@ -51,8 +51,7 @@ public class RNPlacedFeatures {
 				new PlacedFeature(
 						configuredFeatures.getOrThrow(RNConfiguredFeatures.SOUL_MUSCARI_PATCH),
 						List.of(
-								RarityFilter.onAverageOnceEvery(3),
-								CountPlacement.of(UniformInt.of(1, 3)),
+								CountPlacement.of(UniformInt.of(2, 4)),
 								InSquarePlacement.spread(),
 								HeightRangePlacement.uniform(VerticalAnchor.absolute(4), VerticalAnchor.belowTop(4)),
 								BiomeFilter.biome()

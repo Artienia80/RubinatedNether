@@ -54,7 +54,7 @@ public class RNConfiguredFeatures {
 				new ConfiguredFeature<>(
 						Feature.RANDOM_PATCH,
 						new RandomPatchConfiguration(
-								20, 4, 3,
+								32, 4, 3,
 								PlacementUtils.filtered(
 										Feature.SIMPLE_BLOCK,
 										new SimpleBlockConfiguration(BlockStateProvider.simple(RNBlocks.SOUL_MUSCARI.get())),

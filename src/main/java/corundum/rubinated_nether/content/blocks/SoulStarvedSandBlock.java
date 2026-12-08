@@ -41,6 +41,7 @@ public class SoulStarvedSandBlock extends Block {
 	public static final int EFFECT_INTERVAL = 20;
 	public static final int MAX_AMPLIFIER = 8;
 	private static final float MIN_HEALTH = 1.0F;
+	private static final float DAMAGE_AMOUNT = 1.5F;
 	private static final double RISE_SPEED = 0.15;
 	private static final Vec3 STUCK_MULTIPLIER = new Vec3(0.25, 0.3, 0.25);
 	private static final VoxelShape FALLING_COLLISION_SHAPE = Shapes.box(0.0, 0.0, 0.0, 1.0, 0.9F, 1.0);
@@ -126,17 +127,26 @@ public class SoulStarvedSandBlock extends Block {
 		float health = living.getHealth();
 		if (health > MIN_HEALTH) {
 			if (living.tickCount % DAMAGE_INTERVAL != 0) return;
-			living.hurt(level.damageSources().inWall(), Math.min(1.0F, health - MIN_HEALTH));
+			boolean hurt = living.hurt(level.damageSources().inWall(), Math.min(DAMAGE_AMOUNT, health - MIN_HEALTH));
 			living.setData(RNAttachments.SOUL_STARVED_SAND_STEP, now);
+			if (hurt) {
+				addStarvedLevel(level, living);
+			}
 			return;
 		}
 
 		if (now - living.getData(RNAttachments.SOUL_STARVED_SAND_STEP) < EFFECT_INTERVAL) return;
 
+		living.setData(RNAttachments.SOUL_STARVED_SAND_STEP, now);
+		addStarvedLevel(level, living);
+	}
+
+	private static void addStarvedLevel(Level level, LivingEntity living) {
+		if (living.hasEffect(RNEffects.TRANQUILITY)) return;
+		MobEffectInstance current = living.getEffect(RNEffects.SOUL_STARVED);
 		int next = current == null ? 0 : current.getAmplifier() + 1;
 		if (next > MAX_AMPLIFIER) return;
 
-		living.setData(RNAttachments.SOUL_STARVED_SAND_STEP, now);
 		living.addEffect(new MobEffectInstance(RNEffects.SOUL_STARVED, MobEffectInstance.INFINITE_DURATION, next, false, false, true));
 
 		if (next >= MAX_AMPLIFIER && living instanceof Skeleton skeleton) {

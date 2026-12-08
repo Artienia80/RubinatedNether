@@ -1054,6 +1054,21 @@ public class RNRecipeProvider extends RecipeProvider {
 		);
 		wall(recipeOutput, RNBlocks.PETRIFIED_FLAGS, RNBlocks.PETRIFIED_WALL);
 
+		for (ItemLike log : new ItemLike[]{RNBlocks.PETRIFIED_SNAG, RNBlocks.STRIPPED_PETRIFIED_SNAG, RNBlocks.PETRIFIED_RIND, RNBlocks.STRIPPED_PETRIFIED_RIND}) {
+			stonecutterResultFromBase(recipeOutput, RecipeCategory.BUILDING_BLOCKS, RNBlocks.PETRIFIED_FLAGS, log, 4);
+		}
+		stonecutterList(
+				recipeOutput,
+				RNBlocks.PETRIFIED_FLAGS,
+				RNBlocks.PETRIFIED_STAIRS,
+				RNBlocks.PETRIFIED_SLAB,
+				RNBlocks.PETRIFIED_WALL,
+				RNBlocks.PETRIFIED_FENCE,
+				RNBlocks.PETRIFIED_FENCE_GATE,
+				RNBlocks.PETRIFIED_BUTTON,
+				RNBlocks.PETRIFIED_PRESSURE_PLATE
+		);
+
 		ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, RNBlocks.PETRIFIED_FENCE, 3)
 				.define('F', RNBlocks.PETRIFIED_FLAGS)
 				.define('S', Items.STICK)

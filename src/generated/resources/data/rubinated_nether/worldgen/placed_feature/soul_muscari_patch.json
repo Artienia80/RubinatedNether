@@ -2,15 +2,11 @@
   "feature": "rubinated_nether:soul_muscari_patch",
   "placement": [
     {
-      "type": "minecraft:rarity_filter",
-      "chance": 3
-    },
-    {
       "type": "minecraft:count",
       "count": {
         "type": "minecraft:uniform",
-        "max_inclusive": 3,
-        "min_inclusive": 1
+        "max_inclusive": 4,
+        "min_inclusive": 2
       }
     },
     {

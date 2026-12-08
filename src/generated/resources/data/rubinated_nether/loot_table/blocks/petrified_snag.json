@@ -13,6 +13,27 @@
                 {
                   "condition": "minecraft:match_tool",
                   "predicate": {
+                    "predicates": {
+                      "minecraft:enchantments": [
+                        {
+                          "enchantments": "minecraft:silk_touch",
+                          "levels": {
+                            "min": 1
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "name": "rubinated_nether:petrified_snag"
+            },
+            {
+              "type": "minecraft:item",
+              "conditions": [
+                {
+                  "condition": "minecraft:match_tool",
+                  "predicate": {
                     "items": "#minecraft:pickaxes"
                   }
                 },
