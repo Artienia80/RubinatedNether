@@ -67,6 +67,9 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import corundum.rubinated_nether.content.items.SextantData;
+import corundum.rubinated_nether.content.items.SextantItem;
+import net.minecraft.client.player.LocalPlayer;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import java.nio.FloatBuffer;
@@ -586,6 +589,9 @@ public final class RubinateRealmRenderer {
 		IMMUNE_BLOCKS.clear();
 		IMMUNE_STATES.clear();
 		lastRunestoneScan = -1L;
+		guideRamp = 0.0F;
+		guidePhase = 0.0F;
+		guideNanos = 0L;
 		releaseTarget();
 	}
 	private static boolean immuneState(BlockState state) {
@@ -1043,6 +1049,51 @@ public final class RubinateRealmRenderer {
 		}
 		return new RealmState(progress, culled, shaderBroken, occupancy, fill);
 	}
+	private static final float GUIDE_PERIOD = 12.0F;
+	private static float guideRamp;
+	private static float guidePhase;
+	private static float guideX;
+	private static float guideY;
+	private static float guideZ = 1.0F;
+	private static long guideNanos;
+	private static Vec3 guideTarget(Minecraft minecraft) {
+		LocalPlayer player = minecraft.player;
+		if (player == null) return null;
+		var inventory = player.getInventory();
+		for (int i = 0; i < inventory.getContainerSize(); i++) {
+			ItemStack stack = inventory.getItem(i);
+			if (!(stack.getItem() instanceof SextantItem)) continue;
+			SextantData data = SextantItem.dataOf(stack);
+			if (!data.tracking()) continue;
+			var selected = data.selectedPos();
+			if (selected.isPresent() && selected.get().dimension() == player.level().dimension()) {
+				return Vec3.atCenterOf(selected.get().pos());
+			}
+		}
+		return null;
+	}
+	private static void applyGuide() {
+		long now = System.nanoTime();
+		float dt = guideNanos == 0L ? 0.0F : Math.min((now - guideNanos) * 1.0E-9F, 0.1F);
+		guideNanos = now;
+		Minecraft minecraft = Minecraft.getInstance();
+		Vec3 target = guideTarget(minecraft);
+		guideRamp = Mth.clamp(guideRamp + (target != null ? dt : -dt) * 0.5F, 0.0F, 1.0F);
+		if (target != null) {
+			Vec3 to = target.subtract(minecraft.gameRenderer.getMainCamera().getPosition());
+			double length = to.length();
+			if (length > 1.0E-4) {
+				guideX = (float) (to.x / length);
+				guideY = (float) (to.y / length);
+				guideZ = (float) (to.z / length);
+			}
+		}
+		if (guideRamp > 0.0F) {
+			guidePhase = (guidePhase + dt / GUIDE_PERIOD) % 1.0F;
+		}
+		shader.safeGetUniform("Guide").set(guideX, guideY, guideZ, guideRamp);
+		shader.safeGetUniform("GuidePhase").set(guidePhase);
+	}
 	private static void applyUniforms(float progress, float culled, float shaderBroken, float occupancy, float fill, float radius,
 			float occlusionRadius, Matrix4f invProj, Matrix4f invView, float baseTan) {
 		shader.safeGetUniform("Progress").set(progress);
@@ -1050,6 +1101,7 @@ public final class RubinateRealmRenderer {
 		shader.safeGetUniform("Broken").set(shaderBroken);
 		shader.safeGetUniform("ExtraLite").set(RNConfig.realmLiteExtraRunes ? 1.0F : 0.0F);
 		shader.safeGetUniform("BaseTan").set(baseTan);
+		applyGuide();
 		shader.safeGetUniform("InvProjMat").set(invProj);
 		shader.safeGetUniform("InvViewMat").set(invView);
 		shader.safeGetUniform("Params").set(occupancy, fill, radius, occlusionRadius);

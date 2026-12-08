@@ -63,6 +63,7 @@ float FILL;
 bool NO_DOTS;
 
 float PIX;
+int DOT_BUCKET = -1;
 
 uint pcg(uint v) {
     uint s = v * 747796405u + 2891336453u;
@@ -336,6 +337,18 @@ float runeValueBase(vec3 d, int layer, float occ, uint salt) {
     return v * fade;
 }
 
+#ifdef GUIDED
+const float GUIDE_SCALE = 2.5;
+vec3 GT = vec3(0.0, 0.0, 1.0);
+
+vec3 guideWarp(vec3 d, float f) {
+    float c = dot(d, GT);
+    float f2 = f * f;
+    float inv = 1.0 / ((1.0 + c) + f2 * (1.0 - c));
+    return normalize((GT * ((1.0 + c) - f2 * (1.0 - c)) + (d - c * GT) * (2.0 * f)) * inv);
+}
+#endif
+
 float runeValue(vec3 d, int layer, float occ) {
     if (occ <= 0.0) {
         return 0.0;
@@ -358,6 +371,9 @@ float dotVal(vec3 p, int layer, float k, float G) {
     vec3 q = p * G;
     vec3 c = floor(q);
     uint ht = hash3(uint(int(c.x)), uint(int(c.y)), uint(int(c.z)), PD[layer]);
+    if (DOT_BUCKET >= 0 && int(pcg(ht + 9u) & 1u) != DOT_BUCKET) {
+        return 0.0;
+    }
 
     float v = 0.0;
     if (rnd(ht) < 0.30) {
@@ -471,6 +487,38 @@ float runeValueFast(vec3 d, int layer, float occ, uint salt) {
     return runeCell(gm, hm, gc.x, gc.y, br, hc) * fade;
 }
 
+float hazeSample(vec3 d, int hi, vec4 sp, float k0, float k1) {
+    float haze = 0.0;
+    if (k0 > 0.0 || k1 > 0.0) {
+        vec3 a = AXIS[hi];
+        vec3 axisCrossD = cross(a, d);
+        vec3 axisProjection = a * dot(a, d);
+        float k = SCALE[hi];
+        float G = ScaleB[SCALE_IDX[hi]].w;
+        if (k0 > 0.0) {
+            haze += k0 * dotVal(d * sp.x + axisCrossD * sp.y + axisProjection * (1.0 - sp.x), hi, k, G);
+        }
+        if (k1 > 0.0) {
+            haze += k1 * dotVal(d * sp.z + axisCrossD * sp.w + axisProjection * (1.0 - sp.z), hi, k, G);
+        }
+    }
+    return haze;
+}
+
+float hazeGuided(vec3 d, int hi, vec4 sp, float k0, float k1) {
+#ifdef GUIDED
+    if (Guide.w > 0.0) {
+        DOT_BUCKET = 0;
+        float v = hazeSample(guideWarp(d, pow(GUIDE_SCALE, GuidePhase * Guide.w)), hi, sp, k0, k1);
+        DOT_BUCKET = 1;
+        v += hazeSample(guideWarp(d, pow(GUIDE_SCALE, fract(GuidePhase + 0.5) * Guide.w)), hi, sp, k0, k1);
+        DOT_BUCKET = -1;
+        return v;
+    }
+#endif
+    return hazeSample(d, hi, sp, k0, k1);
+}
+
 #if defined(FAST)
 const int[] FAST_HAZE = int[](0, 5, 7);
 const int[] FAST_RUNE = int[](0, 4);
@@ -479,6 +527,9 @@ float dotValFast(vec3 p, int layer, float k, float G) {
     vec3 q = p * G;
     vec3 c = floor(q);
     uint ht = hash3(uint(int(c.x)), uint(int(c.y)), uint(int(c.z)), PD[layer]);
+    if (DOT_BUCKET >= 0 && int(pcg(ht + 9u) & 1u) != DOT_BUCKET) {
+        return 0.0;
+    }
 
     float v = 0.0;
     if ((ht & 1023u) < 307u) {
@@ -503,13 +554,31 @@ float dotValFast(vec3 p, int layer, float k, float G) {
     return v * clamp((rr2 - dist2) * (k / rr), 0.0, 1.0);
 }
 
-void fastHazeLayer(inout vec3 color, vec3 d, int g) {
+float fastHazeAt(vec3 d, int g) {
     int hi = FAST_HAZE[g];
     float k = SCALE[hi];
     vec3 a = AXIS[hi];
     vec2 r = Rot[g];
     vec3 p = d * r.x + cross(a, d) * r.y + a * (dot(a, d) * (1.0 - r.x));
-    color += COLORS[hi] * dotValFast(p, hi, k, ScaleB[SCALE_IDX[hi]].w);
+    return dotValFast(p, hi, k, ScaleB[SCALE_IDX[hi]].w);
+}
+
+void fastHazeLayer(inout vec3 color, vec3 d, int g) {
+    float haze;
+#ifdef GUIDED
+    if (Guide.w > 0.0) {
+        DOT_BUCKET = 0;
+        haze = fastHazeAt(guideWarp(d, pow(GUIDE_SCALE, GuidePhase * Guide.w)), g);
+        DOT_BUCKET = 1;
+        haze += fastHazeAt(guideWarp(d, pow(GUIDE_SCALE, fract(GuidePhase + 0.5) * Guide.w)), g);
+        DOT_BUCKET = -1;
+    } else {
+        haze = fastHazeAt(d, g);
+    }
+#else
+    haze = fastHazeAt(d, g);
+#endif
+    color += COLORS[FAST_HAZE[g]] * haze;
 }
 
 void fastRuneLayer(inout vec3 color, vec3 d, float culled, int g) {
@@ -537,20 +606,7 @@ void fancyLayer(inout vec3 color, vec3 d, float culled, float broken, int g) {
     vec4 sp = Spin[g];
 
     int hi = (g & 1) == 0 ? g : g + 4;
-    float haze = 0.0;
-    if (k0 > 0.0 || k1 > 0.0) {
-        vec3 a = AXIS[hi];
-        vec3 axisCrossD = cross(a, d);
-        vec3 axisProjection = a * dot(a, d);
-        float k = SCALE[hi];
-        float G = ScaleB[SCALE_IDX[hi]].w;
-        if (k0 > 0.0) {
-            haze += k0 * dotVal(d * sp.x + axisCrossD * sp.y + axisProjection * (1.0 - sp.x), hi, k, G);
-        }
-        if (k1 > 0.0) {
-            haze += k1 * dotVal(d * sp.z + axisCrossD * sp.w + axisProjection * (1.0 - sp.z), hi, k, G);
-        }
-    }
+    float haze = hazeGuided(d, hi, sp, k0, k1);
     color += COLORS[hi] * haze;
 
     int ri = g * 2;
@@ -571,20 +627,7 @@ void baseLayer(inout vec3 color, vec3 d, float culled, float broken, int i) {
     float k0 = broken >= 7.0 ? 0.0 : Fade[i & 3];
     float k1 = broken >= 7.0 ? 0.0 : 1.0 - Fade[i & 3];
     vec4 sp = Spin[i & 3];
-    float haze = 0.0;
-    if (k0 > 0.0 || k1 > 0.0) {
-        vec3 a = AXIS[i];
-        vec3 axisCrossD = cross(a, d);
-        vec3 axisProjection = a * dot(a, d);
-        float k = SCALE[i];
-        float G = ScaleB[SCALE_IDX[i]].w;
-        if (k0 > 0.0) {
-            haze += k0 * dotVal(d * sp.x + axisCrossD * sp.y + axisProjection * (1.0 - sp.x), i, k, G);
-        }
-        if (k1 > 0.0) {
-            haze += k1 * dotVal(d * sp.z + axisCrossD * sp.w + axisProjection * (1.0 - sp.z), i, k, G);
-        }
-    }
+    float haze = hazeGuided(d, i, sp, k0, k1);
     float rv = float((i * 13) % 32) < culled ? 0.0 : runeValue(d, i, OCC);
     color += COLORS[i] * max(rv, haze);
 }

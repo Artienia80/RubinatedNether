@@ -13,6 +13,8 @@ uniform float Progress;
 uniform float Culled;
 uniform float Broken;
 uniform float BaseTan;
+uniform vec4 Guide;
+uniform float GuidePhase;
 uniform float GameTime;
 uniform vec2 ScreenSize;
 uniform mat4 ProjMat;
@@ -27,6 +29,7 @@ flat in vec4 ScaleB[3];
 
 out vec4 fragColor;
 
+#define GUIDED
 #moj_import <rubinated_core.glsl>
 
 void extraRune(inout vec3 color, vec3 rotated, uint salt, int grp, int j) {
@@ -87,7 +90,9 @@ void main() {
     PIX = 2.0 * BaseTan / ScreenSize.y;
     vec3 d = normalize(mat3(InvViewMat) * ray);
 
-    vec3 color = rubinatedBackground(d) + rubinatedLayers(d, Culled, Broken);
+    vec3 color = rubinatedBackground(d);
+    GT = Guide.xyz;
+    color += rubinatedLayers(d, Culled, Broken);
 
     for (int grp = 1; grp < 4; grp++) {
         vec3 rotated = GROUP_ROT[grp] * d;
