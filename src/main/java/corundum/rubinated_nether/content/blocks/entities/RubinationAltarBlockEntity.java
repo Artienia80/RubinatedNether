@@ -4,6 +4,7 @@ import corundum.rubinated_nether.content.RNBlockEntities;
 import corundum.rubinated_nether.content.RNBlockStateProperties;
 import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNEffects;
+import corundum.rubinated_nether.content.RNStats;
 import net.minecraft.world.effect.MobEffectInstance;
 import corundum.rubinated_nether.event.PocketwatchDeathHandler;
 import corundum.rubinated_nether.content.RNTags;
@@ -720,6 +721,12 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		boolean success = !result.isEmpty();
 		if (success) {
 			this.ritualItem = result;
+			if (!repair) {
+				for (UUID id : this.participants) {
+					ServerPlayer participant = level.getServer().getPlayerList().getPlayer(id);
+					if (participant != null) participant.awardStat(RNStats.RUBINATE_ITEM.get());
+				}
+			}
 			if (!repair && !conversion) {
 				for (UUID id : this.participants) {
 					ServerPlayer participant = level.getServer().getPlayerList().getPlayer(id);

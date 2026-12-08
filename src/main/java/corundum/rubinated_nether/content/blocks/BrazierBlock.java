@@ -5,6 +5,7 @@ import corundum.rubinated_nether.content.RNBlockEntities;
 import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNItems;
 import corundum.rubinated_nether.content.RNRecipes;
+import corundum.rubinated_nether.content.RNStats;
 import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.blocks.entities.BrazierBlockEntity;
 import corundum.rubinated_nether.content.effect.BrazierPowerEffect;
@@ -260,6 +261,8 @@ public class BrazierBlock extends BaseEntityBlock {
                     if (!player.getInventory().add(baptised)) {
                         player.drop(baptised, false);
                     }
+
+                    player.awardStat(RNStats.BAPTISE_ITEM.get());
 
                     if (player instanceof ServerPlayer serverPlayer && baptised.getItem() instanceof RuneItem) {
                         RNAdvancementAwards.award(serverPlayer, "baptism", "baptised_rune");

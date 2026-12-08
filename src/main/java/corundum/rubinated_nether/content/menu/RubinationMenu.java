@@ -264,6 +264,8 @@ public class RubinationMenu extends AbstractContainerMenu {
 
             BlessPlayer(player, RNConfig.altarGreaterBlessingTime*60*20);
 
+            player.awardStat(RNStats.RUBINATE_ITEM.get());
+
             if (player instanceof ServerPlayer serverPlayer) {
                 AdvancementHolder advancementHolder = serverPlayer.server.getAdvancements()
                         .get(RubinatedNether.id("rubinate_item"));
