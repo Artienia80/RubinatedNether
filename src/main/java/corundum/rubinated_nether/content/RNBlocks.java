@@ -3,6 +3,7 @@ package corundum.rubinated_nether.content;
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.blocks.*;
 import corundum.rubinated_nether.content.items.SoulMuscariItem;
+import corundum.rubinated_nether.content.blocks.WaystoneBlock;
 import corundum.rubinated_nether.content.items.StrongboxBlockItem;
 import corundum.rubinated_nether.content.items.VaseBlockItem;
 import corundum.rubinated_nether.content.items.WaxableBlockItem;
@@ -522,6 +523,12 @@ public class RNBlocks {
 	public static final DeferredItem<HangingSignItem> PETRIFIED_HANGING_SIGN_ITEM = RNItems.ITEMS.register(
 			"petrified_hanging_sign",
 			() -> new HangingSignItem(PETRIFIED_HANGING_SIGN.get(), PETRIFIED_WALL_HANGING_SIGN.get(), new Item.Properties().stacksTo(16))
+	);
+
+	public static final DeferredBlock<Block> WAYSTONE = registerBlockAndItemWithRarity(
+			"waystone",
+			() -> new WaystoneBlock(Block.Properties.ofFullCopy(Blocks.LODESTONE)),
+			RNRarity.RUBINATED_NETHER_RUBY.get()
 	);
 
 	public static final DeferredBlock<Block> RUNESTONE = registerBlockAndItemWithRarity(

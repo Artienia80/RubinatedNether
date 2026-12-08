@@ -32,6 +32,8 @@ public record PrimordialRubinationRecipe(List<ItemStack> inputs, ItemStack outpu
 		List<PrimordialRubinationRecipe> recipes = new ArrayList<>();
 		recipes.add(new PrimordialRubinationRecipe(List.of(new ItemStack(Items.ENCHANTING_TABLE)), new ItemStack(RNBlocks.RUBINATION_ALTAR.get())));
 		recipes.add(new PrimordialRubinationRecipe(List.of(new ItemStack(RNBlocks.CHISELED_SHRINE_STONE_BRICKS.get())), new ItemStack(RNBlocks.RUNESTONE.get())));
+		recipes.add(new PrimordialRubinationRecipe(List.of(new ItemStack(Items.LODESTONE)), new ItemStack(RNBlocks.WAYSTONE.get())));
+		recipes.add(new PrimordialRubinationRecipe(List.of(new ItemStack(RNBlocks.BRONZE_STRONGBOX.get())), new ItemStack(RNItems.SEXTANT.get())));
 		if (!gearboxes.isEmpty()) {
 			recipes.add(new PrimordialRubinationRecipe(gearboxes, new ItemStack(RNItems.POCKETWATCH.get())));
 		}

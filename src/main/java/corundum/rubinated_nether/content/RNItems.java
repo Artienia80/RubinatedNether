@@ -264,6 +264,15 @@ public class RNItems {
 			)
 	);
 
+	public static final DeferredItem<Item> SEXTANT = ITEMS.register(
+			"sextant",
+			() -> new Item(
+					new Item.Properties()
+							.stacksTo(1)
+							.rarity(RNRarity.RUBINATED_NETHER_RUBY.get())
+			)
+	);
+
 	public static final DeferredItem<Item> MUSIC_BOX = ITEMS.register(
 			"music_box",
 			() -> new MusicBoxItem(

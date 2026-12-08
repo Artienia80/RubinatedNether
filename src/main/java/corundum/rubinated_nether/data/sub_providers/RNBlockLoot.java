@@ -259,6 +259,7 @@ public class RNBlockLoot extends BlockLootSubProvider {
 		this.dropSelf(RNBlocks.FREEZER.get());
 		this.dropSelf(RNBlocks.BRAZIER.get());
 		this.dropSelf(RNBlocks.RUBINATION_ALTAR.get());
+		this.dropSelf(RNBlocks.WAYSTONE.get());
 		this.strongboxDrop(RNBlocks.BRONZE_STRONGBOX);
 		this.strongboxDrop(RNBlocks.DISCOLORED_BRONZE_STRONGBOX);
 		this.strongboxDrop(RNBlocks.CORRODED_BRONZE_STRONGBOX);
