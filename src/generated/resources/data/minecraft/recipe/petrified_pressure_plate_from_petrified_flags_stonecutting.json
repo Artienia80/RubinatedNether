@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "rubinated_nether:petrified_flags"
+  },
+  "result": {
+    "count": 1,
+    "id": "rubinated_nether:petrified_pressure_plate"
+  }
+}

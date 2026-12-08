@@ -430,6 +430,8 @@ public class RNBlockLoot extends BlockLootSubProvider {
 		return LootPool.lootPool().add(
 				AlternativesEntry.alternatives(
 						LootItem.lootTableItem(block)
+								.when(this.hasSilkTouch()),
+						LootItem.lootTableItem(block)
 								.when(MatchTool.toolMatches(ItemPredicate.Builder.item().of(ItemTags.PICKAXES)))
 								.when(ExplosionCondition.survivesExplosion()),
 						this.applyExplosionDecay(

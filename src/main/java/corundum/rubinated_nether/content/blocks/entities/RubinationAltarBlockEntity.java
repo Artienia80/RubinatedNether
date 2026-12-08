@@ -4,6 +4,7 @@ import corundum.rubinated_nether.content.RNBlockEntities;
 import corundum.rubinated_nether.content.RNBlockStateProperties;
 import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNEffects;
+import corundum.rubinated_nether.content.RNStats;
 import net.minecraft.world.effect.MobEffectInstance;
 import corundum.rubinated_nether.event.PocketwatchDeathHandler;
 import corundum.rubinated_nether.content.RNTags;
@@ -100,7 +101,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	private record RealmAnchor(ResourceKey<Level> dimension, BlockPos pos) {
 	}
 
-	private record Home(RealmAnchor anchor, long due) {
+	private record Home(RealmAnchor anchor, long due, boolean keepRealm) {
 	}
 
 	private static final double STAY_RANGE = 10.0;
@@ -110,9 +111,14 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		Home home = HOME.get(player.getUUID());
 		if (home == null || player.level().getGameTime() < home.due()) return;
 		HOME.remove(player.getUUID());
-		if (!home.anchor().equals(REALM_ANCHORS.get(player.getUUID()))) return;
-		REALM_ANCHORS.remove(player.getUUID());
-		REALM_LOCKS.remove(player.getUUID());
+		RealmAnchor current = REALM_ANCHORS.get(player.getUUID());
+		if (current != null) {
+			if (!home.anchor().equals(current)) return;
+			if (!home.keepRealm()) {
+				REALM_ANCHORS.remove(player.getUUID());
+				REALM_LOCKS.remove(player.getUUID());
+			}
+		}
 		PocketwatchDeathHandler.teleportToSpawn(player);
 	}
 
@@ -142,14 +148,21 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	}
 
 	private void sendHome(ServerLevel level, Set<UUID> tied) {
+		this.scheduleHome(level, tied, level.getGameTime(), true);
+	}
+
+	private void scheduleHome(ServerLevel level, Set<UUID> tied, long due, boolean hold) {
 		RealmAnchor anchor = this.anchor();
-		long due = level.getGameTime() + RubinateRealmPayload.COLLAPSE_DURATION;
+		double stay = STAY_RANGE * STAY_RANGE;
 		for (UUID id : tied) {
 			ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
-			if (player == null || player.level() != level || isNearAltar(level, player)) continue;
-			REALM_ANCHORS.put(id, anchor);
-			REALM_LOCKS.put(id, new RealmLock(level.dimension(), due + REALM_LOCK_GRACE));
-			HOME.put(id, new Home(anchor, due));
+			if (player == null || player.level() != level) continue;
+			if (player.distanceToSqr(Vec3.atCenterOf(this.worldPosition)) <= stay || isNearAltar(level, player)) continue;
+			if (hold) {
+				REALM_ANCHORS.put(id, anchor);
+				REALM_LOCKS.put(id, new RealmLock(level.dimension(), due + RubinateRealmPayload.COLLAPSE_DURATION + REALM_LOCK_GRACE));
+			}
+			HOME.put(id, new Home(anchor, due, hold));
 		}
 	}
 
@@ -335,6 +348,10 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 					REALM_LOCKS.put(id, lock);
 				}
 			}
+		} else if (this.ritualTicksLeft == REALM_UNLOCK_TICKS) {
+			Set<UUID> tied = this.tiedPlayers(level);
+			this.releaseRealmLocks();
+			this.scheduleHome(level, tied, level.getGameTime() + REALM_UNLOCK_TICKS, false);
 		} else {
 			this.releaseRealmLocks();
 		}
@@ -556,6 +573,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 				this.viewers.remove(id);
 				this.releaseRealm(id);
 				PacketDistributor.sendToPlayer(player, RubinateRealmPayload.collapse(pos, level.dimension(), time));
+				this.sendHome(level, Set.of(id));
 			}
 		}
 		this.viewers.removeIf(id -> {
@@ -703,6 +721,12 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		boolean success = !result.isEmpty();
 		if (success) {
 			this.ritualItem = result;
+			if (!repair) {
+				for (UUID id : this.participants) {
+					ServerPlayer participant = level.getServer().getPlayerList().getPlayer(id);
+					if (participant != null) participant.awardStat(RNStats.RUBINATE_ITEM.get());
+				}
+			}
 			if (!repair && !conversion) {
 				for (UUID id : this.participants) {
 					ServerPlayer participant = level.getServer().getPlayerList().getPlayer(id);
@@ -779,8 +803,10 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	}
 
 	private void resetRitual(ServerLevel level, BlockPos pos, BlockState state) {
+		Set<UUID> tied = this.tiedPlayers(level);
 		this.sendToParticipants(level, RubinateRealmPayload.cancel(pos, level.dimension()));
 		this.releaseRealmLocks();
+		this.scheduleHome(level, tied, level.getGameTime(), false);
 		this.participants.clear();
 		this.ritualState = RitualState.EMPTY;
 		this.ritualItem = ItemStack.EMPTY;

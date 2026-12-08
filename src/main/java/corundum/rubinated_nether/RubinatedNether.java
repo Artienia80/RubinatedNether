@@ -76,7 +76,8 @@ public class RubinatedNether {
             RNStructurePieceTypes.STRUCTURE_PIECE_TYPES,
             RNStructureProcessorTypes.STRUCTURE_PROCESSOR_TYPES,
             RNFeatures.FEATURES,
-            RNPotions.POTIONS
+            RNPotions.POTIONS,
+            RNStats.CUSTOM_STATS
     );
 
     public RubinatedNether(IEventBus modEventBus, ModContainer modContainer, Dist dist) {
@@ -218,6 +219,7 @@ public class RubinatedNether {
     public void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             RNCauldronInteraction.bootStrap();
+            RNStats.bootStrap();
             VentProjectileHandler.registerTntBehavior();
         });
     }

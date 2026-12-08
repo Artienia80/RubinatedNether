@@ -24,6 +24,11 @@ public class RubinatedPomegranateItem extends PomegranateItem {
 		if (!BrazierPowerEffect.isFromBrazier(entity)) {
 			entity.addEffect(new MobEffectInstance(RNEffects.BRAZIER_POWER, duration, 0, false, RNConfig.brazierEffectParticles, true));
 		}
-		ReapingEffect.refresh(entity, new MobEffectInstance(RNEffects.REAPING, duration, 0, false, true, true));
+		MobEffectInstance existing = entity.getEffect(RNEffects.REAPING);
+		int reapingDuration = duration;
+		if (existing != null && !existing.isInfiniteDuration()) {
+			reapingDuration = (int) Math.min(Integer.MAX_VALUE, (long) existing.getDuration() + duration / 2);
+		}
+		ReapingEffect.refresh(entity, new MobEffectInstance(RNEffects.REAPING, reapingDuration, 0, false, true, true));
 	}
 }

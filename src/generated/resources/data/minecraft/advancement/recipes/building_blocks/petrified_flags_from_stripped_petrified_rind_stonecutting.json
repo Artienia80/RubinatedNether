@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_stripped_petrified_rind": {
+      "conditions": {
+        "items": [
+          {
+            "items": "rubinated_nether:stripped_petrified_rind"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "minecraft:petrified_flags_from_stripped_petrified_rind_stonecutting"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_stripped_petrified_rind"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "minecraft:petrified_flags_from_stripped_petrified_rind_stonecutting"
+    ]
+  }
+}
