@@ -93,9 +93,11 @@ void main() {
     vec3 color = rubinatedBackground(d);
     GT = Guide.xyz;
     color += rubinatedLayers(d, Culled, Broken);
+    color += guideGlow(d);
 
     for (int grp = 1; grp < 4; grp++) {
         vec3 rotated = runeGroupRotation(grp) * d;
+        GT = runeGroupRotation(grp) * Guide.xyz;
         uint salt = 2654435769u * uint(grp);
         extraRune(color, rotated, salt, grp, 0);
         extraRune(color, rotated, salt, grp, 1);

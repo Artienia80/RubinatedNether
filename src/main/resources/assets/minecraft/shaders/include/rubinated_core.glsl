@@ -63,7 +63,6 @@ float FILL;
 bool NO_DOTS;
 
 float PIX;
-int DOT_BUCKET = -1;
 
 uint pcg(uint v) {
     uint s = v * 747796405u + 2891336453u;
@@ -188,7 +187,7 @@ mat3 runeGroupRotation(int grp) {
 int CELL_GRP = 0;
 #endif
 
-float runeValueBase(vec3 d, int layer, float occ, uint salt) {
+float runeValueBaseRaw(vec3 d, int layer, float occ, uint salt) {
     float k = SCALE[layer];
     int si = SCALE_IDX[layer];
     vec4 sa = ScaleA[si];
@@ -338,16 +337,55 @@ float runeValueBase(vec3 d, int layer, float occ, uint salt) {
 }
 
 #ifdef GUIDED
-const float GUIDE_SCALE = 2.5;
+const float GUIDE_AMP = 0.2;
+const float GUIDE_GAIN = 1.4;
+const float GUIDE_FREQ = 0.5;
+const float GUIDE_BAND = 0.12;
 vec3 GT = vec3(0.0, 0.0, 1.0);
 
-vec3 guideWarp(vec3 d, float f) {
-    float c = dot(d, GT);
+float guideCap(float theta) {
+    return smoothstep(0.03, 0.2, theta) * smoothstep(0.03, 0.2, 3.14159265 - theta);
+}
+
+float guideRing(vec3 d) {
+    float c = clamp(dot(d, GT), -0.999999, 0.999999);
+    float u = 0.5 * log((1.0 - c) / (1.0 + c));
+    float ph = fract(GUIDE_FREQ * u + GuidePhase);
+    float h = smoothstep(0.0, 0.08, ph) * exp(-4.0 * ph);
+    return Guide.w * guideCap(acos(c)) * h;
+}
+
+float guideGain(vec3 d) {
+    return 1.0 + GUIDE_GAIN * guideRing(d);
+}
+
+vec3 guideGlow(vec3 d) {
+    return vec3(0.07, 0.005, 0.01) * guideRing(d);
+}
+
+vec3 guideWarp(vec3 d) {
+    float c = clamp(dot(d, GT), -0.999999, 0.999999);
+    float u = 0.5 * log((1.0 - c) / (1.0 + c));
+    float bt = u / GUIDE_BAND;
+    float bf = floor(bt);
+    float uq = (bf + smoothstep(0.2, 0.8, bt - bf)) * GUIDE_BAND;
+    float ph = fract(GUIDE_FREQ * uq + GuidePhase);
+    float h = smoothstep(0.0, 0.25, ph) * (1.0 - ph) * (1.0 - ph);
+    float f = exp(GUIDE_AMP * Guide.w * guideCap(2.0 * atan(exp(uq))) * h);
     float f2 = f * f;
     float inv = 1.0 / ((1.0 + c) + f2 * (1.0 - c));
     return normalize((GT * ((1.0 + c) - f2 * (1.0 - c)) + (d - c * GT) * (2.0 * f)) * inv);
 }
 #endif
+
+float runeValueBase(vec3 d, int layer, float occ, uint salt) {
+#ifdef GUIDED
+    if (Guide.w > 0.0) {
+        return runeValueBaseRaw(guideWarp(d), layer, occ, salt) * guideGain(d);
+    }
+#endif
+    return runeValueBaseRaw(d, layer, occ, salt);
+}
 
 float runeValue(vec3 d, int layer, float occ) {
     if (occ <= 0.0) {
@@ -371,9 +409,6 @@ float dotVal(vec3 p, int layer, float k, float G) {
     vec3 q = p * G;
     vec3 c = floor(q);
     uint ht = hash3(uint(int(c.x)), uint(int(c.y)), uint(int(c.z)), PD[layer]);
-    if (DOT_BUCKET >= 0 && int(pcg(ht + 9u) & 1u) != DOT_BUCKET) {
-        return 0.0;
-    }
 
     float v = 0.0;
     if (rnd(ht) < 0.30) {
@@ -411,7 +446,7 @@ vec3 rubinatedBackground(vec3 d) {
     return BASE * (0.3 + 0.35 * rnd(hash3(uint(bc.x), uint(bc.y), uint(bc.z), BG)));
 }
 
-float runeValueFast(vec3 d, int layer, float occ, uint salt) {
+float runeValueFastRaw(vec3 d, int layer, float occ, uint salt) {
     if (occ <= 0.0) {
         return 0.0;
     }
@@ -487,6 +522,15 @@ float runeValueFast(vec3 d, int layer, float occ, uint salt) {
     return runeCell(gm, hm, gc.x, gc.y, br, hc) * fade;
 }
 
+float runeValueFast(vec3 d, int layer, float occ, uint salt) {
+#ifdef GUIDED
+    if (Guide.w > 0.0) {
+        return runeValueFastRaw(guideWarp(d), layer, occ, salt) * guideGain(d);
+    }
+#endif
+    return runeValueFastRaw(d, layer, occ, salt);
+}
+
 float hazeSample(vec3 d, int hi, vec4 sp, float k0, float k1) {
     float haze = 0.0;
     if (k0 > 0.0 || k1 > 0.0) {
@@ -508,12 +552,7 @@ float hazeSample(vec3 d, int hi, vec4 sp, float k0, float k1) {
 float hazeGuided(vec3 d, int hi, vec4 sp, float k0, float k1) {
 #ifdef GUIDED
     if (Guide.w > 0.0) {
-        DOT_BUCKET = 0;
-        float v = hazeSample(guideWarp(d, pow(GUIDE_SCALE, GuidePhase * Guide.w)), hi, sp, k0, k1);
-        DOT_BUCKET = 1;
-        v += hazeSample(guideWarp(d, pow(GUIDE_SCALE, fract(GuidePhase + 0.5) * Guide.w)), hi, sp, k0, k1);
-        DOT_BUCKET = -1;
-        return v;
+        return hazeSample(guideWarp(d), hi, sp, k0, k1) * guideGain(d);
     }
 #endif
     return hazeSample(d, hi, sp, k0, k1);
@@ -527,9 +566,6 @@ float dotValFast(vec3 p, int layer, float k, float G) {
     vec3 q = p * G;
     vec3 c = floor(q);
     uint ht = hash3(uint(int(c.x)), uint(int(c.y)), uint(int(c.z)), PD[layer]);
-    if (DOT_BUCKET >= 0 && int(pcg(ht + 9u) & 1u) != DOT_BUCKET) {
-        return 0.0;
-    }
 
     float v = 0.0;
     if ((ht & 1023u) < 307u) {
@@ -567,11 +603,7 @@ void fastHazeLayer(inout vec3 color, vec3 d, int g) {
     float haze;
 #ifdef GUIDED
     if (Guide.w > 0.0) {
-        DOT_BUCKET = 0;
-        haze = fastHazeAt(guideWarp(d, pow(GUIDE_SCALE, GuidePhase * Guide.w)), g);
-        DOT_BUCKET = 1;
-        haze += fastHazeAt(guideWarp(d, pow(GUIDE_SCALE, fract(GuidePhase + 0.5) * Guide.w)), g);
-        DOT_BUCKET = -1;
+        haze = fastHazeAt(guideWarp(d), g) * guideGain(d);
     } else {
         haze = fastHazeAt(d, g);
     }

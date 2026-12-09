@@ -1049,7 +1049,7 @@ public final class RubinateRealmRenderer {
 		}
 		return new RealmState(progress, culled, shaderBroken, occupancy, fill);
 	}
-	private static final float GUIDE_PERIOD = 12.0F;
+	private static final float GUIDE_PERIOD = 8.0F;
 	private static float guideRamp;
 	private static float guidePhase;
 	private static float guideX;
@@ -1078,7 +1078,7 @@ public final class RubinateRealmRenderer {
 		guideNanos = now;
 		Minecraft minecraft = Minecraft.getInstance();
 		Vec3 target = guideTarget(minecraft);
-		guideRamp = Mth.clamp(guideRamp + (target != null ? dt : -dt) * 0.5F, 0.0F, 1.0F);
+		float want = 0.0F;
 		if (target != null) {
 			Vec3 to = target.subtract(minecraft.gameRenderer.getMainCamera().getPosition());
 			double length = to.length();
@@ -1087,7 +1087,9 @@ public final class RubinateRealmRenderer {
 				guideY = (float) (to.y / length);
 				guideZ = (float) (to.z / length);
 			}
+			want = Mth.clamp((float) ((length - 12.0) / 36.0), 0.0F, 1.0F);
 		}
+		guideRamp += Mth.clamp(want - guideRamp, -dt * 0.5F, dt * 0.5F);
 		if (guideRamp > 0.0F) {
 			guidePhase = (guidePhase + dt / GUIDE_PERIOD) % 1.0F;
 		}
