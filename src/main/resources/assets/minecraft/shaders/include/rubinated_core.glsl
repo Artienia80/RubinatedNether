@@ -61,6 +61,19 @@ const float TAU = 6.28318530718;
 float OCC;
 float FILL;
 bool NO_DOTS;
+float NULLD = 0.0;
+
+float nullRuneK() {
+    return 1.0 - smoothstep(0.2, 0.5, NULLD);
+}
+
+float nullHazeK() {
+    return 1.0 - smoothstep(0.5, 0.8, NULLD);
+}
+
+float nullDotK() {
+    return 1.0 - smoothstep(0.8, 0.9, NULLD);
+}
 
 float PIX;
 
@@ -379,12 +392,16 @@ vec3 guideWarp(vec3 d) {
 #endif
 
 float runeValueBase(vec3 d, int layer, float occ, uint salt) {
+    float nk = nullRuneK();
+    if (nk <= 0.0) {
+        return 0.0;
+    }
 #ifdef GUIDED
     if (Guide.w > 0.0) {
-        return runeValueBaseRaw(guideWarp(d), layer, occ, salt) * guideGain(d);
+        return runeValueBaseRaw(guideWarp(d), layer, occ, salt) * guideGain(d) * nk;
     }
 #endif
-    return runeValueBaseRaw(d, layer, occ, salt);
+    return runeValueBaseRaw(d, layer, occ, salt) * nk;
 }
 
 float runeValue(vec3 d, int layer, float occ) {
@@ -412,12 +429,12 @@ float dotVal(vec3 p, int layer, float k, float G) {
 
     float v = 0.0;
     if (rnd(ht) < 0.30) {
-        v = min(0.004 - log(1.0 - rnd(pcg(ht + 1u))) * 0.045, 0.12);
+        v = min(0.004 - log(1.0 - rnd(pcg(ht + 1u))) * 0.045, 0.12) * nullHazeK();
     }
     if (!NO_DOTS) {
         uint hb = pcg(ht + 3u);
         if (float(hb & 65535u) < 0.026 * 65536.0) {
-            v = max(v, 0.25 + 0.65 * float(hb >> 16) * (1.0 / 65536.0));
+            v = max(v, (0.25 + 0.65 * float(hb >> 16) * (1.0 / 65536.0)) * nullDotK());
         }
     }
     if (v <= 0.0) {
@@ -523,12 +540,16 @@ float runeValueFastRaw(vec3 d, int layer, float occ, uint salt) {
 }
 
 float runeValueFast(vec3 d, int layer, float occ, uint salt) {
+    float nk = nullRuneK();
+    if (nk <= 0.0) {
+        return 0.0;
+    }
 #ifdef GUIDED
     if (Guide.w > 0.0) {
-        return runeValueFastRaw(guideWarp(d), layer, occ, salt) * guideGain(d);
+        return runeValueFastRaw(guideWarp(d), layer, occ, salt) * guideGain(d) * nk;
     }
 #endif
-    return runeValueFastRaw(d, layer, occ, salt);
+    return runeValueFastRaw(d, layer, occ, salt) * nk;
 }
 
 float hazeSample(vec3 d, int hi, vec4 sp, float k0, float k1) {
@@ -570,10 +591,10 @@ float dotValFast(vec3 p, int layer, float k, float G) {
     float v = 0.0;
     if ((ht & 1023u) < 307u) {
         float u = float((ht >> 10u) & 1023u) * (1.0 / 1024.0);
-        v = 0.004 + 0.116 * u * u;
+        v = (0.004 + 0.116 * u * u) * nullHazeK();
     }
     if (!NO_DOTS && ((ht >> 20u) & 255u) < 7u) {
-        v = max(v, 0.25 + 0.65 * (float(ht >> 28u) + 0.5) * (1.0 / 16.0));
+        v = max(v, (0.25 + 0.65 * (float(ht >> 28u) + 0.5) * (1.0 / 16.0)) * nullDotK());
     }
     if (v <= 0.0) {
         return 0.0;

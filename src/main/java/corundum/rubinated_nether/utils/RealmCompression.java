@@ -41,9 +41,12 @@ public final class RealmCompression {
         return Math.min(m, LEYLINE_SPACING - m);
     }
 
+    public static double leylineDistance(double x, double z) {
+        return Math.min(lineDistance(x), lineDistance(z));
+    }
+
     public static double leylineHeat(double x, double z) {
-        double distance = Math.min(lineDistance(x), lineDistance(z));
-        return Mth.clamp(1.0 - distance / LEYLINE_WIDTH, 0.0, 1.0);
+        return Mth.clamp(1.0 - leylineDistance(x, z) / LEYLINE_WIDTH, 0.0, 1.0);
     }
 
     public static double leylineScale(double heat) {

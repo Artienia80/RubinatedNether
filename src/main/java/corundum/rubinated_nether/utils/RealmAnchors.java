@@ -70,6 +70,17 @@ public final class RealmAnchors {
         }
     }
 
+    public static double nearestDistance(ServerLevel level, double x, double y, double z) {
+        double best = Double.MAX_VALUE;
+        for (long key : data(level).entries) {
+            double dx = BlockPos.getX(key) + 0.5 - x;
+            double dy = BlockPos.getY(key) + 0.5 - y;
+            double dz = BlockPos.getZ(key) + 0.5 - z;
+            best = Math.min(best, dx * dx + dy * dy + dz * dz);
+        }
+        return best == Double.MAX_VALUE ? -1.0 : Math.sqrt(best);
+    }
+
     public static void forget(UUID id) {
         SENT.remove(id);
     }

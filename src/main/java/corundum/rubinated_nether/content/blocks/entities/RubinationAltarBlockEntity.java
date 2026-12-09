@@ -166,6 +166,13 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		}
 	}
 
+	public static void expel(ServerPlayer player) {
+		HOME.remove(player.getUUID());
+		REALM_ANCHORS.remove(player.getUUID());
+		REALM_LOCKS.remove(player.getUUID());
+		PocketwatchDeathHandler.teleportToSpawn(player);
+	}
+
 	public static boolean isRealmLocked(Player player) {
 		RealmLock lock = REALM_LOCKS.get(player.getUUID());
 		if (lock == null) return false;

@@ -1,9 +1,11 @@
 package corundum.rubinated_nether.event;
 
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.client.render.RubinateRealmRenderer;
 import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmFloat;
+import corundum.rubinated_nether.utils.RealmNull;
 import net.minecraft.client.player.Input;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -23,6 +25,10 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public class RealmFloatClient {
     private static final double STRIDE = 1.67;
     private static final double WALK_PER_SPEED = 2.158;
+    private static final double GLASS_START = 0.9;
+    private static final double GLASS_FULL = 0.95;
+    private static final double GLASS_CHANCE_MIN = 0.004;
+    private static final double GLASS_CHANCE_MAX = 0.025;
     private static boolean applied;
     private static double stride;
     private static boolean leftFoot;
@@ -85,7 +91,23 @@ public class RealmFloatClient {
         if (!RealmFloat.isClientFloating()) {
             stride = 0.0;
             RealmCompression.reset();
+            if (RealmNull.fadeOut()) {
+                RubinateRealmRenderer.playNullGlass(player.getRandom(), 1.0F);
+                RubinateRealmRenderer.playNullGlass(player.getRandom(), 0.8F);
+                RubinateRealmRenderer.playNullGlass(player.getRandom(), 0.6F);
+            }
             return;
+        }
+        RealmNull.tick(player.getX(), player.getY(), player.getZ());
+        if (RealmNull.broken()) {
+            RealmNull.latch();
+        }
+        double nullDepth = RealmNull.current();
+        if (nullDepth > GLASS_START) {
+            double t = Mth.clamp((nullDepth - GLASS_START) / (GLASS_FULL - GLASS_START), 0.0, 1.0);
+            if (player.getRandom().nextDouble() < GLASS_CHANCE_MIN + (GLASS_CHANCE_MAX - GLASS_CHANCE_MIN) * t) {
+                RubinateRealmRenderer.playNullGlass(player.getRandom(), (float) (0.3 + 0.6 * t));
+            }
         }
         // Runs after the player has moved this tick, so xo/zo (start of tick) differ from getX/getZ.
         double dx = player.getX() - player.xo;
@@ -137,6 +159,7 @@ public class RealmFloatClient {
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         RealmFloat.setClientFloating(false);
         RealmCompression.reset();
+        RealmNull.reset();
         applied = false;
         stride = 0.0;
         forwardInput = 0.0F;

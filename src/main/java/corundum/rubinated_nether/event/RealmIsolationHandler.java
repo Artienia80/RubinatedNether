@@ -6,6 +6,7 @@ import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.networking.RealmFloatPayload;
 import corundum.rubinated_nether.utils.RealmAnchors;
+import corundum.rubinated_nether.utils.RealmField;
 import corundum.rubinated_nether.utils.RealmIsolation;
 import corundum.rubinated_nether.utils.RubinatedText;
 import io.netty.buffer.Unpooled;
@@ -69,6 +70,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = RubinatedNether.MODID)
 public class RealmIsolationHandler {
     private static final int TARGET_SWEEP_INTERVAL = 10;
+    private static final int NULL_CHECK_INTERVAL = 2;
     private static final double TARGET_SWEEP_RANGE = 64.0;
     private static final double LEASH_SWEEP_RANGE = 16.0;
     private static final Object NO_REALM = new Object();
@@ -103,6 +105,10 @@ public class RealmIsolationHandler {
         if (!realmed) {
             return;
         }
+        if (player.tickCount % NULL_CHECK_INTERVAL == 0 && breaksInNull(player)) {
+            RubinationAltarBlockEntity.expel(player);
+            return;
+        }
         RealmAnchors.syncIfChanged(player);
         player.noPhysics = true;
         player.fallDistance = 0.0F;
@@ -115,6 +121,16 @@ public class RealmIsolationHandler {
         if (player.tickCount % TARGET_SWEEP_INTERVAL == 0) {
             clearTargets(player);
         }
+    }
+
+    private static boolean breaksInNull(ServerPlayer player) {
+        double x = player.getX();
+        double z = player.getZ();
+        if (RealmField.nullDepth(x, z) < RealmField.BREAK_DEPTH) {
+            return false;
+        }
+        double anchor = RealmAnchors.nearestDistance(player.serverLevel(), x, player.getY(), z);
+        return RealmField.depth(x, z, anchor) >= RealmField.BREAK_DEPTH;
     }
 
     @SubscribeEvent

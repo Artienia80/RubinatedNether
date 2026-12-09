@@ -54,6 +54,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
+import corundum.rubinated_nether.utils.RealmNull;
 import corundum.rubinated_nether.utils.RNConfig;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -849,6 +850,9 @@ public final class RubinateRealmRenderer {
 			default -> playUi(SoundEvents.LEVER_CLICK, pitch, volume);
 		}
 	}
+	public static void playNullGlass(RandomSource random, float volume) {
+		playUi(SoundEvents.GLASS_BREAK, 0.5F + random.nextFloat() * 0.6F, volume);
+	}
 	private static void playBreak(RandomSource random) {
 		playUi(SoundEvents.GLASS_BREAK, 0.8F + random.nextFloat() * 0.4F, 1.0F);
 	}
@@ -1100,6 +1104,7 @@ public final class RubinateRealmRenderer {
 		shader.safeGetUniform("Progress").set(progress);
 		shader.safeGetUniform("Culled").set(culled);
 		shader.safeGetUniform("Broken").set(shaderBroken);
+		shader.safeGetUniform("NullDepth").set(RealmNull.depth(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)));
 		shader.safeGetUniform("ExtraLite").set(RNConfig.realmLiteExtraRunes ? 1.0F : 0.0F);
 		shader.safeGetUniform("BaseTan").set(baseTan);
 		applyGuide();

@@ -6,6 +6,7 @@ import corundum.rubinated_nether.compat.SupplementariesCompat;
 import corundum.rubinated_nether.content.*;
 import corundum.rubinated_nether.content.RNCauldronInteraction;
 import corundum.rubinated_nether.content.commands.FeatureLocateCommand;
+import corundum.rubinated_nether.content.commands.RealmFieldCommand;
 import corundum.rubinated_nether.content.commands.PocketwatchCommand;
 import corundum.rubinated_nether.content.commands.ModuleCommand;
 import corundum.rubinated_nether.content.commands.RubinateCommand;
@@ -243,6 +244,7 @@ public class RubinatedNether {
         ModuleCommand.register(event.getDispatcher());
         PocketwatchCommand.register(event.getDispatcher());
         FeatureLocateCommand.register(event.getDispatcher());
+        RealmFieldCommand.register(event.getDispatcher());
     }
 
     public static ResourceLocation id(String s) {

@@ -21,6 +21,7 @@
         { "name": "Progress", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "Culled", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "Broken", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "NullDepth", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "ExtraLite", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "CellOn", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "CellRows", "type": "float", "count": 1, "values": [ 1.0 ] },

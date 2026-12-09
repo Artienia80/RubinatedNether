@@ -12,6 +12,7 @@ uniform float Pass;
 uniform float Progress;
 uniform float Culled;
 uniform float Broken;
+uniform float NullDepth;
 uniform float BaseTan;
 uniform vec4 Guide;
 uniform float GuidePhase;
@@ -86,6 +87,7 @@ void main() {
 
     OCC = Params.x;
     FILL = Params.y;
+    NULLD = NullDepth;
     NO_DOTS = Broken >= 6.0;
     PIX = 2.0 * BaseTan / ScreenSize.y;
     vec3 d = normalize(mat3(InvViewMat) * ray);
@@ -106,6 +108,7 @@ void main() {
     if (Pass > 0.5) {
         outDepth = before;
     }
+    color *= 1.0 - smoothstep(0.2, 0.95, NullDepth);
     fragColor = vec4(color, 1.0);
     if (Post > 0.5) {
         outDepth = 1.0;
