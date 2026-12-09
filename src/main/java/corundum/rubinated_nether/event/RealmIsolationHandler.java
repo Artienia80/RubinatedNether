@@ -5,6 +5,7 @@ import corundum.rubinated_nether.content.RNEffects;
 import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.networking.RealmFloatPayload;
+import corundum.rubinated_nether.utils.RealmAnchors;
 import corundum.rubinated_nether.utils.RealmIsolation;
 import corundum.rubinated_nether.utils.RubinatedText;
 import io.netty.buffer.Unpooled;
@@ -102,6 +103,7 @@ public class RealmIsolationHandler {
         if (!realmed) {
             return;
         }
+        RealmAnchors.syncIfChanged(player);
         player.noPhysics = true;
         player.fallDistance = 0.0F;
         player.setOnGround(false);
@@ -200,12 +202,14 @@ public class RealmIsolationHandler {
             abilities.mayfly = true;
             player.onUpdateAbilities();
         }
+        RealmAnchors.sync(player);
         PacketDistributor.sendToPlayer(player, new RealmFloatPayload(true));
     }
 
     private static void leave(ServerPlayer player, boolean online) {
         UUID id = player.getUUID();
         ENTERED.remove(id);
+        RealmAnchors.forget(id);
         if (player.isFallFlying()) {
             player.stopFallFlying();
         }

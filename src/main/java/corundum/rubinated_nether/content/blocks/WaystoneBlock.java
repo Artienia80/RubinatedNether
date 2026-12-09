@@ -5,6 +5,7 @@ import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNDataComponents;
 import corundum.rubinated_nether.content.RNRarity;
 import corundum.rubinated_nether.content.blocks.entities.WaystoneBlockEntity;
+import corundum.rubinated_nether.utils.RealmAnchors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -133,6 +134,7 @@ public class WaystoneBlock extends Block implements EntityBlock {
 		super.onPlace(state, level, pos, oldState, movedByPiston);
 		if (!state.is(oldState.getBlock()) && level instanceof ServerLevel serverLevel) {
 			WaystoneChunkLoader.load(serverLevel, pos);
+			RealmAnchors.register(level, pos);
 		}
 	}
 
@@ -141,6 +143,7 @@ public class WaystoneBlock extends Block implements EntityBlock {
 		super.onRemove(state, level, pos, newState, movedByPiston);
 		if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
 			WaystoneChunkLoader.unload(serverLevel, pos);
+			RealmAnchors.unregister(level, pos);
 		}
 	}
 

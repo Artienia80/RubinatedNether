@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import corundum.rubinated_nether.content.RNBlockEntities;
 import corundum.rubinated_nether.content.RNBlockStateProperties;
 import corundum.rubinated_nether.content.RNBlocks;
+import corundum.rubinated_nether.utils.RealmAnchors;
 import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.content.RubinousOmen;
@@ -250,9 +251,20 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 	}
 
 	@Override
+	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+		super.onPlace(state, level, pos, oldState, movedByPiston);
+		if (!state.is(oldState.getBlock())) {
+			RealmAnchors.register(level, pos);
+		}
+	}
+
+	@Override
 	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-		if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof RubinationAltarBlockEntity altar) {
-			altar.dropRitualItem(level, pos);
+		if (!state.is(newState.getBlock())) {
+			RealmAnchors.unregister(level, pos);
+			if (level.getBlockEntity(pos) instanceof RubinationAltarBlockEntity altar) {
+				altar.dropRitualItem(level, pos);
+			}
 		}
 		super.onRemove(state, level, pos, newState, movedByPiston);
 	}

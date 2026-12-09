@@ -27,8 +27,10 @@ import corundum.rubinated_nether.networking.ConfigSyncPayload;
 import corundum.rubinated_nether.networking.MusicBoxPlayPayload;
 import corundum.rubinated_nether.networking.MusicBoxRetargetPayload;
 import corundum.rubinated_nether.networking.MusicBoxStopPayload;
+import corundum.rubinated_nether.networking.RealmAnchorsPayload;
 import corundum.rubinated_nether.networking.RealmFloatPayload;
 import corundum.rubinated_nether.networking.RubinateRealmPayload;
+import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmFloat;
 import corundum.rubinated_nether.client.render.RubinateRealmRenderer;
 import corundum.rubinated_nether.client.MusicBoxSoundInstance;
@@ -322,6 +324,8 @@ public class RNCommonSubscriber {
                 (payload, ctx) -> ctx.enqueueWork(() -> RubinateRealmRenderer.handle(payload)));
         registrar.playToClient(RealmFloatPayload.TYPE, RealmFloatPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> RealmFloat.setClientFloating(payload.floating())));
+        registrar.playToClient(RealmAnchorsPayload.TYPE, RealmAnchorsPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> RealmCompression.setAnchors(payload.positions())));
     }
 
     @SubscribeEvent

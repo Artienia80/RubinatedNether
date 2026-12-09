@@ -8,6 +8,7 @@ import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEnt
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
 import corundum.rubinated_nether.content.items.Rubination;
 import corundum.rubinated_nether.content.items.RuneItem;
+import corundum.rubinated_nether.utils.RealmAnchors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
@@ -166,8 +167,18 @@ public class RunestoneBlock extends BaseEntityBlock {
 	}
 
 	@Override
+	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+		super.onPlace(state, level, pos, oldState, movedByPiston);
+		if (!state.is(oldState.getBlock())) {
+			RealmAnchors.register(level, pos);
+		}
+	}
+
+	@Override
 	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
 		if (state.is(newState.getBlock())) return;
+
+		RealmAnchors.unregister(level, pos);
 
 		if (level.getBlockEntity(pos) instanceof RunestoneBlockEntity runestoneBlockEntity)
 			runestoneBlockEntity.popOutTheItem();
