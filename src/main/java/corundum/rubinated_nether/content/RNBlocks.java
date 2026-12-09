@@ -2048,6 +2048,13 @@ public class RNBlocks {
 			() -> new FrostedGlassBlock(Block.Properties.ofFullCopy(Blocks.GLASS))
 	);
 
+	public static final List<DyeColor> VANILLA_DYES = List.of(
+			DyeColor.WHITE, DyeColor.ORANGE, DyeColor.MAGENTA, DyeColor.LIGHT_BLUE,
+			DyeColor.YELLOW, DyeColor.LIME, DyeColor.PINK, DyeColor.GRAY,
+			DyeColor.LIGHT_GRAY, DyeColor.CYAN, DyeColor.PURPLE, DyeColor.BLUE,
+			DyeColor.BROWN, DyeColor.GREEN, DyeColor.RED, DyeColor.BLACK
+	);
+
 	public static final Map<DyeColor, DeferredBlock<FrostedGlassBlock>> STAINED_FROSTED_GLASS = registerStainedFrostedGlass();
 
 	public static final DeferredBlock<Block> RUBINATION_ALTAR = registerBlockAndItemWithRarity(
@@ -2073,7 +2080,7 @@ public class RNBlocks {
 
 	private static Map<DyeColor, DeferredBlock<FrostedGlassBlock>> registerStainedFrostedGlass() {
 		Map<DyeColor, DeferredBlock<FrostedGlassBlock>> blocks = new EnumMap<>(DyeColor.class);
-		for (DyeColor color : DyeColor.values()) {
+		for (DyeColor color : VANILLA_DYES) {
 			blocks.put(
 					color,
 					registerBlockAndItem(

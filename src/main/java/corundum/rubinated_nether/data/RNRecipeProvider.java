@@ -653,7 +653,7 @@ public class RNRecipeProvider extends RecipeProvider {
 		freezing(recipeOutput, Items.WATER_BUCKET,			Blocks.FROSTED_ICE,     4800, 1.0f);
 		freezing(recipeOutput, Blocks.SNOW_BLOCK,			Blocks.FROSTED_ICE,     1200, 1.0f);
 		freezing(recipeOutput, Blocks.GLASS,				RNBlocks.FROSTED_GLASS,   400,  1.0f);
-		for (DyeColor color : DyeColor.values()) {
+		for (DyeColor color : RNBlocks.VANILLA_DYES) {
 			freezing(
 					recipeOutput,
 					BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(color.getName() + "_stained_glass")),

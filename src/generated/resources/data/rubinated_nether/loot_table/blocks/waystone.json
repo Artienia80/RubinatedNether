@@ -11,6 +11,53 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "functions": [
+            {
+              "block": "rubinated_nether:waystone",
+              "function": "minecraft:copy_state",
+              "properties": [
+                "rubinated"
+              ]
+            },
+            {
+              "function": "minecraft:copy_components",
+              "include": [
+                "minecraft:custom_name",
+                "rubinated_nether:waystone_icon"
+              ],
+              "source": "block_entity"
+            },
+            {
+              "components": {
+                "minecraft:rarity": "rubinated_nether:ruby"
+              },
+              "conditions": [
+                {
+                  "block": "rubinated_nether:waystone",
+                  "condition": "minecraft:block_state_property",
+                  "properties": {
+                    "rubinated": "true"
+                  }
+                }
+              ],
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "minecraft:custom_model_data": 1
+              },
+              "conditions": [
+                {
+                  "block": "rubinated_nether:waystone",
+                  "condition": "minecraft:block_state_property",
+                  "properties": {
+                    "rubinated": "true"
+                  }
+                }
+              ],
+              "function": "minecraft:set_components"
+            }
+          ],
           "name": "rubinated_nether:waystone"
         }
       ],
