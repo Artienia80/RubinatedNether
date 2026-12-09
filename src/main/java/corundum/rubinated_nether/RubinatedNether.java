@@ -2,6 +2,7 @@ package corundum.rubinated_nether;
 
 import com.google.common.collect.ImmutableList;
 import com.mojang.logging.LogUtils;
+import corundum.rubinated_nether.compat.SupplementariesCompat;
 import corundum.rubinated_nether.content.*;
 import corundum.rubinated_nether.content.RNCauldronInteraction;
 import corundum.rubinated_nether.content.commands.FeatureLocateCommand;
@@ -97,6 +98,7 @@ public class RubinatedNether {
         NeoForge.EVENT_BUS.addListener(this::registerCommands);
         RNAnvilRepairHandler.register();
         RNCapabilities.register(modEventBus);
+        SupplementariesCompat.init(modEventBus);
 
         for (var registry : REGISTRIES)
             registry.register(modEventBus);
@@ -221,6 +223,7 @@ public class RubinatedNether {
             RNCauldronInteraction.bootStrap();
             RNStats.bootStrap();
             VentProjectileHandler.registerTntBehavior();
+            SupplementariesCompat.setup();
         });
     }
 
