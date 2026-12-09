@@ -14,44 +14,54 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 
 public final class RealmNullSky {
-    public static final int AZIMUTHS = 256;
-    public static final int RANGES = 64;
-    public static final double RANGE = 512.0;
-    private static final double REFRESH_SQUARED = 0.09;
-    private static final double[] COS = new double[AZIMUTHS];
-    private static final double[] SIN = new double[AZIMUTHS];
+    public static final int CELL = 16;
+    public static final int NX = 48;
+    public static final int NY = 32;
+    public static final int NZ = 48;
+    private static final int PAD = NX + 2;
+    private static final int COLS = 8;
+    private static final int ROWS = NY / COLS;
+    private static final int WIDTH = COLS * PAD;
+    private static final int HEIGHT = ROWS * PAD;
+    private static final int[] holdX = new int[NX];
+    private static final int[] holdY = new int[NY];
+    private static final int[] holdZ = new int[NZ];
+    private static final boolean[] dirtyX = new boolean[NX];
+    private static final boolean[] dirtyY = new boolean[NY];
+    private static final boolean[] dirtyZ = new boolean[NZ];
     private static int texture = -1;
     private static ByteBuffer pixels;
-    private static boolean fresh;
-    private static double lastX;
-    private static double lastY;
-    private static double lastZ;
+    private static int solid;
     private static long[] lastAnchors;
 
     static {
-        for (int i = 0; i < AZIMUTHS; i++) {
-            double angle = ((double) i / AZIMUTHS - 0.5) * (Math.PI * 2.0);
-            COS[i] = Math.cos(angle);
-            SIN[i] = Math.sin(angle);
-        }
+        resetHolds();
     }
 
     private RealmNullSky() {
+    }
+
+    private static void resetHolds() {
+        Arrays.fill(holdX, Integer.MIN_VALUE);
+        Arrays.fill(holdY, Integer.MIN_VALUE);
+        Arrays.fill(holdZ, Integer.MIN_VALUE);
     }
 
     public static void apply(ShaderInstance shader) {
         Minecraft minecraft = Minecraft.getInstance();
         boolean active = minecraft.player != null && RealmFloat.isClientFloating();
         int id = textureId();
+        boolean on = false;
         if (active) {
             Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
-            refresh(id, camera.x, camera.y, camera.z);
-        } else {
-            fresh = false;
+            refresh(id, camera);
+            on = solid > 0;
+            shader.safeGetUniform("NullCamera").set(wrap(camera.x / CELL, NX), wrap(camera.y / CELL, NY), wrap(camera.z / CELL, NZ));
         }
-        shader.safeGetUniform("NullFieldOn").set(active ? 1.0F : 0.0F);
+        shader.safeGetUniform("NullFieldOn").set(on ? 1.0F : 0.0F);
         shader.setSampler("NullField", id);
     }
 
@@ -64,20 +74,29 @@ public final class RealmNullSky {
             MemoryUtil.memFree(pixels);
             pixels = null;
         }
-        fresh = false;
+        resetHolds();
+        solid = 0;
+        lastAnchors = null;
+    }
+
+    private static float wrap(double cells, int period) {
+        return (float) (cells - Math.floor(cells / period) * period);
     }
 
     private static int textureId() {
         if (texture == -1) {
             texture = GlStateManager._genTexture();
-            pixels = MemoryUtil.memCalloc(AZIMUTHS * RANGES * 2);
+            pixels = MemoryUtil.memCalloc(WIDTH * HEIGHT);
+            solid = 0;
+            resetHolds();
+            lastAnchors = null;
             GlStateManager._bindTexture(texture);
             unpackTight();
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RG8, AZIMUTHS, RANGES, 0, GL30.GL_RG, GL11.GL_UNSIGNED_BYTE, pixels);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_R8, WIDTH, HEIGHT, 0, GL11.GL_RED, GL11.GL_UNSIGNED_BYTE, pixels);
         }
         return texture;
     }
@@ -89,52 +108,69 @@ public final class RealmNullSky {
         GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
     }
 
-    private static void refresh(int id, double x, double y, double z) {
-        long[] anchors = RealmCompression.anchors();
-        double dx = x - lastX;
-        double dy = y - lastY;
-        double dz = z - lastZ;
-        if (fresh && anchors == lastAnchors && dx * dx + dy * dy + dz * dz < REFRESH_SQUARED) {
-            return;
+    private static boolean mark(int[] hold, boolean[] dirty, int period, int center) {
+        int low = center - period / 2;
+        boolean changed = false;
+        for (int slot = 0; slot < period; slot++) {
+            int world = low + Math.floorMod(slot - low, period);
+            if (hold[slot] != world) {
+                hold[slot] = world;
+                dirty[slot] = true;
+                changed = true;
+            }
         }
-        lastX = x;
-        lastY = y;
-        lastZ = z;
-        lastAnchors = anchors;
-        fresh = true;
-        generate(x, y, z);
-        GlStateManager._bindTexture(id);
-        unpackTight();
-        GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, AZIMUTHS, RANGES, GL30.GL_RG, GL11.GL_UNSIGNED_BYTE, pixels);
+        return changed;
     }
 
-    private static void generate(double x, double y, double z) {
-        int origin = sample(x, y, z);
-        for (int i = 0; i < AZIMUTHS; i++) {
-            pixels.put(i * 2, (byte) origin);
-            pixels.put(i * 2 + 1, (byte) origin);
+    private static void refresh(int id, Vec3 camera) {
+        long[] anchors = RealmCompression.anchors();
+        boolean all = anchors != lastAnchors;
+        lastAnchors = anchors;
+        boolean moved = mark(holdX, dirtyX, NX, Mth.floor(camera.x / CELL));
+        moved |= mark(holdY, dirtyY, NY, Mth.floor(camera.y / CELL));
+        moved |= mark(holdZ, dirtyZ, NZ, Mth.floor(camera.z / CELL));
+        if (!moved && !all) {
+            return;
         }
-        for (int i = 0; i < AZIMUTHS; i++) {
-            int lowest = origin;
-            int highest = origin;
-            for (int j = 1; j < RANGES; j++) {
-                double t = (double) j / (RANGES - 1);
-                double reach = RANGE * t * t;
-                int value = sample(x + COS[i] * reach, y, z + SIN[i] * reach);
-                lowest = Math.min(lowest, value);
-                highest = Math.max(highest, value);
-                int index = (j * AZIMUTHS + i) * 2;
-                pixels.put(index, (byte) lowest);
-                pixels.put(index + 1, (byte) highest);
+        for (int sy = 0; sy < NY; sy++) {
+            double y = (holdY[sy] + 0.5) * CELL;
+            for (int sz = 0; sz < NZ; sz++) {
+                double z = (holdZ[sz] + 0.5) * CELL;
+                for (int sx = 0; sx < NX; sx++) {
+                    if (all || dirtyX[sx] || dirtyY[sy] || dirtyZ[sz]) {
+                        store(sx, sy, sz, sample((holdX[sx] + 0.5) * CELL, y, z));
+                    }
+                }
+            }
+        }
+        Arrays.fill(dirtyX, false);
+        Arrays.fill(dirtyY, false);
+        Arrays.fill(dirtyZ, false);
+        GlStateManager._bindTexture(id);
+        unpackTight();
+        GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, WIDTH, HEIGHT, GL11.GL_RED, GL11.GL_UNSIGNED_BYTE, pixels);
+    }
+
+    private static void store(int sx, int sy, int sz, int value) {
+        int originX = (sy % COLS) * PAD;
+        int originZ = (sy / COLS) * PAD;
+        int centerIndex = (originZ + 1 + sz) * WIDTH + originX + 1 + sx;
+        int before = pixels.get(centerIndex) & 0xFF;
+        solid += (value > 0 ? 1 : 0) - (before > 0 ? 1 : 0);
+        int[] columns = sx == 0 ? new int[] {1, NX + 1} : sx == NX - 1 ? new int[] {NX, 0} : new int[] {sx + 1};
+        int[] rows = sz == 0 ? new int[] {1, NZ + 1} : sz == NZ - 1 ? new int[] {NZ, 0} : new int[] {sz + 1};
+        for (int row : rows) {
+            for (int column : columns) {
+                pixels.put((originZ + row) * WIDTH + originX + column, (byte) value);
             }
         }
     }
 
     private static int sample(double x, double y, double z) {
-        if (RealmField.nullDepth(x, z) <= 0.0) {
+        if (RealmField.nullDepth(x, y, z) <= 0.0) {
             return 0;
         }
-        double depth = RealmField.depth(x, z, RealmCompression.nearestDistance(x, y, z));
+        double depth = RealmField.depth(x, y, z, RealmCompression.nearestDistance(x, y, z));
         return (int) Math.round(Mth.clamp(depth, 0.0, 1.0) * 255.0);
     }
 }

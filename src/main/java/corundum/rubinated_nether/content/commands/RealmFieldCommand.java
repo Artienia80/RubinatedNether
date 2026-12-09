@@ -20,7 +20,9 @@ import net.minecraft.util.Mth;
 
 public class RealmFieldCommand {
     private static final double SEARCH_RADIUS = 3000.0;
-    private static final double SEARCH_STEP = 25.0;
+    private static final double SEARCH_STEP = 50.0;
+    private static final double SEARCH_HEIGHT = 300.0;
+    private static final double SEARCH_HEIGHT_STEP = 50.0;
     private static final SimpleCommandExceptionType ERROR_NONE = new SimpleCommandExceptionType(
             Component.literal("No deep null space within " + (int) SEARCH_RADIUS + " blocks")
     );
@@ -41,8 +43,8 @@ public class RealmFieldCommand {
         double z = source.getPosition().z;
         double anchor = RealmAnchors.nearestDistance(source.getLevel(), x, y, z);
         double heat = RealmCompression.leylineHeat(x, z);
-        double depth = RealmField.nullDepth(x, z);
-        double value = RealmField.value(x, z, anchor);
+        double depth = RealmField.nullDepth(x, y, z);
+        double value = RealmField.value(x, y, z, anchor);
         source.sendSuccess(() -> Component.literal(String.format("heat %.3f, null %.3f, field %.3f", heat, depth, value)), false);
         return Mth.floor(value * 100.0);
     }
@@ -50,33 +52,38 @@ public class RealmFieldCommand {
     private static int locate(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         double fromX = source.getPosition().x;
+        double fromY = source.getPosition().y;
         double fromZ = source.getPosition().z;
         double best = Double.MAX_VALUE;
         double bestX = 0.0;
+        double bestY = 0.0;
         double bestZ = 0.0;
-        for (double dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx += SEARCH_STEP) {
-            for (double dz = -SEARCH_RADIUS; dz <= SEARCH_RADIUS; dz += SEARCH_STEP) {
-                double sq = dx * dx + dz * dz;
-                if (sq >= best || sq > SEARCH_RADIUS * SEARCH_RADIUS) {
-                    continue;
-                }
-                if (RealmField.nullDepth(fromX + dx, fromZ + dz) >= 0.95) {
-                    best = sq;
-                    bestX = fromX + dx;
-                    bestZ = fromZ + dz;
+        for (double dy = -SEARCH_HEIGHT; dy <= SEARCH_HEIGHT; dy += SEARCH_HEIGHT_STEP) {
+            for (double dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx += SEARCH_STEP) {
+                for (double dz = -SEARCH_RADIUS; dz <= SEARCH_RADIUS; dz += SEARCH_STEP) {
+                    double sq = dx * dx + dy * dy + dz * dz;
+                    if (sq >= best || sq > SEARCH_RADIUS * SEARCH_RADIUS) {
+                        continue;
+                    }
+                    if (RealmField.nullDepth(fromX + dx, fromY + dy, fromZ + dz) >= 0.95) {
+                        best = sq;
+                        bestX = fromX + dx;
+                        bestY = fromY + dy;
+                        bestZ = fromZ + dz;
+                    }
                 }
             }
         }
         if (best == Double.MAX_VALUE) {
             throw ERROR_NONE.create();
         }
-        BlockPos target = BlockPos.containing(bestX, source.getLevel().getSeaLevel(), bestZ);
+        BlockPos target = BlockPos.containing(bestX, bestY, bestZ);
         int blocks = Mth.floor(Math.sqrt(best));
         MutableComponent coordinates = ComponentUtils.wrapInSquareBrackets(
-                Component.translatable("chat.coordinates", target.getX(), "~", target.getZ())
+                Component.translatable("chat.coordinates", target.getX(), target.getY(), target.getZ())
         ).withStyle(style -> style
                 .withColor(ChatFormatting.GREEN)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tp @s " + target.getX() + " ~ " + target.getZ()))
+                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tp @s " + target.getX() + " " + target.getY() + " " + target.getZ()))
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("chat.coordinates.tooltip"))));
         source.sendSuccess(() -> Component.literal("Nearest deep null space is at ")
                 .append(coordinates)

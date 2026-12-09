@@ -15,6 +15,7 @@ uniform float Broken;
 uniform float NullDepth;
 uniform float NullFieldOn;
 uniform sampler2D NullField;
+uniform vec3 NullCamera;
 uniform float BaseTan;
 uniform vec4 Guide;
 uniform float GuidePhase;
@@ -92,7 +93,7 @@ void main() {
     NO_DOTS = Broken >= 6.0;
     PIX = 2.0 * BaseTan / ScreenSize.y;
     vec3 d = normalize(mat3(InvViewMat) * ray);
-    NULLD = max(NullFieldOn > 0.5 ? nullDepthAlong(NullField, d) : 0.0, smoothstep(0.985, 1.0, NullDepth));
+    NULLD = max(NullFieldOn > 0.5 ? nullDepthAlong(NullField, NullCamera, d) : 0.0, NullDepth);
 
     vec3 color = rubinatedBackground(d);
     GT = Guide.xyz;
@@ -110,7 +111,7 @@ void main() {
     if (Pass > 0.5) {
         outDepth = before;
     }
-    color *= 1.0 - smoothstep(0.2, 0.95, NULLD);
+    color *= 1.0 - smoothstep(0.95, 0.99, NULLD);
     fragColor = vec4(color, 1.0);
     if (Post > 0.5) {
         outDepth = 1.0;

@@ -23,6 +23,7 @@
         { "name": "Broken", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "NullDepth", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "NullFieldOn", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "NullCamera", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
         { "name": "BaseTan", "type": "float", "count": 1, "values": [ 0.5774 ] },
         { "name": "Guide", "type": "float", "count": 4, "values": [ 0.0, 0.0, 1.0, 0.0 ] },
         { "name": "GuidePhase", "type": "float", "count": 1, "values": [ 0.0 ] }

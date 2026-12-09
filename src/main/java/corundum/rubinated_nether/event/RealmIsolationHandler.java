@@ -125,12 +125,13 @@ public class RealmIsolationHandler {
 
     private static boolean breaksInNull(ServerPlayer player) {
         double x = player.getX();
+        double y = player.getY();
         double z = player.getZ();
-        if (RealmField.nullDepth(x, z) < RealmField.BREAK_DEPTH) {
+        if (RealmField.nullDepth(x, y, z) < RealmField.BREAK_DEPTH) {
             return false;
         }
-        double anchor = RealmAnchors.nearestDistance(player.serverLevel(), x, player.getY(), z);
-        return RealmField.depth(x, z, anchor) >= RealmField.BREAK_DEPTH;
+        double anchor = RealmAnchors.nearestDistance(player.serverLevel(), x, y, z);
+        return RealmField.depth(x, y, z, anchor) >= RealmField.BREAK_DEPTH;
     }
 
     @SubscribeEvent

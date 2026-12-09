@@ -16,7 +16,7 @@ public final class RealmNull {
 
     public static void tick(double x, double y, double z) {
         previous = current;
-        target = RealmField.depth(x, z, RealmCompression.nearestDistance(x, y, z));
+        target = RealmField.depth(x, y, z, RealmCompression.nearestDistance(x, y, z));
         current += (target - current) * SMOOTHING;
     }
 

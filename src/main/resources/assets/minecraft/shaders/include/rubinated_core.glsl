@@ -62,44 +62,52 @@ float OCC;
 float FILL;
 bool NO_DOTS;
 float NULLD = 0.0;
-const float NULL_RANGE = 512.0;
-const float NULL_NEAR = 96.0;
-const int NULL_RANGES = 64;
-const int NULL_AZIMUTHS = 256;
+const float NULL_CELL = 16.0;
+const float NULL_REACH = 320.0;
+const float NULL_FOG = 40.0;
+const int NULL_STEPS = 20;
+const int NULL_NY = 32;
+const int NULL_COLS = 8;
+const float NULL_NX = 48.0;
+const float NULL_NZ = 48.0;
+const float NULL_PAD = 50.0;
+const vec2 NULL_ATLAS = vec2(400.0, 200.0);
 
-vec2 nullPrefix(sampler2D field, int x0, int x1, float fx, float reach) {
-    float row = sqrt(clamp(reach / NULL_RANGE, 0.0, 1.0)) * float(NULL_RANGES - 1);
-    float rb = floor(row);
-    int y0 = int(rb);
-    int y1 = min(y0 + 1, NULL_RANGES - 1);
-    vec2 a = mix(texelFetch(field, ivec2(x0, y0), 0).rg, texelFetch(field, ivec2(x1, y0), 0).rg, fx);
-    vec2 b = mix(texelFetch(field, ivec2(x0, y1), 0).rg, texelFetch(field, ivec2(x1, y1), 0).rg, fx);
-    return mix(a, b, row - rb);
+float nullSlice(sampler2D field, int slot, vec2 xz) {
+    vec2 origin = vec2(float(slot % NULL_COLS) * NULL_PAD, float(slot / NULL_COLS) * NULL_PAD);
+    return textureLod(field, (origin + 1.0 + xz) / NULL_ATLAS, 0.0).r;
 }
 
-float nullDepthAlong(sampler2D field, vec3 d) {
-    float along = length(d.xz);
-    float column = (atan(d.z, d.x + 1.0e-6) / TAU + 0.5) * float(NULL_AZIMUTHS);
-    float cb = floor(column);
-    float fx = column - cb;
-    int x0 = int(cb) % NULL_AZIMUTHS;
-    int x1 = (x0 + 1) % NULL_AZIMUTHS;
-    float own = texelFetch(field, ivec2(0, 0), 0).r;
-    float lowest = nullPrefix(field, x0, x1, fx, NULL_NEAR * along).r;
-    float highest = nullPrefix(field, x0, x1, fx, NULL_RANGE * along).g;
-    return mix(highest, lowest, own);
+float nullCell(sampler2D field, vec3 p) {
+    vec2 xz = vec2(mod(p.x, NULL_NX), mod(p.z, NULL_NZ));
+    float uy = p.y - 0.5;
+    float base = floor(uy);
+    int k0 = int(mod(base, float(NULL_NY)));
+    int k1 = (k0 + 1) % NULL_NY;
+    return mix(nullSlice(field, k0, xz), nullSlice(field, k1, xz), uy - base);
+}
+
+float nullDepthAlong(sampler2D field, vec3 camera, vec3 d) {
+    float stride = NULL_REACH / float(NULL_STEPS);
+    float deepest = 0.0;
+    for (int i = 0; i < NULL_STEPS; i++) {
+        float s = (float(i) + 0.5) * stride;
+        float weight = (1.0 - smoothstep(176.0, 224.0, abs(d.y) * s)) * (1.0 - smoothstep(256.0, NULL_REACH, s));
+        deepest = max(deepest, nullCell(field, camera + d * (s / NULL_CELL)) * weight);
+    }
+    return deepest;
 }
 
 float nullRuneK() {
-    return 1.0 - smoothstep(0.2, 0.5, NULLD);
+    return 1.0 - smoothstep(0.10, 0.50, NULLD);
 }
 
 float nullHazeK() {
-    return 1.0 - smoothstep(0.5, 0.8, NULLD);
+    return 1.0 - smoothstep(0.75, 0.95, NULLD);
 }
 
 float nullDotK() {
-    return 1.0 - smoothstep(0.8, 0.9, NULLD);
+    return 1.0 - smoothstep(0.45, 0.80, NULLD);
 }
 
 float PIX;
