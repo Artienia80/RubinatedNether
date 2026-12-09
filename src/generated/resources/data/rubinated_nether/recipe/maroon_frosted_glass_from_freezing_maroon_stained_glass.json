@@ -1,0 +1,19 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "dye_depot"
+    }
+  ],
+  "type": "rubinated_nether:freezing",
+  "category": "freezable_misc",
+  "cookingtime": 400,
+  "experience": 1.0,
+  "ingredient": {
+    "item": "dye_depot:maroon_stained_glass"
+  },
+  "result": {
+    "count": 1,
+    "id": "rubinated_nether:maroon_frosted_glass"
+  }
+}
