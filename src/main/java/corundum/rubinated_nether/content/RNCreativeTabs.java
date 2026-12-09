@@ -1190,20 +1190,16 @@ public class RNCreativeTabs {
 				.get(RubinatedNether.id("waxed_" + BuiltInRegistries.BLOCK.getKey(block.get()).getPath()))
 				.getDefaultInstance();
 	}
-	private static final String[] CREATIVE_DYE_ORDER = {
-			"white", "light_gray", "gray", "black",
-			"brown", "maroon", "rose", "red", "coral", "ginger", "orange", "tan",
-			"beige", "yellow", "amber", "olive", "lime", "forest", "green", "verdant",
-			"teal", "cyan", "mint", "aqua", "light_blue", "blue", "slate", "navy",
-			"indigo", "purple", "magenta", "pink"
+	private static final DyeColor[] CREATIVE_DYE_ORDER = {
+			DyeColor.WHITE, DyeColor.LIGHT_GRAY, DyeColor.GRAY, DyeColor.BLACK,
+			DyeColor.BROWN, DyeColor.RED, DyeColor.ORANGE, DyeColor.YELLOW,
+			DyeColor.LIME, DyeColor.GREEN, DyeColor.CYAN, DyeColor.LIGHT_BLUE,
+			DyeColor.BLUE, DyeColor.PURPLE, DyeColor.MAGENTA, DyeColor.PINK
 	};
 	private static List<ItemLike> stainedFrostedGlass() {
 		List<ItemLike> glass = new ArrayList<>();
-		for (String name : CREATIVE_DYE_ORDER) {
-			DyeColor color = DyeColor.byName(name, null);
-			if (color == null) continue;
-			DeferredBlock<?> block = RNBlocks.STAINED_FROSTED_GLASS.get(color);
-			if (block != null) glass.add(block.get());
+		for (DyeColor color : CREATIVE_DYE_ORDER) {
+			glass.add(RNBlocks.STAINED_FROSTED_GLASS.get(color));
 		}
 		return glass;
 	}
