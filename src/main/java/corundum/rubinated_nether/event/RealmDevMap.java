@@ -2,6 +2,7 @@ package corundum.rubinated_nether.event;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmField;
 import corundum.rubinated_nether.utils.RealmFloat;
 import net.minecraft.client.Minecraft;
@@ -29,12 +30,15 @@ public class RealmDevMap {
     private static final int DARK_RED = 0xFF000080;
     private static final int DARK_BLUE = 0xFF800000;
     private static final int DARK_PURPLE = 0xFF600060;
+    private static final int ZERO = 0xFFFFFF00;
     private static final int BLACK = 0xFF000000;
     private static final int WHITE = 0xFFFFFFFF;
     private static final ResourceLocation TEXTURE = RubinatedNether.id("dev_realm_map");
     private static DynamicTexture texture;
     private static int cellX = Integer.MIN_VALUE;
     private static int cellZ;
+    private static int cellY;
+    private static long[] cellAnchors;
 
     @SubscribeEvent
     public static void onLayer(RenderGuiLayerEvent.Post event) {
@@ -52,10 +56,14 @@ public class RealmDevMap {
         }
         int cx = Mth.floor(player.getX() / CELL_SIZE);
         int cz = Mth.floor(player.getZ() / CELL_SIZE);
-        if (cx != cellX || cz != cellZ) {
+        int cy = Mth.floor(player.getY() / CELL_SIZE);
+        long[] anchors = RealmCompression.anchors();
+        if (cx != cellX || cz != cellZ || cy != cellY || anchors != cellAnchors) {
             cellX = cx;
             cellZ = cz;
-            rebuild(cx, cz);
+            cellY = cy;
+            cellAnchors = anchors;
+            rebuild(cx, cz, player.getY());
         }
         GuiGraphics graphics = event.getGuiGraphics();
         int size = CELLS * SCALE;
@@ -92,7 +100,7 @@ public class RealmDevMap {
         return RED;
     }
 
-    private static void rebuild(int cx, int cz) {
+    private static void rebuild(int cx, int cz, double y) {
         NativeImage image = texture.getPixels();
         if (image == null) {
             return;
@@ -101,8 +109,12 @@ public class RealmDevMap {
             double z = (cz - CELLS / 2 + j) * CELL_SIZE + CELL_SIZE / 2.0;
             for (int i = 0; i < CELLS; i++) {
                 double x = (cx - CELLS / 2 + i) * CELL_SIZE + CELL_SIZE / 2.0;
-                double value = RealmField.value(x, z);
-                image.setPixelRGBA(i, j, colorOf(value));
+                double anchor = RealmCompression.nearestDistance(x, y, z);
+                if (RealmField.anchorInfluence(anchor) > 0.5) {
+                    image.setPixelRGBA(i, j, ZERO);
+                    continue;
+                }
+                image.setPixelRGBA(i, j, colorOf(RealmField.value(x, z, anchor)));
             }
         }
         texture.upload();

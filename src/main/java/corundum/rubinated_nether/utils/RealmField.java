@@ -10,8 +10,8 @@ public final class RealmField {
     public static final double NULL_EDGE = 0.65;
     public static final double NULL_CORE = 0.77;
     public static final double LEYLINE_CLEARANCE = 60.0;
-    public static final double ANCHOR_CLEARANCE = 100.0;
-    public static final double ANCHOR_RAMP = 80.0;
+    public static final double ANCHOR_CLEARANCE = 50.0;
+    public static final double ANCHOR_RAMP = 30.0;
     private static final long SEED = 0x5DEECE66DL;
 
     private RealmField() {
@@ -61,12 +61,16 @@ public final class RealmField {
         return smooth(Mth.clamp((anchorDistance - ANCHOR_CLEARANCE) / ANCHOR_RAMP, 0.0, 1.0));
     }
 
+    public static double anchorInfluence(double anchorDistance) {
+        return 1.0 - anchorMask(anchorDistance);
+    }
+
     public static double value(double x, double z) {
         return RealmCompression.leylineHeat(x, z) - nullDepth(x, z);
     }
 
     public static double value(double x, double z, double anchorDistance) {
-        return RealmCompression.leylineHeat(x, z) - nullDepth(x, z) * anchorMask(anchorDistance);
+        return (RealmCompression.leylineHeat(x, z) - nullDepth(x, z)) * anchorMask(anchorDistance);
     }
 
     public static double depth(double x, double z, double anchorDistance) {

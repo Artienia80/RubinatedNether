@@ -62,6 +62,33 @@ float OCC;
 float FILL;
 bool NO_DOTS;
 float NULLD = 0.0;
+const float NULL_RANGE = 512.0;
+const float NULL_NEAR = 96.0;
+const int NULL_RANGES = 64;
+const int NULL_AZIMUTHS = 256;
+
+vec2 nullPrefix(sampler2D field, int x0, int x1, float fx, float reach) {
+    float row = sqrt(clamp(reach / NULL_RANGE, 0.0, 1.0)) * float(NULL_RANGES - 1);
+    float rb = floor(row);
+    int y0 = int(rb);
+    int y1 = min(y0 + 1, NULL_RANGES - 1);
+    vec2 a = mix(texelFetch(field, ivec2(x0, y0), 0).rg, texelFetch(field, ivec2(x1, y0), 0).rg, fx);
+    vec2 b = mix(texelFetch(field, ivec2(x0, y1), 0).rg, texelFetch(field, ivec2(x1, y1), 0).rg, fx);
+    return mix(a, b, row - rb);
+}
+
+float nullDepthAlong(sampler2D field, vec3 d) {
+    float along = length(d.xz);
+    float column = (atan(d.z, d.x + 1.0e-6) / TAU + 0.5) * float(NULL_AZIMUTHS);
+    float cb = floor(column);
+    float fx = column - cb;
+    int x0 = int(cb) % NULL_AZIMUTHS;
+    int x1 = (x0 + 1) % NULL_AZIMUTHS;
+    float own = texelFetch(field, ivec2(0, 0), 0).r;
+    float lowest = nullPrefix(field, x0, x1, fx, NULL_NEAR * along).r;
+    float highest = nullPrefix(field, x0, x1, fx, NULL_RANGE * along).g;
+    return mix(highest, lowest, own);
+}
 
 float nullRuneK() {
     return 1.0 - smoothstep(0.2, 0.5, NULLD);

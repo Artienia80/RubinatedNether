@@ -23,6 +23,10 @@ public final class RealmCompression {
         anchors = positions;
     }
 
+    public static long[] anchors() {
+        return anchors;
+    }
+
     public static void reset() {
         applied = 1.0;
     }

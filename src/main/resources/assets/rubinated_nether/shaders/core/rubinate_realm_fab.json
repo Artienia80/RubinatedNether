@@ -7,7 +7,8 @@
         { "name": "ColorSampler" },
         { "name": "DepthTerrain" },
         { "name": "DepthLate" },
-        { "name": "CellData" }
+        { "name": "CellData" },
+        { "name": "NullField" }
     ],
     "uniforms": [
         { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
@@ -22,6 +23,7 @@
         { "name": "Culled", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "Broken", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "NullDepth", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "NullFieldOn", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "ExtraLite", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "CellOn", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "CellRows", "type": "float", "count": 1, "values": [ 1.0 ] },

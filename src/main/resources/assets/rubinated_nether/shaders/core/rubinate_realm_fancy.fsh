@@ -13,6 +13,8 @@ uniform float Progress;
 uniform float Culled;
 uniform float Broken;
 uniform float NullDepth;
+uniform float NullFieldOn;
+uniform sampler2D NullField;
 uniform float ExtraLite;
 uniform float BaseTan;
 uniform vec4 Guide;
@@ -83,10 +85,10 @@ void main() {
     }
     OCC = Params.x;
     FILL = Params.y;
-    NULLD = NullDepth;
     NO_DOTS = Broken >= 6.0;
     vec4 rayClip = InvProjMat * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
     vec3 d = normalize((InvViewMat * vec4(normalize(rayClip.xyz / rayClip.w), 0.0)).xyz);
+    NULLD = max(NullFieldOn > 0.5 ? nullDepthAlong(NullField, d) : 0.0, smoothstep(0.985, 1.0, NullDepth));
     PIX = 2.0 * BaseTan / ScreenSize.y;
 
     vec3 color = rubinatedBackground(d);
@@ -107,7 +109,7 @@ void main() {
     if (Pass > 0.5) {
         outDepth = texture(DepthBefore, uv).r;
     }
-    color *= 1.0 - smoothstep(0.2, 0.95, NullDepth);
+    color *= 1.0 - smoothstep(0.2, 0.95, NULLD);
     fragColor = vec4(color, 1.0);
     if (Post > 0.5) {
         outDepth = 1.0;

@@ -730,6 +730,7 @@ public final class RubinateRealmRenderer {
 			MemoryUtil.memFree(cellUpload);
 			cellUpload = null;
 		}
+		RealmNullSky.release();
 	}
 	private static TextureTarget syncTarget(TextureTarget target, RenderTarget main) {
 		if (target == null) {
@@ -1105,6 +1106,7 @@ public final class RubinateRealmRenderer {
 		shader.safeGetUniform("Culled").set(culled);
 		shader.safeGetUniform("Broken").set(shaderBroken);
 		shader.safeGetUniform("NullDepth").set(RealmNull.depth(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)));
+		RealmNullSky.apply(shader);
 		shader.safeGetUniform("ExtraLite").set(RNConfig.realmLiteExtraRunes ? 1.0F : 0.0F);
 		shader.safeGetUniform("BaseTan").set(baseTan);
 		applyGuide();

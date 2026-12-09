@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import corundum.rubinated_nether.utils.RealmAnchors;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmField;
 import net.minecraft.ChatFormatting;
@@ -36,10 +37,12 @@ public class RealmFieldCommand {
     private static int report(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         double x = source.getPosition().x;
+        double y = source.getPosition().y;
         double z = source.getPosition().z;
+        double anchor = RealmAnchors.nearestDistance(source.getLevel(), x, y, z);
         double heat = RealmCompression.leylineHeat(x, z);
         double depth = RealmField.nullDepth(x, z);
-        double value = RealmField.value(x, z);
+        double value = RealmField.value(x, z, anchor);
         source.sendSuccess(() -> Component.literal(String.format("heat %.3f, null %.3f, field %.3f", heat, depth, value)), false);
         return Mth.floor(value * 100.0);
     }
