@@ -36,6 +36,7 @@
     "AdvancementWidgetMixin",
     "BetterAdvancementWidgetMixin",
     "CameraMixin",
-    "SodiumWorldRendererMixin"
+    "SodiumWorldRendererMixin",
+    "BlockEntityRenderDispatcherMixin"
   ]
 }

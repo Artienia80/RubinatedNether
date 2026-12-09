@@ -859,7 +859,6 @@ public final class RubinateRealmRenderer {
 		if (stage == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
 			rotateDrawnItems();
 			warmUp();
-			RealmHiddenBlockEntityRenderer.refresh();
 			ClientLevel scanLevel = Minecraft.getInstance().level;
 			if (scanLevel != null) {
 				refreshRunestones(scanLevel, event.getCamera().getPosition());
