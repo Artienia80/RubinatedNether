@@ -1,0 +1,96 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "OR": [
+          {
+            "axis_y": "true"
+          },
+          {
+            "axis_x": "false",
+            "axis_z": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "rubinated_nether:block/bronze_rod_center"
+      }
+    },
+    {
+      "when": {
+        "axis_y": "false",
+        "axis_z": "true"
+      },
+      "apply": {
+        "model": "rubinated_nether:block/bronze_rod_center",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis_y": "false",
+        "axis_x": "true",
+        "axis_z": "false"
+      },
+      "apply": {
+        "model": "rubinated_nether:block/bronze_rod_center",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis_y": "true"
+      },
+      "apply": {
+        "model": "rubinated_nether:block/bronze_rod_arm_up"
+      }
+    },
+    {
+      "when": {
+        "axis_y": "true"
+      },
+      "apply": {
+        "model": "rubinated_nether:block/bronze_rod_arm_down"
+      }
+    },
+    {
+      "when": {
+        "axis_z": "true"
+      },
+      "apply": {
+        "model": "rubinated_nether:block/bronze_rod_arm_up",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis_z": "true"
+      },
+      "apply": {
+        "model": "rubinated_nether:block/bronze_rod_arm_down",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis_x": "true"
+      },
+      "apply": {
+        "model": "rubinated_nether:block/bronze_rod_arm_up",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis_x": "true"
+      },
+      "apply": {
+        "model": "rubinated_nether:block/bronze_rod_arm_down",
+        "x": 90,
+        "y": 90
+      }
+    }
+  ]
+}
