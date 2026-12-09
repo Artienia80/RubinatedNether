@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.event;
 
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmFloat;
 import net.minecraft.client.player.Input;
@@ -24,6 +25,9 @@ public class RealmFloatClient {
     private static final double WALK_PER_SPEED = 2.158;
     private static boolean applied;
     private static double stride;
+    private static boolean leftFoot;
+    private static float forwardInput;
+    private static float strafeInput;
 
     @SubscribeEvent
     public static void onMovementInput(MovementInputUpdateEvent event) {
@@ -37,6 +41,8 @@ public class RealmFloatClient {
             return;
         }
         Input input = event.getInput();
+        forwardInput = input.forwardImpulse;
+        strafeInput = input.leftImpulse;
         if (!applied) {
             applied = true;
             RealmFloat.setGroundY(player.getY());
@@ -86,17 +92,45 @@ public class RealmFloatClient {
         double dy = player.getY() - player.yo;
         double dz = player.getZ() - player.zo;
         double horizontalSpeed = player.getAttributeValue(Attributes.MOVEMENT_SPEED) * WALK_PER_SPEED;
+        double step = Math.sqrt(dx * dx + dz * dz);
+        double pacedStep = Math.min(step, horizontalSpeed * 1.25);
         double verticalSpeed = RealmFloat.VERTICAL_SPEED * (player.isSprinting() ? 2.0 : 1.0);
         double vertical = dy * horizontalSpeed / verticalSpeed;
-        stride += Math.sqrt(dx * dx + dz * dz + vertical * vertical);
+        stride += Math.sqrt(pacedStep * pacedStep + vertical * vertical);
         if (stride >= STRIDE) {
-            stride -= STRIDE;
+            stride %= STRIDE;
             player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_STEP, SoundSource.PLAYERS, 0.4F, 0.85F + player.getRandom().nextFloat() * 0.3F, false);
+            spawnFootprint(player);
         }
-        double factor = RealmCompression.limited(RealmCompression.nextFactor(player.getX(), player.getY(), player.getZ()), Math.sqrt(dx * dx + dz * dz));
-        if (factor > 1.0 && (dx != 0.0 || dz != 0.0)) {
-            player.move(MoverType.SELF, new Vec3(dx * (factor - 1.0), 0.0, dz * (factor - 1.0)));
+        double factor = RealmCompression.nextFactor(player.getX(), player.getY(), player.getZ());
+        boolean steering = forwardInput != 0.0F || strafeInput != 0.0F;
+        if (factor <= 1.0 || (!steering && step <= 1.0E-6)) {
+            return;
         }
+        double base = steering ? Math.max(step, horizontalSpeed) : step;
+        factor = RealmCompression.limited(factor, base);
+        double dirX;
+        double dirZ;
+        if (steering) {
+            double yaw = Math.toRadians(player.getYRot());
+            double sin = Math.sin(yaw);
+            double cos = Math.cos(yaw);
+            double mx = strafeInput * cos - forwardInput * sin;
+            double mz = forwardInput * cos + strafeInput * sin;
+            double length = Math.sqrt(mx * mx + mz * mz);
+            dirX = mx / length;
+            dirZ = mz / length;
+        } else {
+            dirX = dx / step;
+            dirZ = dz / step;
+        }
+        double extra = base * (factor - 1.0);
+        player.move(MoverType.SELF, new Vec3(dirX * extra, 0.0, dirZ * extra));
+    }
+
+    private static void spawnFootprint(Player player) {
+        leftFoot = !leftFoot;
+        player.level().addParticle(RNParticleTypes.FOOTPRINT.get(), player.getX(), player.getY() + 0.02, player.getZ(), player.getYRot(), leftFoot ? 1.0 : -1.0, 0.0);
     }
 
     @SubscribeEvent
@@ -105,5 +139,7 @@ public class RealmFloatClient {
         RealmCompression.reset();
         applied = false;
         stride = 0.0;
+        forwardInput = 0.0F;
+        strafeInput = 0.0F;
     }
 }

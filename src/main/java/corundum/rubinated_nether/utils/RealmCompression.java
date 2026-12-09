@@ -5,10 +5,10 @@ import net.minecraft.util.Mth;
 
 public final class RealmCompression {
     public static final double SAFE_RADIUS = 50.0;
-    public static final double RAMP_LENGTH = 250.0;
+    public static final double RAMP_LENGTH = 40.0;
     public static final double MAX_FACTOR = 16.0;
     public static final double MAX_STEP = 6.0;
-    private static final double SMOOTHING = 0.08;
+    private static final double SMOOTHING = 0.3;
     private static volatile long[] anchors = new long[0];
     private static double applied = 1.0;
 
@@ -47,7 +47,11 @@ public final class RealmCompression {
     public static double nextFactor(double x, double y, double z) {
         double distance = nearestDistance(x, y, z);
         double target = distance < 0.0 ? 1.0 : factorAt(distance);
-        applied += (target - applied) * SMOOTHING;
+        if (target > applied) {
+            applied = target;
+        } else {
+            applied += (target - applied) * SMOOTHING;
+        }
         return applied;
     }
 

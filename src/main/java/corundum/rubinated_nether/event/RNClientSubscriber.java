@@ -388,6 +388,7 @@ public class RNClientSubscriber {
         event.registerSpriteSet(RNParticleTypes.RUBINATE.get(), RubinationAltarParticle.Provider::new);
         event.registerSpriteSet(RNParticleTypes.BRONZE_SCRAPE.get(), RubinationAltarParticle.Provider::new);
         event.registerSpriteSet(RNParticleTypes.RUBIN_GLYPH.get(), RubinGlyphParticle.Provider::new);
+        event.registerSpriteSet(RNParticleTypes.FOOTPRINT.get(), FootprintParticle.Provider::new);
     }
 
     @SubscribeEvent
