@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.data;
 
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.compat.DyeDepotCompat;
 import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNDataComponents;
 import corundum.rubinated_nether.content.RNItems;
@@ -40,6 +41,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 
 import javax.annotation.Nullable;
@@ -653,14 +655,20 @@ public class RNRecipeProvider extends RecipeProvider {
 		freezing(recipeOutput, Items.WATER_BUCKET,			Blocks.FROSTED_ICE,     4800, 1.0f);
 		freezing(recipeOutput, Blocks.SNOW_BLOCK,			Blocks.FROSTED_ICE,     1200, 1.0f);
 		freezing(recipeOutput, Blocks.GLASS,				RNBlocks.FROSTED_GLASS,   400,  1.0f);
-		for (DyeColor color : RNBlocks.VANILLA_DYES) {
-			freezing(
-					recipeOutput,
-					BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(color.getName() + "_stained_glass")),
-					RNBlocks.STAINED_FROSTED_GLASS.get(color),
-					400,
-					1.0f
-			);
+		for (DyeColor color : RNBlocks.STAINED_FROSTED_GLASS.keySet()) {
+			RecipeOutput colorOutput = DyeDepotCompat.isVanilla(color)
+					? recipeOutput
+					: recipeOutput.withConditions(new ModLoadedCondition(DyeDepotCompat.MOD_ID));
+			Block stainedGlass = DyeDepotCompat.stainedGlass(color);
+			if (stainedGlass != null) {
+				freezing(
+						colorOutput,
+						stainedGlass,
+						RNBlocks.STAINED_FROSTED_GLASS.get(color),
+						400,
+						1.0f
+				);
+			}
 			ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.STAINED_FROSTED_GLASS.get(color), 8)
 					.group("stained_frosted_glass")
 					.define('#', RNBlocks.FROSTED_GLASS)
@@ -669,7 +677,7 @@ public class RNRecipeProvider extends RecipeProvider {
 					.pattern("#X#")
 					.pattern("###")
 					.unlockedBy(getHasName(RNBlocks.FROSTED_GLASS), has(RNBlocks.FROSTED_GLASS))
-					.save(recipeOutput, RubinatedNether.id(color.getName() + "_frosted_glass_from_frosted_glass_and_dye"));
+					.save(colorOutput, RubinatedNether.id(color.getName() + "_frosted_glass_from_frosted_glass_and_dye"));
 		}
 		freezing(recipeOutput, Blocks.BLUE_ICE,				RNBlocks.DRY_ICE,         19200,1.0f);
 		freezing(recipeOutput, RNItems.BRONZE_ROD,			Items.BREEZE_ROD,         400,  1.0f);

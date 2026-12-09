@@ -16,6 +16,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.SignItem;
 import net.minecraft.world.item.HangingSignItem;
+import corundum.rubinated_nether.compat.DyeDepotCompat;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -2080,7 +2081,9 @@ public class RNBlocks {
 
 	private static Map<DyeColor, DeferredBlock<FrostedGlassBlock>> registerStainedFrostedGlass() {
 		Map<DyeColor, DeferredBlock<FrostedGlassBlock>> blocks = new EnumMap<>(DyeColor.class);
-		for (DyeColor color : VANILLA_DYES) {
+		List<DyeColor> colors = new ArrayList<>(VANILLA_DYES);
+		colors.addAll(DyeDepotCompat.colors());
+		for (DyeColor color : colors) {
 			blocks.put(
 					color,
 					registerBlockAndItem(
