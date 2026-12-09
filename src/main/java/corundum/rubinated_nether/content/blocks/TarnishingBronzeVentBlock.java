@@ -4,10 +4,12 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNBlockEntities;
+import corundum.rubinated_nether.content.RNEffects;
 import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.TarnishStage;
 import corundum.rubinated_nether.content.blocks.entities.AbstractLaserBlockEntity;
+import corundum.rubinated_nether.content.entity.BronzeEntity;
 import corundum.rubinated_nether.content.items.WaxableBlockItem;
 import corundum.rubinated_nether.utils.BEBlock;
 import corundum.rubinated_nether.utils.RNConfig;
@@ -20,6 +22,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -85,6 +88,15 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
     private static final double PROJECTILE_BOOST_AT_FULL = 2.4;
 
     private static final float HIGH_DAMAGE_MULTIPLIER = 2.0f;
+    private static final int CRYSTAL_AMPLIFIER = 4;
+    private static final int CRYSTAL_ENTRY_TICKS = 600;
+    private static final int CRYSTAL_DELAY_PER_BLOCK = 10;
+    private static final int CRYSTAL_HOLD_TICKS = 20;
+    private static final long CRYSTAL_BEAM_GAP = 4L;
+    private static final String CRYSTAL_LAST_IN_BEAM_TAG = "rn_vent_last_in_beam";
+    private static final String CRYSTAL_LAST_GRANT_TAG = "rn_vent_last_grant";
+    private static final String CRYSTAL_SINCE_TAG = "rn_vent_beam_since";
+
     private static final Predicate<Entity> LAUNCH_PREDICATE = EntitySelector.NO_SPECTATORS.and(Entity::isAlive);
 
     private final TarnishStage tarnishStage;
@@ -220,7 +232,7 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
             if (level.getEntitiesOfClass(LivingEntity.class, buildDetectionAABB(pos, facing, range)).isEmpty()) return;
             int smokeRange = calculateSmokeRange(level, pos, facing, range);
             if (smokeRange <= 0) return;
-            spawnSteamColumn(level, pos, facing, smokeRange, false, 1.5, HeatSource.HOT_LOW, random);
+            spawnSteamColumn(level, pos, facing, smokeRange, false, 1.5, HeatSource.CRYSTAL, random);
             return;
         }
 
@@ -241,7 +253,7 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
     }
 
     public enum HeatSource {
-        NONE, HOT_LOW, HOT_HIGH, COLD_LOW, COLD_HIGH;
+        NONE, HOT_LOW, HOT_HIGH, COLD_LOW, COLD_HIGH, CRYSTAL;
 
         public boolean isHot()  { return this == HOT_LOW || this == HOT_HIGH; }
         public boolean isCold() { return this == COLD_LOW || this == COLD_HIGH; }
@@ -313,6 +325,7 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
             case HOT_HIGH -> RNParticleTypes.STEAM_HOT_HIGH.get();
             case COLD_LOW -> RNParticleTypes.STEAM_COLD.get();
             case COLD_HIGH -> RNParticleTypes.STEAM_COLD_HIGH.get();
+            case CRYSTAL -> RNParticleTypes.STEAM_CRYSTALLIZED.get();
             case NONE -> RNParticleTypes.STEAM.get();
         };
 
@@ -333,7 +346,7 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
             level.addParticle(type, true, spawn.x, spawn.y, spawn.z, velocity.x, velocity.y, velocity.z);
         }
 
-        if (inward || source == HeatSource.NONE) return;
+        if (inward || source == HeatSource.NONE || source == HeatSource.CRYSTAL) return;
 
         if (!source.isHigh()) {
 
@@ -388,7 +401,54 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
         if (entities.isEmpty()) return;
 
         int smokeRange = calculateSmokeRange(level, pos, facing, range);
-        dealSteamDamage(level, pos, facing, range, smokeRange);
+        applyCrystallizedBeam(level, pos, facing, smokeRange, entities);
+    }
+
+    private static void applyCrystallizedBeam(ServerLevel level, BlockPos pos, Direction facing, int smokeRange,
+                                              List<LivingEntity> candidates) {
+        if (smokeRange <= 0) return;
+        long now = level.getGameTime();
+
+        for (LivingEntity entity : candidates) {
+            if (entity.isSpectator() || entity instanceof BronzeEntity) continue;
+
+            double dist = distanceAlongFacing(pos, BlockPos.containing(entity.position()), facing);
+            if (dist < 0 || dist >= smokeRange) continue;
+
+            CompoundTag data = entity.getPersistentData();
+            long lastInBeam = data.contains(CRYSTAL_LAST_IN_BEAM_TAG) ? data.getLong(CRYSTAL_LAST_IN_BEAM_TAG) : Long.MIN_VALUE / 2;
+            long lastGrant = data.contains(CRYSTAL_LAST_GRANT_TAG) ? data.getLong(CRYSTAL_LAST_GRANT_TAG) : Long.MIN_VALUE / 2;
+
+            if (lastInBeam == now) continue;
+
+            long since = data.contains(CRYSTAL_SINCE_TAG) ? data.getLong(CRYSTAL_SINCE_TAG) : now;
+            if (now - lastInBeam > CRYSTAL_BEAM_GAP) since = now;
+            data.putLong(CRYSTAL_SINCE_TAG, since);
+            data.putLong(CRYSTAL_LAST_IN_BEAM_TAG, now);
+
+            long delay = (long) (dist + 1) * CRYSTAL_DELAY_PER_BLOCK;
+            if (now - since < delay) continue;
+
+            boolean entering = lastGrant < since;
+
+            MobEffectInstance current = entity.getEffect(RNEffects.BRONZE_DISEASED);
+            if (current != null && current.isInfiniteDuration()) continue;
+
+            int add;
+            if (entering || current == null) {
+                add = CRYSTAL_ENTRY_TICKS;
+            } else if (now - lastGrant >= CRYSTAL_HOLD_TICKS) {
+                add = CRYSTAL_HOLD_TICKS;
+            } else {
+                continue;
+            }
+
+            data.putLong(CRYSTAL_LAST_GRANT_TAG, now);
+
+            int amplifier = current == null ? CRYSTAL_AMPLIFIER : Math.max(current.getAmplifier(), CRYSTAL_AMPLIFIER);
+            int duration = (current == null ? 0 : current.getDuration()) + add;
+            entity.addEffect(new MobEffectInstance(RNEffects.BRONZE_DISEASED, duration, amplifier, false, true));
+        }
     }
 
     public static AABB buildDetectionAABB(BlockPos pos, Direction facing, int range) {
@@ -429,10 +489,6 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
 
     private static VoxelShape rotateSmokeShape(Direction facing) {
         return AbstractLaserBlockEntity.BEAM_SEGMENT_SHAPES.get(facing);
-    }
-
-    private void dealSteamDamage(ServerLevel level, BlockPos pos, Direction facing, int signal, int smokeRange) {
-        dealSteamDamage(level, pos, facing, signal, smokeRange, 1.0f);
     }
 
     private void dealSteamDamage(ServerLevel level, BlockPos pos, Direction facing, int signal, int smokeRange, float multiplier) {
@@ -611,7 +667,7 @@ public class TarnishingBronzeVentBlock extends DirectionalBlock implements BEBlo
         };
     }
 
-    private int distanceAlongFacing(BlockPos ventPos, BlockPos entityPos, Direction facing) {
+    private static int distanceAlongFacing(BlockPos ventPos, BlockPos entityPos, Direction facing) {
         int ex = entityPos.getX() - ventPos.getX();
         int ey = entityPos.getY() - ventPos.getY();
         int ez = entityPos.getZ() - ventPos.getZ();

@@ -20,6 +20,8 @@
         { "name": "Progress", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "Culled", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "Broken", "type": "float", "count": 1, "values": [ 0.0 ] },
-        { "name": "BaseTan", "type": "float", "count": 1, "values": [ 0.5774 ] }
+        { "name": "BaseTan", "type": "float", "count": 1, "values": [ 0.5774 ] },
+        { "name": "Guide", "type": "float", "count": 4, "values": [ 0.0, 0.0, 1.0, 0.0 ] },
+        { "name": "GuidePhase", "type": "float", "count": 1, "values": [ 0.0 ] }
     ]
 }

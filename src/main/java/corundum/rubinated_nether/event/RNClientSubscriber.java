@@ -326,6 +326,11 @@ public class RNClientSubscriber {
     }
 
     @SubscribeEvent
+    public static void registerTooltipComponents(RegisterClientTooltipComponentFactoriesEvent event) {
+        event.register(corundum.rubinated_nether.content.items.SextantTooltip.class, ClientSextantTooltip::new);
+    }
+
+    @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(RNBlockEntities.COFFER.get(), CofferRenderer::new);
         event.registerBlockEntityRenderer(RNBlockEntities.RUBINATED_COFFER.get(), CofferRenderer::new);
@@ -337,6 +342,7 @@ public class RNClientSubscriber {
         event.registerBlockEntityRenderer(RNBlockEntities.PRIMORDIAL_RUBINATE.get(), PrimordialRubinateRenderer::new);
         event.registerBlockEntityRenderer(RNBlockEntities.RUBINATION_ALTAR.get(), RubinationAltarRenderer::new);
         event.registerBlockEntityRenderer(RNBlockEntities.RUBINATE_ESSENCE.get(), RubinateEssenceRenderer::new);
+        event.registerBlockEntityRenderer(RNBlockEntities.WAYSTONE.get(), WaystoneRenderer::new);
         event.registerEntityRenderer(RNEntityCreator.BRONZE_SHOT.get(), BronzeShotProjectileRenderer::new);
         event.<Boat>registerEntityRenderer(RNEntityCreator.PETRIFIED_BOAT.get(), context -> new PetrifiedBoatRenderer(context, false));
         event.<Boat>registerEntityRenderer(RNEntityCreator.PETRIFIED_CHEST_BOAT.get(), context -> new PetrifiedBoatRenderer(context, true));
@@ -375,6 +381,7 @@ public class RNClientSubscriber {
         event.registerSpriteSet(RNParticleTypes.STEAM_COLD.get(), sprites -> new SteamParticle.Provider(sprites, SteamParticle.Tint.COLD));
         event.registerSpriteSet(RNParticleTypes.STEAM_HOT_HIGH.get(), sprites -> new SteamParticle.Provider(sprites, SteamParticle.Tint.HOT_HIGH));
         event.registerSpriteSet(RNParticleTypes.STEAM_COLD_HIGH.get(), sprites -> new SteamParticle.Provider(sprites, SteamParticle.Tint.COLD_HIGH));
+        event.registerSpriteSet(RNParticleTypes.STEAM_CRYSTALLIZED.get(), sprites -> new SteamParticle.Provider(sprites, SteamParticle.Tint.CRYSTALLIZED));
         event.registerSpriteSet(RNParticleTypes.RUBY_AURA.get(), RubyAuraParticle.Provider::new);
         event.registerSpriteSet(RNParticleTypes.RUBY_SPIRIT.get(), RubySpiritParticle.Provider::new);
         event.registerSpriteSet(RNParticleTypes.RUBINOUS_OMEN_SPIRIT.get(), RubinousOmenSpiritParticle.Provider::new);
@@ -415,6 +422,23 @@ public class RNClientSubscriber {
         RubinateRealmRenderer.tickMenu();
         corundum.rubinated_nether.client.render.RealmChunkThrottle.tick();
         corundum.rubinated_nether.client.render.RealmShaderPackSwitch.tick();
+    }
+
+    @SubscribeEvent
+    public static void onSextantAttack(InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isAttack()) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            return;
+        }
+        net.minecraft.world.item.ItemStack held = mc.player.getMainHandItem();
+        if (held.getItem() instanceof corundum.rubinated_nether.content.items.SextantItem
+                && !corundum.rubinated_nether.content.items.SextantItem.dataOf(held).bound().isEmpty()) {
+            PacketDistributor.sendToServer(new corundum.rubinated_nether.networking.SextantCyclePayload());
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent

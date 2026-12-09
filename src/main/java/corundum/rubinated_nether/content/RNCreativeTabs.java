@@ -156,6 +156,7 @@ public class RNCreativeTabs {
 								RNItems.BRONZE_CHAINSAW,
 								RNItems.POCKETWATCH,
 								RNItems.MUSIC_BOX,
+								RNItems.SEXTANT,
 								RNItems.RUBY_LENS
 						);
 						addItems(
@@ -204,6 +205,11 @@ public class RNCreativeTabs {
 								output,
 								RNBlocks.RUBINATION_ALTAR,
 								RNBlocks.RUNESTONE,
+								RNBlocks.WAYSTONE
+						);
+						output.accept(WaystoneBlock.rubinatedStack());
+						addItems(
+								output,
 								RNItems.RITUAL_OFFERING,
 								RNBlocks.RUBINATE_ESSENCE,
 								RNItems.RUNE

@@ -63,6 +63,12 @@ public final class Hyperrubination {
 		if (stack.is(Items.ENCHANTING_TABLE)) {
 			return new ItemStack(RNBlocks.RUBINATION_ALTAR.get());
 		}
+		if (stack.is(Items.LODESTONE)) {
+			return new ItemStack(RNBlocks.WAYSTONE.get());
+		}
+		if (stack.getItem() instanceof StrongboxBlockItem) {
+			return new ItemStack(RNItems.SEXTANT.get());
+		}
 		return ItemStack.EMPTY;
 	}
 

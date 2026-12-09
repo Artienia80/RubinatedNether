@@ -17,6 +17,7 @@ import corundum.rubinated_nether.content.items.PocketwatchItem;
 import corundum.rubinated_nether.content.items.RitualOfferingItem;
 import corundum.rubinated_nether.content.items.RubinatedPomegranateItem;
 import corundum.rubinated_nether.content.items.RuneItem;
+import corundum.rubinated_nether.content.items.SextantItem;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ItemRenderer;
@@ -73,6 +74,7 @@ public class ItemRendererMixin {
                 || rubinated_nether$isRitualOffering(stack)
                 || rubinated_nether$isRubinatedPomegranate(stack)
                 || rubinated_nether$isChargedPocketwatch(stack)
+                || rubinated_nether$isTrackingSextant(stack)
                 || rubinated_nether$isSinnerMusicBox(stack)
                 || rubinated_nether$isFuelledMechanicalTool(stack);
     }
@@ -100,6 +102,12 @@ public class ItemRendererMixin {
     @Unique
     private static boolean rubinated_nether$isChargedPocketwatch(ItemStack stack) {
         return stack.getItem() instanceof PocketwatchItem
+                && stack.getOrDefault(DataComponents.RARITY, Rarity.COMMON).equals(RNRarity.RUBINATED_NETHER_RUBY.get());
+    }
+
+    @Unique
+    private static boolean rubinated_nether$isTrackingSextant(ItemStack stack) {
+        return stack.getItem() instanceof SextantItem
                 && stack.getOrDefault(DataComponents.RARITY, Rarity.COMMON).equals(RNRarity.RUBINATED_NETHER_RUBY.get());
     }
 

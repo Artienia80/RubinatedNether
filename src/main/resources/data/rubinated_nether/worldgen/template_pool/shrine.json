@@ -6,7 +6,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "rubinated_nether:shrine/ruins",
-        "processors": "minecraft:empty",
+        "processors": "rubinated_nether:suspicious_rubble",
         "projection": "rigid"
       }
     }

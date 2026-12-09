@@ -1,0 +1,26 @@
+{
+  "processors": [
+    {
+      "processor_type": "minecraft:rule",
+      "rules": [
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_block_match",
+            "block": "rubinated_nether:shrine_stone_rubble",
+            "probability": 0.2
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "rubinated_nether:suspicious_shrine_stone_rubble"
+          },
+          "block_entity_modifier": {
+            "type": "minecraft:append_loot",
+            "loot_table": "rubinated_nether:archaeology/suspicious_shrine_stone_rubble"
+          }
+        }
+      ]
+    }
+  ]
+}

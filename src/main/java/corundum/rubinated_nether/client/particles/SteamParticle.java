@@ -27,7 +27,8 @@ public class SteamParticle extends TextureSheetParticle {
         COLD   (0.62f, 0.86f, 1.00f,   0.93f, 0.97f, 1.00f,   true),
         // HIGH: the strong tints
         HOT_HIGH (1.00f, 0.58f, 0.24f,   0.94f, 0.86f, 0.80f,   true),
-        COLD_HIGH(0.25f, 0.75f, 1.00f,   0.88f, 0.94f, 1.00f,   true);
+        COLD_HIGH(0.25f, 0.75f, 1.00f,   0.88f, 0.94f, 1.00f,   true),
+        CRYSTALLIZED(0.62f, 1.00f, 0.78f,   0.90f, 0.98f, 0.92f,   true);
 
         final float r0, g0, b0, r1, g1, b1;
         final boolean glows;

@@ -387,6 +387,7 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.RUBINATED_SHRINE_STONE_PILLAR.get(),
 				RNBlocks.RUBINATED_SHRINE_STONE_TILES.get(),
 				RNBlocks.RUNESTONE.get(),
+				RNBlocks.WAYSTONE.get(),
 				RNBlocks.SHRINE_STONE_COFFER.get(),
 				RNBlocks.RUBINATED_SHRINE_STONE_COFFER.get(),
 

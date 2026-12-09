@@ -264,6 +264,16 @@ public class RNItems {
 			)
 	);
 
+	public static final DeferredItem<Item> SEXTANT = ITEMS.register(
+			"sextant",
+			() -> new SextantItem(
+					new Item.Properties()
+							.stacksTo(1)
+							.component(RNDataComponents.SEXTANT_DATA, SextantData.EMPTY)
+							.component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY)
+			)
+	);
+
 	public static final DeferredItem<Item> MUSIC_BOX = ITEMS.register(
 			"music_box",
 			() -> new MusicBoxItem(

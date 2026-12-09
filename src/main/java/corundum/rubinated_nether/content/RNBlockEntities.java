@@ -12,6 +12,7 @@ import corundum.rubinated_nether.content.blocks.entities.BronzeHeadBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.FreezerBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.PetrifiedRootsBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.VaseBlockEntity;
+import corundum.rubinated_nether.content.blocks.entities.WaystoneBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.gearbox.GearboxBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.PrimordialRubinateBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RubinateEssenceBlockEntity;
@@ -123,6 +124,16 @@ public class RNBlockEntities {
 					RNBlocks.PETRIFIED_ROOTS.get()
 			).build(
 					Util.fetchChoiceType(References.BLOCK_ENTITY, "petrified_roots")
+			)
+	);
+
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WaystoneBlockEntity>> WAYSTONE = BLOCK_ENTITY_TYPES.register(
+			"waystone",
+			() -> BlockEntityType.Builder.of(
+					WaystoneBlockEntity::new,
+					RNBlocks.WAYSTONE.get()
+			).build(
+					Util.fetchChoiceType(References.BLOCK_ENTITY, "waystone")
 			)
 	);
 
