@@ -41,3 +41,10 @@ enumExtensions = "META-INF/enumextensions.json"
 	versionRange="[9.0.0,)"
 	ordering="NONE"
 	side="BOTH"
+
+[[dependencies.rubinated_nether]]
+	modId="dye_depot"
+	type="optional"
+	versionRange="[0,)"
+	ordering="NONE"
+	side="BOTH"
