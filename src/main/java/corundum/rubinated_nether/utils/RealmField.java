@@ -129,6 +129,27 @@ public final class RealmField {
         return best * smooth(Mth.clamp(RealmLeylines.away(x, z) / LEYLINE_CLEARANCE, 0.0, 1.0));
     }
 
+    public static double nullDepth(double x, double y, double z, long[] anchors) {
+        return clearSpurs(nullDepth(x, y, z), x, z, anchors);
+    }
+
+    public static double depthFrom(double base, double x, double y, double z, long[] anchors) {
+        if (base <= 0.0) {
+            return 0.0;
+        }
+        double anchorDistance = RealmCompression.nearestDistance(anchors, x, y, z);
+        double value = (RealmCompression.leylineHeat(x, z, anchors) - clearSpurs(base, x, z, anchors)) * anchorMask(anchorDistance);
+        return Math.max(0.0, -value);
+    }
+
+    private static double clearSpurs(double base, double x, double z, long[] anchors) {
+        if (base <= 0.0 || anchors == null || anchors.length == 0) {
+            return base;
+        }
+        double away = RealmLeylines.spurSample(x, z, anchors).away();
+        return base * smooth(Mth.clamp(away / LEYLINE_CLEARANCE, 0.0, 1.0));
+    }
+
     public static double anchorMask(double anchorDistance) {
         if (anchorDistance < 0.0) {
             return 1.0;
@@ -140,24 +161,25 @@ public final class RealmField {
         return 1.0 - anchorMask(anchorDistance);
     }
 
-    public static double value(double x, double y, double z, double anchorDistance) {
-        return (RealmCompression.leylineHeat(x, z) - nullDepth(x, y, z)) * anchorMask(anchorDistance);
+    public static double value(double x, double y, double z, long[] anchors) {
+        double anchorDistance = RealmCompression.nearestDistance(anchors, x, y, z);
+        return (RealmCompression.leylineHeat(x, z, anchors) - nullDepth(x, y, z, anchors)) * anchorMask(anchorDistance);
     }
 
-    public static double depth(double x, double y, double z, double anchorDistance) {
-        return Math.max(0.0, -value(x, y, z, anchorDistance));
+    public static double depth(double x, double y, double z, long[] anchors) {
+        return Math.max(0.0, -value(x, y, z, anchors));
     }
 
-    public static double coreDepth(double x, double y, double z, double anchorDistance) {
-        double deepest = depth(x, y, z, anchorDistance);
+    public static double coreDepth(double x, double y, double z, long[] anchors) {
+        double deepest = depth(x, y, z, anchors);
         if (deepest <= 0.0) {
             return 0.0;
         }
-        deepest = Math.min(deepest, depth(x + BREAK_MARGIN, y, z, anchorDistance));
-        deepest = Math.min(deepest, depth(x - BREAK_MARGIN, y, z, anchorDistance));
-        deepest = Math.min(deepest, depth(x, y, z + BREAK_MARGIN, anchorDistance));
-        deepest = Math.min(deepest, depth(x, y, z - BREAK_MARGIN, anchorDistance));
-        deepest = Math.min(deepest, depth(x, y + BREAK_MARGIN_Y, z, anchorDistance));
-        return Math.min(deepest, depth(x, y - BREAK_MARGIN_Y, z, anchorDistance));
+        deepest = Math.min(deepest, depth(x + BREAK_MARGIN, y, z, anchors));
+        deepest = Math.min(deepest, depth(x - BREAK_MARGIN, y, z, anchors));
+        deepest = Math.min(deepest, depth(x, y, z + BREAK_MARGIN, anchors));
+        deepest = Math.min(deepest, depth(x, y, z - BREAK_MARGIN, anchors));
+        deepest = Math.min(deepest, depth(x, y + BREAK_MARGIN_Y, z, anchors));
+        return Math.min(deepest, depth(x, y - BREAK_MARGIN_Y, z, anchors));
     }
 }

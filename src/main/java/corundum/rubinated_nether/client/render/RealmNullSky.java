@@ -167,10 +167,11 @@ public final class RealmNullSky {
     }
 
     private static int sample(double x, double y, double z) {
-        if (RealmField.nullDepth(x, y, z) <= 0.0) {
+        double base = RealmField.nullDepth(x, y, z);
+        if (base <= 0.0) {
             return 0;
         }
-        double depth = RealmField.depth(x, y, z, RealmCompression.nearestDistance(x, y, z));
+        double depth = RealmField.depthFrom(base, x, y, z, RealmCompression.anchors());
         return (int) Math.round(Mth.clamp(depth, 0.0, 1.0) * 255.0);
     }
 }

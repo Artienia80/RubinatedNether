@@ -4,10 +4,14 @@ import com.mojang.blaze3d.platform.NativeImage;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmField;
 import corundum.rubinated_nether.utils.RealmFloat;
+import corundum.rubinated_nether.utils.RealmPath;
 import corundum.rubinated_nether.RubinatedNether;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.MapRenderer;
+import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
@@ -29,14 +33,22 @@ public class RealmDevMap {
     private static final int PIXELS = 128;
     private static final double BLOCKS_PER_PIXEL = 8.0;
     private static final double RADIUS = 63.0;
-    private static final int YELLOW = 0xFF00FFFF;
+    private static final int LEY_MAX = 0xFFFFFFFF;
+    private static final int LEY_HIGH = 0xFFA8F2FF;
+    private static final int LEY_MID = 0xFF99CCFF;
+    private static final int LEY_LOW = 0xFFC899FF;
+    private static final int LEY_NONE = 0xFF6E6E6E;
     private static final int RED = 0xFF0000FF;
-    private static final int DARK_RED = 0xFF000080;
+    private static final int DARK_RED = 0xFF00008B;
     private static final int DARK_BLUE = 0xFF800000;
-    private static final int DARK_PURPLE = 0xFF600060;
-    private static final int ZERO = 0xFFFFFF00;
+    private static final int DARK_PURPLE = 0xFF500030;
     private static final int BLACK = 0xFF000000;
-    private static final int WHITE = 0xFFFFFFFF;
+    private static final int ANCHOR = 0xFFFFFF00;
+    private static final int PLAYER = 0xFF00FF00;
+    private static final int PATH = 0xFFFF00FF;
+    private static int lastPath = -1;
+    private static final double RING_RADIUS = RealmField.ANCHOR_CLEARANCE;
+    private static final double RING_WIDTH = 6.0;
     private static final int CLEAR = 0;
     private static final int[] grid = new int[GRID * GRID];
     private static int cellX = Integer.MIN_VALUE;
@@ -48,6 +60,8 @@ public class RealmDevMap {
     private static double lastZ;
     private static float lastYaw;
     private static boolean dirty;
+    private static double speedX = Double.NaN;
+    private static double speedZ;
 
     @SubscribeEvent
     public static void onHand(RenderHandEvent event) {
@@ -94,7 +108,8 @@ public class RealmDevMap {
             rebuild(cx, cz, player.getY());
             rebuilt = true;
         }
-        boolean same = id.equals(overridden) && x == lastX && z == lastZ && yaw == lastYaw && !rebuilt && !dirty;
+        int pathVersion = RealmPath.version();
+        boolean same = id.equals(overridden) && x == lastX && z == lastZ && yaw == lastYaw && !rebuilt && !dirty && pathVersion == lastPath;
         instance.requiresUpload = false;
         if (same) {
             return;
@@ -107,6 +122,7 @@ public class RealmDevMap {
         lastX = x;
         lastZ = z;
         lastYaw = yaw;
+        lastPath = pathVersion;
         dirty = false;
         draw(image, x, z, yaw);
         instance.texture.upload();
@@ -114,11 +130,12 @@ public class RealmDevMap {
 
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        Player player = minecraft.player;
+        readout(minecraft, player);
         if (overridden == null) {
             return;
         }
-        Minecraft minecraft = Minecraft.getInstance();
-        Player player = minecraft.player;
         boolean keep = player != null && RealmFloat.isClientFloating() && !FMLLoader.isProduction()
                 && (holds(player.getMainHandItem()) || holds(player.getOffhandItem()));
         if (keep) {
@@ -130,6 +147,26 @@ public class RealmDevMap {
         }
         overridden = null;
         lastX = Double.NaN;
+    }
+
+    private static void readout(Minecraft minecraft, Player player) {
+        boolean show = player != null && !FMLLoader.isProduction() && RealmFloat.isClientFloating()
+                && (player.getMainHandItem().is(Items.FILLED_MAP) || player.getOffhandItem().is(Items.FILLED_MAP));
+        if (!show) {
+            speedX = Double.NaN;
+            return;
+        }
+        double x = player.getX();
+        double z = player.getZ();
+        double speed = 0.0;
+        if (!Double.isNaN(speedX)) {
+            double dx = x - speedX;
+            double dz = z - speedZ;
+            speed = Math.sqrt(dx * dx + dz * dz) * 20.0;
+        }
+        speedX = x;
+        speedZ = z;
+        minecraft.gui.setOverlayMessage(Component.literal(String.format("%.2f blocks/s  \u00d7%.2f", speed, RealmCompression.effective())), false);
     }
 
     private static boolean holds(ItemStack stack) {
@@ -147,6 +184,9 @@ public class RealmDevMap {
         int originX = cellX - GRID / 2;
         int originZ = cellZ - GRID / 2;
         double centre = PIXELS / 2.0;
+        long[] anchors = cellAnchors == null ? new long[0] : cellAnchors;
+        double ringInner = RING_RADIUS - RING_WIDTH;
+        double ringOuter = RING_RADIUS + RING_WIDTH;
         for (int j = 0; j < PIXELS; j++) {
             double v = centre - (j + 0.5);
             for (int i = 0; i < PIXELS; i++) {
@@ -160,17 +200,81 @@ public class RealmDevMap {
                     if (gx >= 0 && gx < GRID && gz >= 0 && gz < GRID) {
                         color = grid[gz * GRID + gx];
                     }
+                    for (long key : anchors) {
+                        double dx = BlockPos.getX(key) + 0.5 - wx;
+                        double dz = BlockPos.getZ(key) + 0.5 - wz;
+                        double sq = dx * dx + dz * dz;
+                        if (sq >= ringInner * ringInner && sq <= ringOuter * ringOuter) {
+                            color = ANCHOR;
+                            break;
+                        }
+                    }
                 }
                 image.setPixelRGBA(i, j, color);
             }
         }
+        List<double[]> path = RealmPath.points();
+        if (path != null) {
+            for (int k = 0; k + 1 < path.size(); k++) {
+                double[] p = path.get(k);
+                double[] q = path.get(k + 1);
+                double pu = ((p[0] - x) * rightX + (p[1] - z) * rightZ) / BLOCKS_PER_PIXEL;
+                double pv = ((p[0] - x) * forwardX + (p[1] - z) * forwardZ) / BLOCKS_PER_PIXEL;
+                double qu = ((q[0] - x) * rightX + (q[1] - z) * rightZ) / BLOCKS_PER_PIXEL;
+                double qv = ((q[0] - x) * forwardX + (q[1] - z) * forwardZ) / BLOCKS_PER_PIXEL;
+                line(image, (int) Math.floor(centre + pu), (int) Math.floor(centre - pv), (int) Math.floor(centre + qu), (int) Math.floor(centre - qv));
+            }
+        }
+        for (long key : anchors) {
+            double dx = BlockPos.getX(key) + 0.5 - x;
+            double dz = BlockPos.getZ(key) + 0.5 - z;
+            double u = (dx * rightX + dz * rightZ) / BLOCKS_PER_PIXEL;
+            double v = (dx * forwardX + dz * forwardZ) / BLOCKS_PER_PIXEL;
+            if (u * u + v * v <= (RADIUS - 2.0) * (RADIUS - 2.0)) {
+                int ax = (int) Math.floor(centre + u);
+                int ay = (int) Math.floor(centre - v);
+                mark(image, ax, ay, 2, BLACK);
+                mark(image, ax, ay, 1, ANCHOR);
+            }
+        }
         double northU = sin;
         double northV = -cos;
-        mark(image, (int) Math.floor(centre + northU * (RADIUS - 3.0)), (int) Math.floor(centre - northV * (RADIUS - 3.0)), 2, WHITE);
+        mark(image, (int) Math.floor(centre + northU * (RADIUS - 3.0)), (int) Math.floor(centre - northV * (RADIUS - 3.0)), 2, PLAYER);
         for (int k = 0; k < 7; k++) {
             int half = 1 + k / 2;
             for (int dx = -half; dx <= half; dx++) {
-                put(image, PIXELS / 2 + dx, PIXELS / 2 - 4 + k, WHITE);
+                put(image, PIXELS / 2 + dx, PIXELS / 2 - 4 + k, PLAYER);
+            }
+        }
+    }
+
+    private static void line(NativeImage image, int x0, int y0, int x1, int y1) {
+        int dx = Math.abs(x1 - x0);
+        int dy = -Math.abs(y1 - y0);
+        if (dx - dy > 4 * PIXELS) {
+            return;
+        }
+        int sx = x0 < x1 ? 1 : -1;
+        int sy = y0 < y1 ? 1 : -1;
+        int err = dx + dy;
+        double centre = PIXELS / 2.0;
+        while (true) {
+            double u = x0 + 0.5 - centre;
+            double v = y0 + 0.5 - centre;
+            if (u * u + v * v <= RADIUS * RADIUS) {
+                put(image, x0, y0, PATH);
+            }
+            if (x0 == x1 && y0 == y1) {
+                return;
+            }
+            int e2 = 2 * err;
+            if (e2 >= dy) {
+                err += dy;
+                x0 += sx;
+            }
+            if (e2 <= dx) {
+                err += dx;
+                y0 += sy;
             }
         }
     }
@@ -189,9 +293,30 @@ public class RealmDevMap {
         }
     }
 
-    private static int colorOf(double value) {
+    private static int leylineColor(double speed) {
+        if (speed >= RealmCompression.MAX_FACTOR - 1.0E-6) {
+            return LEY_MAX;
+        }
+        if (speed >= 4.0) {
+            return LEY_HIGH;
+        }
+        if (speed >= 2.0) {
+            return LEY_MID;
+        }
+        if (speed > 1.0 + 1.0E-6) {
+            return LEY_LOW;
+        }
+        return LEY_NONE;
+    }
+
+    private static double speedAt(double x, double z, double anchor, long[] anchors) {
+        double factor = anchor < 0.0 ? 1.0 : RealmCompression.factorAt(anchor);
+        return 1.0 + (factor - 1.0) * RealmCompression.leylineScale(RealmCompression.leylineHeat(x, z, anchors));
+    }
+
+    private static int colorOf(double value, double x, double z, double anchor, long[] anchors) {
         if (value > 0.0) {
-            return YELLOW;
+            return leylineColor(speedAt(x, z, anchor, anchors));
         }
         double depth = -value;
         if (depth >= RealmField.BREAK_DEPTH) {
@@ -216,12 +341,8 @@ public class RealmDevMap {
             double z = (originZ + j) * CELL_SIZE + CELL_SIZE / 2.0;
             for (int i = 0; i < GRID; i++) {
                 double x = (originX + i) * CELL_SIZE + CELL_SIZE / 2.0;
-                double anchor = RealmCompression.nearestDistance(x, y, z);
-                if (RealmField.anchorInfluence(anchor) > 0.5) {
-                    grid[j * GRID + i] = ZERO;
-                    continue;
-                }
-                grid[j * GRID + i] = colorOf(RealmField.value(x, y, z, anchor));
+                double anchor = RealmCompression.nearestDistance(cellAnchors, x, y, z);
+                grid[j * GRID + i] = colorOf(RealmField.value(x, y, z, cellAnchors), x, z, anchor, cellAnchors);
             }
         }
     }

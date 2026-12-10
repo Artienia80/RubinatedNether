@@ -70,6 +70,10 @@ public final class RealmAnchors {
         }
     }
 
+    public static long[] positions(ServerLevel level) {
+        return data(level).positions();
+    }
+
     public static double nearestDistance(ServerLevel level, double x, double y, double z) {
         double best = Double.MAX_VALUE;
         for (long key : data(level).entries) {
@@ -127,6 +131,16 @@ public final class RealmAnchors {
 
         private final LongOpenHashSet entries = new LongOpenHashSet();
         private int version;
+        private long[] cached;
+
+        private long[] positions() {
+            long[] list = cached;
+            if (list == null) {
+                list = entries.toLongArray();
+                cached = list;
+            }
+            return list;
+        }
 
         private static Data load(CompoundTag tag, HolderLookup.Provider registries) {
             Data data = new Data();
@@ -143,6 +157,7 @@ public final class RealmAnchors {
         private void apply(long pos, boolean add) {
             boolean changed = add ? entries.add(pos) : entries.remove(pos);
             if (changed) {
+                cached = null;
                 version++;
                 setDirty();
             }

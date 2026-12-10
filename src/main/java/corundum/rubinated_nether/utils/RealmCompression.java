@@ -6,13 +6,14 @@ import net.minecraft.util.Mth;
 public final class RealmCompression {
     public static final double SAFE_RADIUS = 64.0;
     public static final double RAMP_LENGTH = 448.0;
-    public static final double MAX_FACTOR = 8.0;
+    public static final double MAX_FACTOR = 6.0;
     public static final double MAX_STEP = 6.0;
     public static final double LEYLINE_MIN_HEAT = 0.0;
     public static final double LEYLINE_FULL_HEAT = 0.5;
     private static final double SMOOTHING = 0.3;
     private static volatile long[] anchors = new long[0];
     private static double applied = 1.0;
+    private static double effective = 1.0;
 
     private RealmCompression() {
     }
@@ -27,6 +28,15 @@ public final class RealmCompression {
 
     public static void reset() {
         applied = 1.0;
+        effective = 1.0;
+    }
+
+    public static double effective() {
+        return effective;
+    }
+
+    public static void setEffective(double factor) {
+        effective = factor;
     }
 
     public static double factorAt(double distance) {
@@ -34,8 +44,8 @@ public final class RealmCompression {
         return 1.0 + (MAX_FACTOR - 1.0) * t;
     }
 
-    public static double leylineHeat(double x, double z) {
-        return RealmLeylines.heat(x, z);
+    public static double leylineHeat(double x, double z, long[] anchors) {
+        return RealmLeylines.heat(x, z, anchors);
     }
 
     public static double leylineScale(double heat) {
@@ -43,7 +53,10 @@ public final class RealmCompression {
     }
 
     public static double nearestDistance(double x, double y, double z) {
-        long[] list = anchors;
+        return nearestDistance(anchors, x, y, z);
+    }
+
+    public static double nearestDistance(long[] list, double x, double y, double z) {
         double best = Double.MAX_VALUE;
         for (long key : list) {
             double dx = BlockPos.getX(key) + 0.5 - x;
@@ -58,9 +71,10 @@ public final class RealmCompression {
     }
 
     public static double nextFactor(double x, double y, double z) {
-        double distance = nearestDistance(x, y, z);
+        long[] list = anchors;
+        double distance = nearestDistance(list, x, y, z);
         double target = distance < 0.0 ? 1.0 : factorAt(distance);
-        target = 1.0 + (target - 1.0) * leylineScale(leylineHeat(x, z));
+        target = 1.0 + (target - 1.0) * leylineScale(leylineHeat(x, z, list));
         if (target > applied) {
             applied = target;
         } else {

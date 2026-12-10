@@ -127,10 +127,12 @@ public class RealmFloatClient {
         double factor = RealmCompression.nextFactor(player.getX(), player.getY(), player.getZ());
         boolean steering = forwardInput != 0.0F || strafeInput != 0.0F;
         if (factor <= 1.0 || (!steering && step <= 1.0E-6)) {
+            RealmCompression.setEffective(1.0);
             return;
         }
         double base = steering ? Math.max(step, horizontalSpeed) : step;
         factor = RealmCompression.limited(factor, base);
+        RealmCompression.setEffective(factor);
         double dirX;
         double dirZ;
         if (steering) {

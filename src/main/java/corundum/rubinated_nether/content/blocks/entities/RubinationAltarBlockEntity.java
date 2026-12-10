@@ -166,7 +166,38 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		}
 	}
 
+	private static final Map<UUID, RealmAnchor> FORCED = new ConcurrentHashMap<>();
+
+	public static boolean forceEnter(ServerPlayer player) {
+		if (isRealmLocked(player)) return false;
+		ServerLevel level = player.serverLevel();
+		UUID id = player.getUUID();
+		RealmAnchor anchor = new RealmAnchor(level.dimension(), player.blockPosition());
+		HOME.remove(id);
+		FORCED.put(id, anchor);
+		REALM_ANCHORS.put(id, anchor);
+		REALM_LOCKS.put(id, new RealmLock(level.dimension(), Long.MAX_VALUE));
+		PacketDistributor.sendToPlayer(player, RubinateRealmPayload.hold(anchor.pos(), anchor.dimension(), level.getGameTime()));
+		return true;
+	}
+
+	public static boolean forceExit(ServerPlayer player) {
+		UUID id = player.getUUID();
+		RealmAnchor forced = FORCED.remove(id);
+		RealmAnchor anchor = REALM_ANCHORS.get(id);
+		if (forced == null && !isRealmLocked(player)) return false;
+		HOME.remove(id);
+		REALM_ANCHORS.remove(id);
+		REALM_LOCKS.remove(id);
+		RealmAnchor shown = anchor != null ? anchor : forced;
+		if (shown != null) {
+			PacketDistributor.sendToPlayer(player, RubinateRealmPayload.collapse(shown.pos(), shown.dimension(), player.level().getGameTime()));
+		}
+		return true;
+	}
+
 	public static void expel(ServerPlayer player) {
+		FORCED.remove(player.getUUID());
 		HOME.remove(player.getUUID());
 		REALM_ANCHORS.remove(player.getUUID());
 		REALM_LOCKS.remove(player.getUUID());

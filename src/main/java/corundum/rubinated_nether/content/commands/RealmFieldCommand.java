@@ -41,16 +41,17 @@ public class RealmFieldCommand {
         double x = source.getPosition().x;
         double y = source.getPosition().y;
         double z = source.getPosition().z;
-        double anchor = RealmAnchors.nearestDistance(source.getLevel(), x, y, z);
-        double heat = RealmCompression.leylineHeat(x, z);
-        double depth = RealmField.nullDepth(x, y, z);
-        double value = RealmField.value(x, y, z, anchor);
+        long[] anchors = RealmAnchors.positions(source.getLevel());
+        double heat = RealmCompression.leylineHeat(x, z, anchors);
+        double depth = RealmField.nullDepth(x, y, z, anchors);
+        double value = RealmField.value(x, y, z, anchors);
         source.sendSuccess(() -> Component.literal(String.format("heat %.3f, null %.3f, field %.3f", heat, depth, value)), false);
         return Mth.floor(value * 100.0);
     }
 
     private static int locate(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
+        long[] anchors = RealmAnchors.positions(source.getLevel());
         double fromX = source.getPosition().x;
         double fromY = source.getPosition().y;
         double fromZ = source.getPosition().z;
@@ -65,7 +66,7 @@ public class RealmFieldCommand {
                     if (sq >= best || sq > SEARCH_RADIUS * SEARCH_RADIUS) {
                         continue;
                     }
-                    if (RealmField.nullDepth(fromX + dx, fromY + dy, fromZ + dz) >= 0.95) {
+                    if (RealmField.nullDepth(fromX + dx, fromY + dy, fromZ + dz, anchors) >= 0.95) {
                         best = sq;
                         bestX = fromX + dx;
                         bestY = fromY + dy;

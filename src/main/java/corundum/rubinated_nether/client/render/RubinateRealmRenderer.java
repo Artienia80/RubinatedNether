@@ -68,8 +68,8 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import corundum.rubinated_nether.content.items.SextantData;
-import corundum.rubinated_nether.content.items.SextantItem;
+import corundum.rubinated_nether.event.RealmPathClient;
+import corundum.rubinated_nether.utils.RealmPath;
 import net.minecraft.client.player.LocalPlayer;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
@@ -1060,21 +1060,17 @@ public final class RubinateRealmRenderer {
 	private static float guideY;
 	private static float guideZ = 1.0F;
 	private static long guideNanos;
+	private static final double GUIDE_AHEAD = 48.0;
+	private static final float GUIDE_TURN = 2.5F;
 	private static Vec3 guideTarget(Minecraft minecraft) {
 		LocalPlayer player = minecraft.player;
-		if (player == null) return null;
-		var inventory = player.getInventory();
-		for (int i = 0; i < inventory.getContainerSize(); i++) {
-			ItemStack stack = inventory.getItem(i);
-			if (!(stack.getItem() instanceof SextantItem)) continue;
-			SextantData data = SextantItem.dataOf(stack);
-			if (!data.tracking()) continue;
-			var selected = data.selectedPos();
-			if (selected.isPresent() && selected.get().dimension() == player.level().dimension()) {
-				return Vec3.atCenterOf(selected.get().pos());
-			}
-		}
-		return null;
+		BlockPos pos = RealmPathClient.trackedTarget(player);
+		if (pos == null) return null;
+		Vec3 end = Vec3.atCenterOf(pos);
+		if (!pos.equals(RealmPath.target())) return end;
+		double[] ahead = RealmPath.ahead(player.getX(), player.getZ(), GUIDE_AHEAD);
+		if (ahead == null || ahead[3] > 0.5) return end;
+		return new Vec3(ahead[0], minecraft.gameRenderer.getMainCamera().getPosition().y, ahead[1]);
 	}
 	private static void applyGuide() {
 		long now = System.nanoTime();
@@ -1087,9 +1083,16 @@ public final class RubinateRealmRenderer {
 			Vec3 to = target.subtract(minecraft.gameRenderer.getMainCamera().getPosition());
 			double length = to.length();
 			if (length > 1.0E-4) {
-				guideX = (float) (to.x / length);
-				guideY = (float) (to.y / length);
-				guideZ = (float) (to.z / length);
+				float blend = guideRamp <= 0.0F ? 1.0F : 1.0F - (float) Math.exp(-GUIDE_TURN * dt);
+				float nx = Mth.lerp(blend, guideX, (float) (to.x / length));
+				float ny = Mth.lerp(blend, guideY, (float) (to.y / length));
+				float nz = Mth.lerp(blend, guideZ, (float) (to.z / length));
+				float norm = Mth.sqrt(nx * nx + ny * ny + nz * nz);
+				if (norm > 1.0E-4F) {
+					guideX = nx / norm;
+					guideY = ny / norm;
+					guideZ = nz / norm;
+				}
 			}
 			want = Mth.clamp((float) ((length - 12.0) / 36.0), 0.0F, 1.0F);
 		}
