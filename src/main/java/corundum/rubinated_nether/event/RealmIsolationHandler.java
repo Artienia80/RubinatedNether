@@ -131,7 +131,7 @@ public class RealmIsolationHandler {
             return false;
         }
         double anchor = RealmAnchors.nearestDistance(player.serverLevel(), x, y, z);
-        return RealmField.depth(x, y, z, anchor) >= RealmField.BREAK_DEPTH;
+        return RealmField.coreDepth(x, y, z, anchor) >= RealmField.BREAK_DEPTH;
     }
 
     @SubscribeEvent

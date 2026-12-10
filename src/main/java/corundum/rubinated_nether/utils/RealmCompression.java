@@ -4,14 +4,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 
 public final class RealmCompression {
-    public static final double SAFE_RADIUS = 50.0;
-    public static final double RAMP_LENGTH = 40.0;
-    public static final double MAX_FACTOR = 16.0;
+    public static final double SAFE_RADIUS = 64.0;
+    public static final double RAMP_LENGTH = 448.0;
+    public static final double MAX_FACTOR = 8.0;
     public static final double MAX_STEP = 6.0;
-    public static final double LEYLINE_SPACING = 1000.0;
-    public static final double LEYLINE_WIDTH = 40.0;
-    public static final double LEYLINE_MIN_HEAT = 0.5;
-    public static final double LEYLINE_FULL_HEAT = 0.9;
+    public static final double LEYLINE_MIN_HEAT = 0.0;
+    public static final double LEYLINE_FULL_HEAT = 0.5;
     private static final double SMOOTHING = 0.3;
     private static volatile long[] anchors = new long[0];
     private static double applied = 1.0;
@@ -33,24 +31,11 @@ public final class RealmCompression {
 
     public static double factorAt(double distance) {
         double t = Mth.clamp((distance - SAFE_RADIUS) / RAMP_LENGTH, 0.0, 1.0);
-        double s = t * t * (3.0 - 2.0 * t);
-        return 1.0 + (MAX_FACTOR - 1.0) * s;
-    }
-
-    private static double lineDistance(double coordinate) {
-        double m = coordinate % LEYLINE_SPACING;
-        if (m < 0.0) {
-            m += LEYLINE_SPACING;
-        }
-        return Math.min(m, LEYLINE_SPACING - m);
-    }
-
-    public static double leylineDistance(double x, double z) {
-        return Math.min(lineDistance(x), lineDistance(z));
+        return 1.0 + (MAX_FACTOR - 1.0) * t;
     }
 
     public static double leylineHeat(double x, double z) {
-        return Mth.clamp(1.0 - leylineDistance(x, z) / LEYLINE_WIDTH, 0.0, 1.0);
+        return RealmLeylines.heat(x, z);
     }
 
     public static double leylineScale(double heat) {

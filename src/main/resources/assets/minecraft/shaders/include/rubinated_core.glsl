@@ -98,16 +98,26 @@ float nullDepthAlong(sampler2D field, vec3 camera, vec3 d) {
     return deepest;
 }
 
+// Own-position depth only forces a global fade once the player is nearly in the core;
+// before that the per-direction ray depth decides, so the world side keeps its dots.
+float nullSelf(float own) {
+    return own * smoothstep(0.55, 0.95, own);
+}
+
 float nullRuneK() {
     return 1.0 - smoothstep(0.10, 0.50, NULLD);
 }
 
-float nullHazeK() {
-    return 1.0 - smoothstep(0.75, 0.95, NULLD);
+float nullDotK() {
+    return 1.0 - smoothstep(0.35, 0.88, NULLD);
 }
 
-float nullDotK() {
-    return 1.0 - smoothstep(0.45, 0.80, NULLD);
+float nullHazeK() {
+    return 1.0 - smoothstep(0.50, 0.97, NULLD);
+}
+
+float nullVoidK() {
+    return 1.0 - smoothstep(0.60, 0.995, NULLD);
 }
 
 float PIX;

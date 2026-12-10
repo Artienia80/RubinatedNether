@@ -2,16 +2,24 @@ package corundum.rubinated_nether.utils;
 
 import net.minecraft.util.Mth;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 public final class RealmField {
     public static final double BREAK_DEPTH = 0.99;
-    public static final double NULL_SCALE = 420.0;
-    public static final double NULL_DETAIL_SCALE = 150.0;
-    public static final double NULL_WARP = 160.0;
+    public static final double BREAK_MARGIN = 6.0;
+    public static final double BREAK_MARGIN_Y = 2.0;
     public static final double NULL_FLATTEN = 2.5;
-    public static final double NULL_EDGE = 0.65;
-    public static final double NULL_CORE = 0.84;
+    public static final double BLOB_CELL = 260.0;
+    public static final double BLOB_CHANCE = 0.5;
+    public static final double CORE_MIN = 14.0;
+    public static final double CORE_MAX = 120.0;
+    public static final double RAMP_BASE = 36.0;
+    public static final double RAMP_SCALE = 0.5;
+    public static final double SHAPE_WARP = 30.0;
+    private static final int PLACE_TRIES = 3;
     public static final double LEYLINE_CLEARANCE = 60.0;
-    public static final double ANCHOR_CLEARANCE = 50.0;
+    public static final double ANCHOR_CLEARANCE = 64.0;
     public static final double ANCHOR_RAMP = 30.0;
     private static final long SEED = 0x5DEECE66DL;
 
@@ -42,20 +50,83 @@ public final class RealmField {
         return Mth.lerp(fy, low, high);
     }
 
-    public static double nullDepth(double x, double y, double z) {
-        double vy = y * NULL_FLATTEN;
-        double warpScale = 1.7 / NULL_SCALE;
-        double wx = x + (noise(x * warpScale + 31.4, vy * warpScale + 5.3, z * warpScale - 17.2, 3) - 0.5) * 2.0 * NULL_WARP;
-        double wy = vy + (noise(x * warpScale + 7.7, vy * warpScale - 23.9, z * warpScale + 11.1, 5) - 0.5) * 2.0 * NULL_WARP;
-        double wz = z + (noise(x * warpScale - 9.1, vy * warpScale + 41.3, z * warpScale + 52.6, 4) - 0.5) * 2.0 * NULL_WARP;
-        double n = noise(wx / NULL_SCALE, wy / NULL_SCALE, wz / NULL_SCALE, 1) * 0.7
-                + noise(wx / NULL_DETAIL_SCALE, wy / NULL_DETAIL_SCALE, wz / NULL_DETAIL_SCALE, 2) * 0.3;
-        double depth = Mth.clamp((n - NULL_EDGE) / (NULL_CORE - NULL_EDGE), 0.0, 1.0);
-        if (depth <= 0.0) {
+    private record Blob(double x, double y, double z, double core) {
+    }
+
+    private static final Blob NONE = new Blob(0.0, 0.0, 0.0, -1.0);
+    private static final Map<Long, Blob> BLOBS = new ConcurrentHashMap<>();
+    private static final int BLOB_CACHE = 20000;
+
+    // Blobs are generated core-first: each cell may hold one core sphere (radius CORE_MIN..CORE_MAX, heavily
+    // biased small) and the blob is a ramp wrapped around it. The core is always full depth, so every blob can expel.
+    // A core is only placed where it clears the leyline filaments; otherwise the cell makes no blob at all.
+    private static Blob placeBlob(int cx, int cy, int cz) {
+        if (lattice(cx, cy, cz, 10) >= BLOB_CHANCE) {
+            return NONE;
+        }
+        double u = lattice(cx, cy, cz, 11);
+        double core = CORE_MIN + (CORE_MAX - CORE_MIN) * u * u * u;
+        for (int k = 0; k < PLACE_TRIES; k++) {
+            double px = (cx + 0.1 + 0.8 * lattice(cx, cy, cz, 12 + 3 * k)) * BLOB_CELL;
+            double py = (cy + 0.1 + 0.8 * lattice(cx, cy, cz, 13 + 3 * k)) * BLOB_CELL;
+            double pz = (cz + 0.1 + 0.8 * lattice(cx, cy, cz, 14 + 3 * k)) * BLOB_CELL;
+            if (RealmLeylines.away(px, pz) >= core + SHAPE_WARP) {
+                return new Blob(px, py, pz, core);
+            }
+        }
+        return NONE;
+    }
+
+    private static Blob blobAt(int cx, int cy, int cz) {
+        long key = ((long) (cx & 0x1FFFFF) << 42) | ((long) (cy & 0x1FFFFF) << 21) | (cz & 0x1FFFFF);
+        Blob blob = BLOBS.get(key);
+        if (blob == null) {
+            blob = placeBlob(cx, cy, cz);
+            if (BLOBS.size() > BLOB_CACHE) {
+                BLOBS.clear();
+            }
+            BLOBS.put(key, blob);
+        }
+        return blob;
+    }
+
+    private static double blobDepth(Blob blob, double wx, double wy, double wz, double shape) {
+        if (blob.core < 0.0) {
             return 0.0;
         }
-        double away = RealmCompression.leylineDistance(x, z) - RealmCompression.LEYLINE_WIDTH;
-        return depth * smooth(Mth.clamp(away / LEYLINE_CLEARANCE, 0.0, 1.0));
+        double dx = wx - blob.x;
+        double dy = wy - blob.y;
+        double dz = wz - blob.z;
+        double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (dist <= blob.core) {
+            return 1.0;
+        }
+        double ramp = (RAMP_BASE + RAMP_SCALE * blob.core) * (0.7 + 0.6 * shape);
+        return smooth(Mth.clamp(1.0 - (dist - blob.core) / ramp, 0.0, 1.0));
+    }
+
+    public static double nullDepth(double x, double y, double z) {
+        double vy = y * NULL_FLATTEN;
+        double ws = 1.0 / 120.0;
+        double wx = x + (noise(x * ws + 31.4, vy * ws + 5.3, z * ws - 17.2, 3) - 0.5) * 2.0 * SHAPE_WARP;
+        double wy = vy + (noise(x * ws + 7.7, vy * ws - 23.9, z * ws + 11.1, 5) - 0.5) * 2.0 * SHAPE_WARP;
+        double wz = z + (noise(x * ws - 9.1, vy * ws + 41.3, z * ws + 52.6, 4) - 0.5) * 2.0 * SHAPE_WARP;
+        double shape = noise(wx / 70.0, wy / 70.0, wz / 70.0, 2);
+        int cx = Mth.floor(x / BLOB_CELL);
+        int cy = Mth.floor(vy / BLOB_CELL);
+        int cz = Mth.floor(z / BLOB_CELL);
+        double best = 0.0;
+        for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                for (int k = -1; k <= 1; k++) {
+                    best = Math.max(best, blobDepth(blobAt(cx + i, cy + j, cz + k), wx, wy, wz, shape));
+                }
+            }
+        }
+        if (best <= 0.0 || best >= 1.0) {
+            return best;
+        }
+        return best * smooth(Mth.clamp(RealmLeylines.away(x, z) / LEYLINE_CLEARANCE, 0.0, 1.0));
     }
 
     public static double anchorMask(double anchorDistance) {
@@ -75,5 +146,18 @@ public final class RealmField {
 
     public static double depth(double x, double y, double z, double anchorDistance) {
         return Math.max(0.0, -value(x, y, z, anchorDistance));
+    }
+
+    public static double coreDepth(double x, double y, double z, double anchorDistance) {
+        double deepest = depth(x, y, z, anchorDistance);
+        if (deepest <= 0.0) {
+            return 0.0;
+        }
+        deepest = Math.min(deepest, depth(x + BREAK_MARGIN, y, z, anchorDistance));
+        deepest = Math.min(deepest, depth(x - BREAK_MARGIN, y, z, anchorDistance));
+        deepest = Math.min(deepest, depth(x, y, z + BREAK_MARGIN, anchorDistance));
+        deepest = Math.min(deepest, depth(x, y, z - BREAK_MARGIN, anchorDistance));
+        deepest = Math.min(deepest, depth(x, y + BREAK_MARGIN_Y, z, anchorDistance));
+        return Math.min(deepest, depth(x, y - BREAK_MARGIN_Y, z, anchorDistance));
     }
 }
