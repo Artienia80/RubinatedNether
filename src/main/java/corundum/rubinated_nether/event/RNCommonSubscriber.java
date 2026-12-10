@@ -149,24 +149,22 @@ public class RNCommonSubscriber {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onWaystonePortal(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getLevel().isClientSide || !(event.getEntity() instanceof ServerPlayer player)) return;
+        Player player = event.getEntity();
         BlockPos pos = event.getPos();
         if (!(event.getLevel().getBlockState(pos).getBlock() instanceof WaystoneBlock)) return;
         GlobalPos waystone = GlobalPos.of(event.getLevel().dimension(), pos);
-        if (RubinationAltarBlockEntity.isRealmLocked(player)) {
-            if (event.getHand() != InteractionHand.MAIN_HAND) return;
-            if (SextantItem.knows(player, waystone) && RubinationAltarBlockEntity.leaveRealm(player)) {
-                event.setCancellationResult(InteractionResult.SUCCESS);
-                event.setCanceled(true);
+        if (!SextantItem.isBoundTo(event.getItemStack(), waystone) || player.isSecondaryUseActive()) return;
+        boolean inRealm = event.getLevel().isClientSide ? RealmFloat.isFloating(player) : RubinationAltarBlockEntity.isRealmLocked(player);
+        if (!inRealm && !RubinousOmen.hasOmen(player)) return;
+        if (!event.getLevel().isClientSide && player instanceof ServerPlayer serverPlayer) {
+            if (inRealm) {
+                RubinationAltarBlockEntity.leaveRealm(serverPlayer);
+            } else {
+                RubinationAltarBlockEntity.forceEnter(serverPlayer);
             }
-            return;
         }
-        if (player.isSecondaryUseActive() || !RubinousOmen.hasOmen(player)) return;
-        if (!SextantItem.isBoundTo(event.getItemStack(), waystone)) return;
-        if (RubinationAltarBlockEntity.forceEnter(player)) {
-            event.setCancellationResult(InteractionResult.SUCCESS);
-            event.setCanceled(true);
-        }
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)

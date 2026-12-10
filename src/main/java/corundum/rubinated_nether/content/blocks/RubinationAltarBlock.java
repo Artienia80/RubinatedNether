@@ -145,6 +145,21 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 			}
 		}
 
+		if (player instanceof ServerPlayer realmPlayer && RubinationAltarBlockEntity.isRealmLocked(realmPlayer)) {
+			if (level.getBlockEntity(pos) instanceof RubinationAltarBlockEntity altar) {
+				boolean empty = altar.getRitualState() == RubinationAltarBlockEntity.RitualState.EMPTY;
+				if (empty && !player.getItemInHand(hand).is(RNTags.Items.REALM_INPUT)) {
+					RubinationAltarBlockEntity.leaveRealm(realmPlayer);
+					return InteractionResult.CONSUME;
+				}
+				InteractionResult realmResult = useRitualAltar(altar, level, pos, player, hand);
+				if (realmResult != InteractionResult.PASS) {
+					return realmResult;
+				}
+			}
+			return InteractionResult.CONSUME;
+		}
+
 		InteractionResult ritualResult = RubinationMenu.handleRitualOffering(level, pos, player, hand);
 		if (ritualResult != InteractionResult.PASS) {
 			return ritualResult;

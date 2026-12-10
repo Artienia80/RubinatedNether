@@ -159,16 +159,16 @@ public class RubinateEssenceBlock extends Block implements LiquidBlockContainer,
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        // Placing the essence on top of an altar (shift + right click) hands it to the altar
-        if (context.getLevel().getBlockEntity(context.getClickedPos().below()) instanceof RubinationAltarBlockEntity altar) {
-            Player player = context.getPlayer();
-            String refusal = altar.essenceRefusal(player);
-            if (refusal != null && !altar.isOmenRefusal(refusal)) {
-                if (player != null && !context.getLevel().isClientSide) {
-                    player.displayClientMessage(Component.translatable(refusal), true);
-                }
-                return null;
+        if (!(context.getLevel().getBlockEntity(context.getClickedPos().below()) instanceof RubinationAltarBlockEntity altar)) {
+            return null;
+        }
+        Player player = context.getPlayer();
+        String refusal = altar.essenceRefusal(player);
+        if (refusal != null && !altar.isOmenRefusal(refusal)) {
+            if (player != null && !context.getLevel().isClientSide) {
+                player.displayClientMessage(Component.translatable(refusal), true);
             }
+            return null;
         }
         return this.defaultBlockState();
     }

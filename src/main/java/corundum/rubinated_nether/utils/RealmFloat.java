@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.utils;
 
 import corundum.rubinated_nether.content.RNTags;
+import corundum.rubinated_nether.content.blocks.WaystoneBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
@@ -77,7 +78,7 @@ public final class RealmFloat {
         Level level = entity.level();
         return BlockGetter.traverseBlocks(start, end, level, (blockLevel, pos) -> {
             BlockState state = blockLevel.getBlockState(pos);
-            if (!state.is(RNTags.Blocks.REALM_IMMUNE)) {
+            if (!state.is(RNTags.Blocks.REALM_IMMUNE) && !(state.getBlock() instanceof WaystoneBlock)) {
                 return null;
             }
             return state.getShape(blockLevel, pos, CollisionContext.of(entity)).clip(start, end, pos);

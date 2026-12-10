@@ -348,8 +348,9 @@ public final class RubinateRealmRenderer {
 					RubinateRealmPayload.MODE_COLLAPSE, progress));
 			return;
 		}
+		boolean blackHold = payload.mode() == RubinateRealmPayload.MODE_HOLD && previous != null && previous.mode == RubinateRealmPayload.MODE_RITUAL;
 		Event started = new Event(payload.altar(), payload.dimension(), payload.startTime(), payload.duration(),
-				payload.mode(), HOLD_PROGRESS);
+				payload.mode(), blackHold ? 1.0F : HOLD_PROGRESS);
 		if (previous != null && payload.mode() == RubinateRealmPayload.MODE_RITUAL) {
 			if (previous.mode == RubinateRealmPayload.MODE_HOLD) {
 				started.startProgress = previous.fixedProgress;
