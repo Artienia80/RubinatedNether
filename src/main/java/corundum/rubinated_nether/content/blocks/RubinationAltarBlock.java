@@ -166,15 +166,15 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 				}
 				return InteractionResult.CONSUME;
 			case ESSENCE:
-				if (!RubinousOmen.hasOmen(player)) {
-					return InteractionResult.PASS;
-				}
 				ItemStack inHand = player.getItemInHand(hand);
 				boolean offering = !inHand.isEmpty()
 						&& (PocketwatchItem.isBroken(inHand)
 						|| inHand.is(RNTags.Items.REALM_INPUT)
 						|| (level instanceof ServerLevel sl && Hyperrubination.isEligible(sl.registryAccess(), inHand)));
 				if (!offering) {
+					if (!RubinousOmen.hasOmen(player)) {
+						return InteractionResult.PASS;
+					}
 					ItemStack essence = altar.removeEssence();
 					if (!essence.isEmpty()) {
 						player.getInventory().placeItemBackInInventory(essence);
@@ -231,6 +231,9 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 					return InteractionResult.CONSUME;
 				case NOT_READY:
 					serverPlayer.displayClientMessage(Component.translatable("message.rubinated_nether.hyperrubination_not_ready"), true);
+					return InteractionResult.CONSUME;
+				case NO_OMEN:
+					serverPlayer.displayClientMessage(Component.translatable("message.rubinated_nether.hyperrubination_needs_omen"), true);
 					return InteractionResult.CONSUME;
 				default:
 					return InteractionResult.PASS;

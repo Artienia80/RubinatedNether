@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RubinousOmen;
+import corundum.rubinated_nether.content.blocks.RubinateEssenceBlock;
 import corundum.rubinated_nether.content.blocks.entities.RubinateEssenceBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -17,6 +18,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.phys.Vec3;
 
@@ -25,6 +27,20 @@ public class RubinateEssenceRenderer implements BlockEntityRenderer<RubinateEsse
 	static final float HALF_WIDTH = 16.0F / 32.0F;
 
 	public RubinateEssenceRenderer(BlockEntityRendererProvider.Context context) {
+	}
+
+	record Frame(float u0, float v0, float u1, float v1) {
+	}
+
+	static Frame frame(BlockState state, long gameTime) {
+		RubinateEssenceBlock.Kind kind = state.hasProperty(RubinateEssenceBlock.KIND) ? state.getValue(RubinateEssenceBlock.KIND) : RubinateEssenceBlock.Kind.FLAME;
+		TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(kind.sprite());
+		if (!kind.isStrip()) {
+			return new Frame(sprite.getU0(), sprite.getV0(), sprite.getU1(), sprite.getV1());
+		}
+		float height = (sprite.getV1() - sprite.getV0()) / kind.strip();
+		float top = sprite.getV0() + height * kind.frameAt(gameTime);
+		return new Frame(sprite.getU0(), top, sprite.getU1(), top + height);
 	}
 
 	public static boolean seesEssence() {
@@ -39,17 +55,17 @@ public class RubinateEssenceRenderer implements BlockEntityRenderer<RubinateEsse
 		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
 		BlockPos pos = blockEntity.getBlockPos();
 		float yaw = (float) Math.atan2(camera.x - (pos.getX() + 0.5), camera.z - (pos.getZ() + 0.5));
-		TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(SPRITE);
+		Frame frame = frame(blockEntity.getBlockState(), blockEntity.getLevel() == null ? 0L : blockEntity.getLevel().getGameTime());
 		VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
 		poseStack.pushPose();
 		poseStack.translate(0.5, 0.0, 0.5);
 		poseStack.mulPose(Axis.YP.rotation(yaw));
 		PoseStack.Pose pose = poseStack.last();
 		int light = LightTexture.FULL_BRIGHT;
-		vertex(consumer, pose, -HALF_WIDTH, 0.0F, sprite.getU0(), sprite.getV1(), light);
-		vertex(consumer, pose, HALF_WIDTH, 0.0F, sprite.getU1(), sprite.getV1(), light);
-		vertex(consumer, pose, HALF_WIDTH, 1.0F, sprite.getU1(), sprite.getV0(), light);
-		vertex(consumer, pose, -HALF_WIDTH, 1.0F, sprite.getU0(), sprite.getV0(), light);
+		vertex(consumer, pose, -HALF_WIDTH, 0.0F, frame.u0(), frame.v1(), light);
+		vertex(consumer, pose, HALF_WIDTH, 0.0F, frame.u1(), frame.v1(), light);
+		vertex(consumer, pose, HALF_WIDTH, 1.0F, frame.u1(), frame.v0(), light);
+		vertex(consumer, pose, -HALF_WIDTH, 1.0F, frame.u0(), frame.v0(), light);
 		poseStack.popPose();
 	}
 

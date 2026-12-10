@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.content.blocks;
 
 import com.mojang.serialization.MapCodec;
+import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.client.render.RubinateEssenceRenderer;
 import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.content.RubinousOmen;
@@ -11,12 +12,14 @@ import corundum.rubinated_nether.content.items.PocketwatchItem;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -38,13 +41,68 @@ import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 public class RubinateEssenceBlock extends Block implements LiquidBlockContainer, EntityBlock {
     public static final MapCodec<RubinateEssenceBlock> CODEC = simpleCodec(RubinateEssenceBlock::new);
     private static final VoxelShape SHAPE = Block.box(4.0, 0.0, 4.0, 12.0, 16.0, 12.0);
+    public static final EnumProperty<Kind> KIND = EnumProperty.create("kind", Kind.class);
+
+    public enum Kind implements StringRepresentable {
+        FLAME("flame", "block/rubinate_essence", 1, 0),
+        WAYSTONE("waystone", "block/waystone_essence", 4, 1),
+        TRACKED_WAYSTONE("tracked_waystone", "block/waystone_essence", 4, 0);
+
+        public static final int FRAME_TICKS = 10;
+
+        private final String serializedName;
+        private final ResourceLocation sprite;
+        private final int strip;
+        private final int firstFrame;
+
+        Kind(String serializedName, String sprite, int strip, int firstFrame) {
+            this.serializedName = serializedName;
+            this.sprite = RubinatedNether.id(sprite);
+            this.strip = strip;
+            this.firstFrame = firstFrame;
+        }
+
+        public ResourceLocation sprite() {
+            return this.sprite;
+        }
+
+        public boolean isStrip() {
+            return this.strip > 1;
+        }
+
+        public int strip() {
+            return this.strip;
+        }
+
+        public int frameAt(long gameTime) {
+            int cycle = this.strip - this.firstFrame;
+            return this.firstFrame + (int) ((gameTime / FRAME_TICKS) % cycle);
+        }
+
+        @Override
+        public String getSerializedName() {
+            return this.serializedName;
+        }
+    }
 
     public RubinateEssenceBlock(Properties properties) {
         super(properties);
+        this.registerDefaultState(this.stateDefinition.any().setValue(KIND, Kind.FLAME));
+    }
+
+    public static BlockState waystoneState(BlockState essence, boolean tracked) {
+        return essence.setValue(KIND, tracked ? Kind.TRACKED_WAYSTONE : Kind.WAYSTONE);
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(KIND);
     }
 
     public static void dissipate(ServerLevel level, BlockPos pos) {
@@ -119,15 +177,15 @@ public class RubinateEssenceBlock extends Block implements LiquidBlockContainer,
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!(level instanceof ServerLevel serverLevel)) return;
-        if (placer instanceof Player player && !RubinousOmen.hasOmen(player)) {
-            dissipate(serverLevel, pos);
-            return;
-        }
         if (level.getBlockEntity(pos.below()) instanceof RubinationAltarBlockEntity altar) {
             Player giver = placer instanceof Player player ? player : null;
             if (!altar.acceptEssence(giver)) {
                 dissipate(serverLevel, pos);
             }
+            return;
+        }
+        if (placer instanceof Player player && !RubinousOmen.hasOmen(player)) {
+            dissipate(serverLevel, pos);
         }
     }
 

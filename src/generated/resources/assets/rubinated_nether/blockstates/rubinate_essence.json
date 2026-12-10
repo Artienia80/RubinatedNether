@@ -1,7 +1,13 @@
 {
   "variants": {
-    "": {
+    "kind=flame": {
       "model": "rubinated_nether:block/rubinate_essence"
+    },
+    "kind=tracked_waystone": {
+      "model": "rubinated_nether:block/waystone_essence"
+    },
+    "kind=waystone": {
+      "model": "rubinated_nether:block/waystone_essence"
     }
   }
 }

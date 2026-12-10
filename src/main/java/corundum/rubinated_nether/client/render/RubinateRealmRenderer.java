@@ -21,6 +21,7 @@ import corundum.rubinated_nether.content.RNBlocks;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import corundum.rubinated_nether.content.blocks.RunestoneBlock;
+import corundum.rubinated_nether.content.blocks.RubinateEssenceBlock;
 import corundum.rubinated_nether.content.blocks.WaystoneBlock;
 import corundum.rubinated_nether.event.PocketwatchSavePayload;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
@@ -1399,10 +1400,9 @@ public final class RubinateRealmRenderer {
 			out.add(new Forced(essence, top, LightTexture.FULL_BRIGHT));
 		}
 		for (BlockPos base : WAYSTONES) {
-			if (!(level.getBlockState(base).getBlock() instanceof WaystoneBlock)) continue;
-			BlockPos top = base.above();
-			if (level.getBlockState(top).canOcclude()) continue;
-			out.add(new Forced(essence, top, LightTexture.FULL_BRIGHT));
+			BlockState waystone = level.getBlockState(base);
+			if (!(waystone.getBlock() instanceof WaystoneBlock)) continue;
+			out.add(new Forced(RubinateEssenceBlock.waystoneState(essence, waystone.getValue(WaystoneBlock.RUBINATED)), base, LightTexture.FULL_BRIGHT));
 		}
 		return out;
 	}
@@ -1570,9 +1570,7 @@ public final class RubinateRealmRenderer {
 		return forced.state().is(RNBlocks.RUBINATE_ESSENCE.get());
 	}
 	private static void drawEssences(ClientLevel level, View view, List<Forced> entries) {
-		Minecraft mc = Minecraft.getInstance();
 		Vec3 camera = view.camera();
-		TextureAtlasSprite sprite = mc.getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(RubinateEssenceRenderer.SPRITE);
 		BufferBuilder builder = null;
 		PoseStack stack = new PoseStack();
 		for (Forced forced : entries) {
@@ -1581,6 +1579,7 @@ public final class RubinateRealmRenderer {
 				builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 			}
 			drawnNow.add(forced.pos().immutable());
+			RubinateEssenceRenderer.Frame frame = RubinateEssenceRenderer.frame(forced.state(), level.getGameTime());
 			double cx = forced.pos().getX() + 0.5;
 			double cz = forced.pos().getZ() + 0.5;
 			stack.pushPose();
@@ -1588,10 +1587,10 @@ public final class RubinateRealmRenderer {
 			stack.mulPose(Axis.YP.rotation((float) Math.atan2(camera.x - cx, camera.z - cz)));
 			PoseStack.Pose pose = stack.last();
 			float half = RubinateEssenceRenderer.HALF_WIDTH;
-			builder.addVertex(pose, -half, 0.0F, 0.0F).setUv(sprite.getU0(), sprite.getV1()).setColor(-1);
-			builder.addVertex(pose, half, 0.0F, 0.0F).setUv(sprite.getU1(), sprite.getV1()).setColor(-1);
-			builder.addVertex(pose, half, 1.0F, 0.0F).setUv(sprite.getU1(), sprite.getV0()).setColor(-1);
-			builder.addVertex(pose, -half, 1.0F, 0.0F).setUv(sprite.getU0(), sprite.getV0()).setColor(-1);
+			builder.addVertex(pose, -half, 0.0F, 0.0F).setUv(frame.u0(), frame.v1()).setColor(-1);
+			builder.addVertex(pose, half, 0.0F, 0.0F).setUv(frame.u1(), frame.v1()).setColor(-1);
+			builder.addVertex(pose, half, 1.0F, 0.0F).setUv(frame.u1(), frame.v0()).setColor(-1);
+			builder.addVertex(pose, -half, 1.0F, 0.0F).setUv(frame.u0(), frame.v0()).setColor(-1);
 			stack.popPose();
 		}
 		if (builder == null) return;

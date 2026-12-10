@@ -39,6 +39,20 @@ public class SextantItem extends BundleItem {
         super(properties);
     }
 
+    public static boolean isBoundTo(ItemStack stack, GlobalPos pos) {
+        return stack.getItem() instanceof SextantItem && dataOf(stack).bound().contains(pos);
+    }
+
+    public static boolean knows(Player player, GlobalPos pos) {
+        for (ItemStack stack : player.getInventory().items) {
+            if (isBoundTo(stack, pos)) return true;
+        }
+        for (ItemStack stack : player.getInventory().offhand) {
+            if (isBoundTo(stack, pos)) return true;
+        }
+        return false;
+    }
+
     public static SextantData dataOf(ItemStack stack) {
         return stack.getOrDefault(RNDataComponents.SEXTANT_DATA, SextantData.EMPTY);
     }

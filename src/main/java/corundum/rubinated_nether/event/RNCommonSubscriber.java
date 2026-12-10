@@ -37,6 +37,10 @@ import corundum.rubinated_nether.client.MusicBoxSoundInstance;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.world.InteractionHand;
+import corundum.rubinated_nether.content.RubinousOmen;
+import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -140,6 +144,28 @@ public class RNCommonSubscriber {
             if (!event.getLevel().getBlockState(event.getPos()).is(corundum.rubinated_nether.content.RNTags.Blocks.REALM_IMMUNE)) {
                 event.setUseBlock(TriState.FALSE);
             }
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onWaystonePortal(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getLevel().isClientSide || !(event.getEntity() instanceof ServerPlayer player)) return;
+        BlockPos pos = event.getPos();
+        if (!(event.getLevel().getBlockState(pos).getBlock() instanceof WaystoneBlock)) return;
+        GlobalPos waystone = GlobalPos.of(event.getLevel().dimension(), pos);
+        if (RubinationAltarBlockEntity.isRealmLocked(player)) {
+            if (event.getHand() != InteractionHand.MAIN_HAND) return;
+            if (SextantItem.knows(player, waystone) && RubinationAltarBlockEntity.leaveRealm(player)) {
+                event.setCancellationResult(InteractionResult.SUCCESS);
+                event.setCanceled(true);
+            }
+            return;
+        }
+        if (player.isSecondaryUseActive() || !RubinousOmen.hasOmen(player)) return;
+        if (!SextantItem.isBoundTo(event.getItemStack(), waystone)) return;
+        if (RubinationAltarBlockEntity.forceEnter(player)) {
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
         }
     }
 

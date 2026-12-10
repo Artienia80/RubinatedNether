@@ -40,6 +40,23 @@ public class RNBlockStates extends BlockStateProvider {
 		super(output, RubinatedNether.MODID, fileHelper);
 	}
 
+	private BlockModelBuilder essenceModel(String name, int frameHeight) {
+		return this.models()
+				.withExistingParent(name, this.mcLoc("block/block"))
+				.renderType("minecraft:cutout")
+				.ao(false)
+				.texture("all", this.modLoc("block/" + name))
+				.texture("particle", this.modLoc("block/" + name))
+				.element().from(3.5f, 0, 8).to(12.5f, 16, 8).shade(false)
+				.face(Direction.NORTH).uvs(0, 0, 16, frameHeight).texture("#all").emissivity(15, 15).end()
+				.face(Direction.SOUTH).uvs(0, 0, 16, frameHeight).texture("#all").emissivity(15, 15).end()
+				.end()
+				.element().from(8, 0, 3.5f).to(8, 16, 12.5f).shade(false)
+				.face(Direction.WEST).uvs(0, 0, 16, frameHeight).texture("#all").emissivity(15, 15).end()
+				.face(Direction.EAST).uvs(0, 0, 16, frameHeight).texture("#all").emissivity(15, 15).end()
+				.end();
+	}
+
 	@Override
 	protected void registerStatesAndModels() {
 		this.simpleBlock(RNBlocks.NETHER_RUBY_ORE.get());
@@ -48,23 +65,14 @@ public class RNBlockStates extends BlockStateProvider {
 
 		this.simpleBlock(RNBlocks.RUBY_BLOCK.get());
 		this.simpleBlock(RNBlocks.PRIMORDIAL_RUBINATE.get());
-		this.simpleBlock(
-				RNBlocks.RUBINATE_ESSENCE.get(),
-				this.models()
-						.withExistingParent("rubinate_essence", this.mcLoc("block/block"))
-						.renderType("minecraft:cutout")
-						.ao(false)
-						.texture("all", this.modLoc("block/rubinate_essence"))
-						.texture("particle", this.modLoc("block/rubinate_essence"))
-						.element().from(3.5f, 0, 8).to(12.5f, 16, 8).shade(false)
-						.face(Direction.NORTH).uvs(0, 0, 16, 16).texture("#all").emissivity(15, 15).end()
-						.face(Direction.SOUTH).uvs(0, 0, 16, 16).texture("#all").emissivity(15, 15).end()
-						.end()
-						.element().from(8, 0, 3.5f).to(8, 16, 12.5f).shade(false)
-						.face(Direction.WEST).uvs(0, 0, 16, 16).texture("#all").emissivity(15, 15).end()
-						.face(Direction.EAST).uvs(0, 0, 16, 16).texture("#all").emissivity(15, 15).end()
-						.end()
-		);
+		this.getVariantBuilder(RNBlocks.RUBINATE_ESSENCE.get()).forAllStates(state -> {
+			RubinateEssenceBlock.Kind kind = state.getValue(RubinateEssenceBlock.KIND);
+			String model = switch (kind) {
+				case FLAME -> "rubinate_essence";
+				case WAYSTONE, TRACKED_WAYSTONE -> "waystone_essence";
+			};
+			return ConfiguredModel.builder().modelFile(this.essenceModel(model, kind.isStrip() ? 4 : 16)).build();
+		});
 		this.axisBlock(RNBlocks.MOLTEN_RUBY_BLOCK.get());
 		this.simpleBlock(RNBlocks.BLEEDING_OBSIDIAN.get());
 

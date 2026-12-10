@@ -75,6 +75,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		NO_ESSENCE,
 		NOT_READY,
 		NO_RUNE,
+		NO_OMEN,
 		INVALID
 	}
 
@@ -194,6 +195,21 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 			PacketDistributor.sendToPlayer(player, RubinateRealmPayload.collapse(shown.pos(), shown.dimension(), player.level().getGameTime()));
 		}
 		return true;
+	}
+
+	public static boolean leaveRealm(ServerPlayer player) {
+		if (!isRealmLocked(player)) return false;
+		UUID id = player.getUUID();
+		RealmAnchor anchor = REALM_ANCHORS.get(id);
+		if (anchor != null) {
+			RubinationAltarBlockEntity altar = altarAt(player.server, anchor);
+			if (altar != null) {
+				if (altar.ritualState == RitualState.RUNNING) return false;
+				altar.viewers.remove(id);
+				altar.returning.remove(id);
+			}
+		}
+		return forceExit(player);
 	}
 
 	public static void expel(ServerPlayer player) {
@@ -483,7 +499,6 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	@Nullable
 	public String essenceRefusal(@Nullable Player giver) {
 		if (this.level == null || this.ritualState != RitualState.EMPTY || !this.ritualItem.isEmpty()) return KEY_NOT_READY;
-		if (giver != null && !RubinousOmen.hasOmen(giver)) return KEY_NEEDS_OMEN;
 		boolean creative = giver != null && giver.getAbilities().instabuild;
 		if (this.level.isClientSide) {
 			return creative || this.ready ? null : KEY_NOT_READY;
@@ -690,6 +705,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 
 	public BeginResult beginHyperrubination(ServerPlayer initiator, ItemStack single) {
 		if (!(this.level instanceof ServerLevel level)) return BeginResult.INVALID;
+		if (!RubinousOmen.hasOmen(initiator)) return BeginResult.NO_OMEN;
 		if (this.ritualState != RitualState.ESSENCE
 				|| !level.getBlockState(this.worldPosition.above()).is(RNTags.Blocks.REALM_INPUT)) return BeginResult.NO_ESSENCE;
 		boolean repair = PocketwatchItem.isBroken(single);
