@@ -20,6 +20,7 @@ public final class RealmCompression {
 
     public static void setAnchors(long[] positions) {
         anchors = positions;
+        RealmProbe.clear();
     }
 
     public static long[] anchors() {
@@ -71,10 +72,10 @@ public final class RealmCompression {
     }
 
     public static double nextFactor(double x, double y, double z) {
-        long[] list = anchors;
-        double distance = nearestDistance(list, x, y, z);
+        RealmProbe.Probe probe = RealmProbe.at(x, y, z, anchors);
+        double distance = probe.distance();
         double target = distance < 0.0 ? 1.0 : factorAt(distance);
-        target = 1.0 + (target - 1.0) * leylineScale(leylineHeat(x, y, z, list));
+        target = 1.0 + (target - 1.0) * leylineScale(probe.heat());
         if (target > applied) {
             applied = target;
         } else {

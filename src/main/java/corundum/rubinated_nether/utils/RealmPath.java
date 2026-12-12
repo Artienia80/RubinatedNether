@@ -90,6 +90,26 @@ public final class RealmPath {
         return new double[] {last[0], last[1], last[2], best, 1.0};
     }
 
+    private record Costs(long[] anchors, RealmLeylines.EdgeCosts costs) {
+    }
+
+    private static volatile Costs costs;
+
+    private static double speedAt(long[] anchors, double px, double py, double pz) {
+        double distance = RealmCompression.nearestDistance(anchors, px, py, pz);
+        return distance < 0.0 ? 1.0 : RealmCompression.factorAt(distance);
+    }
+
+    private static RealmLeylines.EdgeCosts costsFor(long[] anchors) {
+        Costs held = costs;
+        if (held != null && held.anchors == anchors) {
+            return held.costs;
+        }
+        RealmLeylines.EdgeCosts fresh = new RealmLeylines.EdgeCosts((px, py, pz) -> speedAt(anchors, px, py, pz));
+        costs = new Costs(anchors, fresh);
+        return fresh;
+    }
+
     public static void compute(double x, double y, double z, BlockPos target) {
         int request = REQUEST.incrementAndGet();
         RealmPath.target = target.immutable();
@@ -98,10 +118,8 @@ public final class RealmPath {
         double tx = target.getX() + 0.5;
         double ty = target.getY() + 0.5;
         double tz = target.getZ() + 0.5;
-        CompletableFuture.supplyAsync(() -> RealmLeylines.route(x, y, z, tx, ty, tz, anchor, (px, py, pz) -> {
-            double distance = RealmCompression.nearestDistance(anchors, px, py, pz);
-            return distance < 0.0 ? 1.0 : RealmCompression.factorAt(distance);
-        }, (px, py, pz) -> RealmField.nullDepth(px, py, pz, anchors)), Util.backgroundExecutor()).thenAccept(result -> {
+        RealmLeylines.EdgeCosts edgeCosts = costsFor(anchors);
+        CompletableFuture.supplyAsync(() -> RealmLeylines.route(x, y, z, tx, ty, tz, anchor, (px, py, pz) -> speedAt(anchors, px, py, pz), (px, py, pz) -> RealmField.nullDepth(px, py, pz, anchors), () -> REQUEST.get() != request, edgeCosts), Util.backgroundExecutor()).thenAccept(result -> {
             if (REQUEST.get() == request) {
                 points = List.copyOf(result);
                 version++;

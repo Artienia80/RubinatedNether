@@ -106,6 +106,10 @@ public final class RealmField {
     }
 
     public static double nullDepth(double x, double y, double z) {
+        return nullBase(x, y, z, null);
+    }
+
+    private static double nullBase(double x, double y, double z, RealmLeylines.Sample edge) {
         double vy = y * NULL_FLATTEN;
         double ws = 1.0 / 120.0;
         double wx = x + (noise(x * ws + 31.4, vy * ws + 5.3, z * ws - 17.2, 3) - 0.5) * 2.0 * SHAPE_WARP;
@@ -126,7 +130,8 @@ public final class RealmField {
         if (best <= 0.0 || best >= 1.0) {
             return best;
         }
-        return best * smooth(Mth.clamp(RealmLeylines.away(x, y, z) / LEYLINE_CLEARANCE, 0.0, 1.0));
+        double away = edge == null ? RealmLeylines.away(x, y, z) : edge.away();
+        return best * smooth(Mth.clamp(away / LEYLINE_CLEARANCE, 0.0, 1.0));
     }
 
     public static double nullDepth(double x, double y, double z, long[] anchors) {
@@ -137,8 +142,8 @@ public final class RealmField {
         if (base <= 0.0) {
             return 0.0;
         }
-        double anchorDistance = RealmCompression.nearestDistance(anchors, x, y, z);
-        double value = (RealmCompression.leylineHeat(x, y, z, anchors) - clearSpurs(base, x, y, z, anchors)) * anchorMask(anchorDistance);
+        RealmProbe.Probe probe = RealmProbe.compute(x, y, z, anchors);
+        double value = (probe.heat() - clearSpursWith(base, probe.spur())) * anchorMask(probe.distance());
         return Math.max(0.0, -value);
     }
 
@@ -148,6 +153,13 @@ public final class RealmField {
         }
         double away = RealmLeylines.spurSample(x, y, z, anchors).away();
         return base * smooth(Mth.clamp(away / LEYLINE_CLEARANCE, 0.0, 1.0));
+    }
+
+    private static double clearSpursWith(double base, RealmLeylines.Sample spur) {
+        if (base <= 0.0 || spur == null) {
+            return base;
+        }
+        return base * smooth(Mth.clamp(spur.away() / LEYLINE_CLEARANCE, 0.0, 1.0));
     }
 
     public static double anchorMask(double anchorDistance) {
@@ -162,8 +174,12 @@ public final class RealmField {
     }
 
     public static double value(double x, double y, double z, long[] anchors) {
-        double anchorDistance = RealmCompression.nearestDistance(anchors, x, y, z);
-        return (RealmCompression.leylineHeat(x, y, z, anchors) - nullDepth(x, y, z, anchors)) * anchorMask(anchorDistance);
+        return valueFrom(RealmProbe.compute(x, y, z, anchors), x, y, z);
+    }
+
+    private static double valueFrom(RealmProbe.Probe probe, double x, double y, double z) {
+        double nullDepth = clearSpursWith(nullBase(x, y, z, probe.edge()), probe.spur());
+        return (probe.heat() - nullDepth) * anchorMask(probe.distance());
     }
 
     public static double depth(double x, double y, double z, long[] anchors) {
@@ -171,7 +187,8 @@ public final class RealmField {
     }
 
     public static double coreDepth(double x, double y, double z, long[] anchors) {
-        double deepest = depth(x, y, z, anchors);
+        RealmProbe.Probe probe = RealmProbe.at(x, y, z, anchors);
+        double deepest = Math.max(0.0, -valueFrom(probe, x, y, z));
         if (deepest <= 0.0) {
             return 0.0;
         }
