@@ -213,10 +213,23 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	}
 
 	public static void expel(ServerPlayer player) {
-		FORCED.remove(player.getUUID());
-		HOME.remove(player.getUUID());
-		REALM_ANCHORS.remove(player.getUUID());
-		REALM_LOCKS.remove(player.getUUID());
+		UUID id = player.getUUID();
+		RealmAnchor forced = FORCED.remove(id);
+		RealmAnchor anchor = REALM_ANCHORS.get(id);
+		if (anchor != null) {
+			RubinationAltarBlockEntity altar = altarAt(player.server, anchor);
+			if (altar != null) {
+				altar.viewers.remove(id);
+				altar.returning.remove(id);
+			}
+		}
+		HOME.remove(id);
+		REALM_ANCHORS.remove(id);
+		REALM_LOCKS.remove(id);
+		RealmAnchor shown = anchor != null ? anchor : forced;
+		if (shown != null) {
+			PacketDistributor.sendToPlayer(player, RubinateRealmPayload.collapse(shown.pos(), shown.dimension(), player.level().getGameTime()));
+		}
 		PocketwatchDeathHandler.teleportToSpawn(player);
 	}
 

@@ -212,14 +212,7 @@ public class BloodBlossomBlock extends Block implements BonemealableBlock {
 					growable.add(pos);
 				}
 			}
-			boolean spawn;
-			if (spots.isEmpty()) {
-				spawn = false;
-			} else if (blossoms.isEmpty() || growable.isEmpty()) {
-				spawn = true;
-			} else {
-				spawn = random.nextBoolean();
-			}
+			boolean spawn = !spots.isEmpty() && growable.isEmpty();
 			if (spawn) {
 				Spot spot = spots.get(random.nextInt(spots.size()));
 				if (level.getBlockState(spot.pos()).isAir()) {

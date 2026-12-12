@@ -80,18 +80,18 @@
     {
       "name": "East petal",
       "from": [
-        8,
-        15.7,
+        7.7,
+        0,
         0
       ],
       "to": [
-        24,
-        15.7,
+        7.7,
+        16,
         16
       ],
       "shade": false,
       "rotation": {
-        "angle": -45,
+        "angle": 22.5,
         "axis": "z",
         "origin": [
           8,
@@ -100,78 +100,43 @@
         ]
       },
       "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            0,
-            0
-          ],
-          "texture": "#6"
-        },
         "east": {
           "uv": [
             0,
             0,
-            0,
-            0
+            16,
+            16
           ],
-          "texture": "#6"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            0,
-            0
-          ],
-          "texture": "#6"
+          "texture": "#6",
+          "rotation": 90
         },
         "west": {
           "uv": [
+            16,
             0,
             0,
-            0,
-            0
+            16
           ],
-          "texture": "#6"
-        },
-        "up": {
-          "uv": [
-            0,
-            16,
-            16,
-            0
-          ],
-          "texture": "#6"
-        },
-        "down": {
-          "uv": [
-            16,
-            16,
-            0,
-            0
-          ],
-          "rotation": 180,
-          "texture": "#6"
+          "texture": "#6",
+          "rotation": 270
         }
       }
     },
     {
       "name": "West petal",
       "from": [
-        -8,
-        15.7,
+        8.3,
+        0,
         0
       ],
       "to": [
-        8,
-        15.7,
+        8.3,
+        16,
         16
       ],
       "shade": false,
       "rotation": {
-        "angle": 45,
+        "angle": -22.5,
         "axis": "z",
         "origin": [
           8,
@@ -180,60 +145,25 @@
         ]
       },
       "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            0
-          ],
-          "texture": "#6"
-        },
         "east": {
           "uv": [
-            0,
-            0,
             16,
-            0
-          ],
-          "texture": "#6"
-        },
-        "south": {
-          "uv": [
             0,
             0,
-            16,
-            0
+            16
           ],
-          "texture": "#6"
+          "texture": "#6",
+          "rotation": 270
         },
         "west": {
           "uv": [
             0,
             0,
             16,
-            0
+            16
           ],
-          "texture": "#6"
-        },
-        "up": {
-          "uv": [
-            0,
-            16,
-            16,
-            0
-          ],
-          "rotation": 180,
-          "texture": "#6"
-        },
-        "down": {
-          "uv": [
-            16,
-            16,
-            0,
-            0
-          ],
-          "texture": "#6"
+          "texture": "#6",
+          "rotation": 90
         }
       }
     },
@@ -241,17 +171,17 @@
       "name": "South petal",
       "from": [
         0,
-        15.7,
-        8
+        0,
+        7.7
       ],
       "to": [
         16,
-        15.7,
-        24
+        16,
+        7.7
       ],
       "shade": false,
       "rotation": {
-        "angle": 45,
+        "angle": -22.5,
         "axis": "x",
         "origin": [
           0,
@@ -262,57 +192,23 @@
       "faces": {
         "north": {
           "uv": [
-            0,
-            0,
-            0,
-            0
-          ],
-          "texture": "#2"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            0,
-            0
-          ],
-          "texture": "#2"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            0,
-            0
-          ],
-          "texture": "#2"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            0,
-            0
-          ],
-          "texture": "#2"
-        },
-        "up": {
-          "uv": [
-            16,
-            16,
-            0,
-            0
-          ],
-          "texture": "#2"
-        },
-        "down": {
-          "uv": [
             16,
             0,
             0,
             16
           ],
-          "texture": "#2"
+          "texture": "#2",
+          "rotation": 180
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2",
+          "rotation": 180
         }
       }
     },
@@ -320,17 +216,17 @@
       "name": "North petal",
       "from": [
         0,
-        15.7,
-        -8
+        0,
+        8.3
       ],
       "to": [
         16,
-        15.7,
-        8
+        16,
+        8.3
       ],
       "shade": false,
       "rotation": {
-        "angle": -45,
+        "angle": 22.5,
         "axis": "x",
         "origin": [
           0,
@@ -343,55 +239,21 @@
           "uv": [
             0,
             0,
-            0,
-            0
-          ],
-          "texture": "#2"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            0,
-            0
-          ],
-          "texture": "#2"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            0,
-            0
-          ],
-          "texture": "#2"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            0,
-            0
-          ],
-          "texture": "#2"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#2",
+          "rotation": 180
         },
-        "down": {
+        "south": {
           "uv": [
+            16,
             0,
-            16,
-            16,
-            0
+            0,
+            16
           ],
-          "texture": "#2"
+          "texture": "#2",
+          "rotation": 180
         }
       }
     },

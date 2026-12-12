@@ -1070,9 +1070,9 @@ public final class RubinateRealmRenderer {
 		if (pos == null) return null;
 		Vec3 end = Vec3.atCenterOf(pos);
 		if (!pos.equals(RealmPath.target())) return end;
-		double[] ahead = RealmPath.ahead(player.getX(), player.getZ(), GUIDE_AHEAD);
-		if (ahead == null || ahead[3] > 0.5) return end;
-		return new Vec3(ahead[0], minecraft.gameRenderer.getMainCamera().getPosition().y, ahead[1]);
+		double[] ahead = RealmPath.ahead(player.getX(), player.getY(), player.getZ(), GUIDE_AHEAD);
+		if (ahead == null || ahead[4] > 0.5) return end;
+		return new Vec3(ahead[0], ahead[1], ahead[2]);
 	}
 	private static void applyGuide() {
 		long now = System.nanoTime();

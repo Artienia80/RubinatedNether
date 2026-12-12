@@ -21,7 +21,8 @@ import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.loading.FMLLoader;
+import net.neoforged.neoforge.client.event.ClientChatEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.minecraft.world.item.MapItem;
@@ -62,10 +63,35 @@ public class RealmDevMap {
     private static boolean dirty;
     private static double speedX = Double.NaN;
     private static double speedZ;
+    private static boolean devMode;
+
+    public static boolean isDevMode() {
+        return devMode;
+    }
+
+    @SubscribeEvent
+    public static void onChat(ClientChatEvent event) {
+        if (!event.getMessage().strip().equalsIgnoreCase("dev")) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        Player player = minecraft.player;
+        if (player == null || !RealmFloat.isClientFloating() || !(player.getMainHandItem().is(Items.FILLED_MAP) || player.getOffhandItem().is(Items.FILLED_MAP))) {
+            return;
+        }
+        event.setCanceled(true);
+        devMode = !devMode;
+        player.displayClientMessage(Component.literal(devMode ? "Dev mode enabled" : "Dev mode disabled"), true);
+    }
+
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        devMode = false;
+    }
 
     @SubscribeEvent
     public static void onHand(RenderHandEvent event) {
-        if (FMLLoader.isProduction()) {
+        if (!devMode) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
@@ -136,7 +162,7 @@ public class RealmDevMap {
         if (overridden == null) {
             return;
         }
-        boolean keep = player != null && RealmFloat.isClientFloating() && !FMLLoader.isProduction()
+        boolean keep = player != null && RealmFloat.isClientFloating() && devMode
                 && (holds(player.getMainHandItem()) || holds(player.getOffhandItem()));
         if (keep) {
             return;
@@ -150,7 +176,7 @@ public class RealmDevMap {
     }
 
     private static void readout(Minecraft minecraft, Player player) {
-        boolean show = player != null && !FMLLoader.isProduction() && RealmFloat.isClientFloating()
+        boolean show = player != null && devMode && RealmFloat.isClientFloating()
                 && (player.getMainHandItem().is(Items.FILLED_MAP) || player.getOffhandItem().is(Items.FILLED_MAP));
         if (!show) {
             speedX = Double.NaN;
@@ -218,10 +244,10 @@ public class RealmDevMap {
             for (int k = 0; k + 1 < path.size(); k++) {
                 double[] p = path.get(k);
                 double[] q = path.get(k + 1);
-                double pu = ((p[0] - x) * rightX + (p[1] - z) * rightZ) / BLOCKS_PER_PIXEL;
-                double pv = ((p[0] - x) * forwardX + (p[1] - z) * forwardZ) / BLOCKS_PER_PIXEL;
-                double qu = ((q[0] - x) * rightX + (q[1] - z) * rightZ) / BLOCKS_PER_PIXEL;
-                double qv = ((q[0] - x) * forwardX + (q[1] - z) * forwardZ) / BLOCKS_PER_PIXEL;
+                double pu = ((p[0] - x) * rightX + (p[2] - z) * rightZ) / BLOCKS_PER_PIXEL;
+                double pv = ((p[0] - x) * forwardX + (p[2] - z) * forwardZ) / BLOCKS_PER_PIXEL;
+                double qu = ((q[0] - x) * rightX + (q[2] - z) * rightZ) / BLOCKS_PER_PIXEL;
+                double qv = ((q[0] - x) * forwardX + (q[2] - z) * forwardZ) / BLOCKS_PER_PIXEL;
                 line(image, (int) Math.floor(centre + pu), (int) Math.floor(centre - pv), (int) Math.floor(centre + qu), (int) Math.floor(centre - qv));
             }
         }
@@ -309,14 +335,14 @@ public class RealmDevMap {
         return LEY_NONE;
     }
 
-    private static double speedAt(double x, double z, double anchor, long[] anchors) {
+    private static double speedAt(double x, double y, double z, double anchor, long[] anchors) {
         double factor = anchor < 0.0 ? 1.0 : RealmCompression.factorAt(anchor);
-        return 1.0 + (factor - 1.0) * RealmCompression.leylineScale(RealmCompression.leylineHeat(x, z, anchors));
+        return 1.0 + (factor - 1.0) * RealmCompression.leylineScale(RealmCompression.leylineHeat(x, y, z, anchors));
     }
 
-    private static int colorOf(double value, double x, double z, double anchor, long[] anchors) {
+    private static int colorOf(double value, double x, double y, double z, double anchor, long[] anchors) {
         if (value > 0.0) {
-            return leylineColor(speedAt(x, z, anchor, anchors));
+            return leylineColor(speedAt(x, y, z, anchor, anchors));
         }
         double depth = -value;
         if (depth >= RealmField.BREAK_DEPTH) {
@@ -342,7 +368,7 @@ public class RealmDevMap {
             for (int i = 0; i < GRID; i++) {
                 double x = (originX + i) * CELL_SIZE + CELL_SIZE / 2.0;
                 double anchor = RealmCompression.nearestDistance(cellAnchors, x, y, z);
-                grid[j * GRID + i] = colorOf(RealmField.value(x, y, z, cellAnchors), x, z, anchor, cellAnchors);
+                grid[j * GRID + i] = colorOf(RealmField.value(x, y, z, cellAnchors), x, y, z, anchor, cellAnchors);
             }
         }
     }

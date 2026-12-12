@@ -42,7 +42,7 @@ public class RealmFieldCommand {
         double y = source.getPosition().y;
         double z = source.getPosition().z;
         long[] anchors = RealmAnchors.positions(source.getLevel());
-        double heat = RealmCompression.leylineHeat(x, z, anchors);
+        double heat = RealmCompression.leylineHeat(x, y, z, anchors);
         double depth = RealmField.nullDepth(x, y, z, anchors);
         double value = RealmField.value(x, y, z, anchors);
         source.sendSuccess(() -> Component.literal(String.format("heat %.3f, null %.3f, field %.3f", heat, depth, value)), false);

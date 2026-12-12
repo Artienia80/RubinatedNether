@@ -44,8 +44,8 @@ public final class RealmCompression {
         return 1.0 + (MAX_FACTOR - 1.0) * t;
     }
 
-    public static double leylineHeat(double x, double z, long[] anchors) {
-        return RealmLeylines.heat(x, z, anchors);
+    public static double leylineHeat(double x, double y, double z, long[] anchors) {
+        return RealmLeylines.heat(x, y, z, anchors);
     }
 
     public static double leylineScale(double heat) {
@@ -74,7 +74,7 @@ public final class RealmCompression {
         long[] list = anchors;
         double distance = nearestDistance(list, x, y, z);
         double target = distance < 0.0 ? 1.0 : factorAt(distance);
-        target = 1.0 + (target - 1.0) * leylineScale(leylineHeat(x, z, list));
+        target = 1.0 + (target - 1.0) * leylineScale(leylineHeat(x, y, z, list));
         if (target > applied) {
             applied = target;
         } else {

@@ -67,8 +67,8 @@ public class RealmPathClient {
         if (now - lastCompute < RETRY_TICKS) {
             return;
         }
-        double[] ahead = RealmPath.ahead(player.getX(), player.getZ(), 0.0);
-        if (ahead != null && ahead[2] > OFF_PATH) {
+        double[] ahead = RealmPath.ahead(player.getX(), player.getY(), player.getZ(), 0.0);
+        if (ahead != null && ahead[3] > OFF_PATH) {
             compute(player, target, now);
         }
     }

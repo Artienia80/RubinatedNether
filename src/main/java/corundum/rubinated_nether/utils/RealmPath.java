@@ -38,7 +38,7 @@ public final class RealmPath {
         version++;
     }
 
-    public static double[] ahead(double x, double z, double distance) {
+    public static double[] ahead(double x, double y, double z, double distance) {
         List<double[]> list = points;
         if (list == null || list.isEmpty()) {
             return null;
@@ -50,10 +50,14 @@ public final class RealmPath {
             double[] p = list.get(i);
             double[] q = list.get(i + 1);
             double sx = q[0] - p[0];
-            double sz = q[1] - p[1];
-            double len2 = sx * sx + sz * sz;
-            double t = len2 <= 0.0 ? 0.0 : Math.min(1.0, Math.max(0.0, ((x - p[0]) * sx + (z - p[1]) * sz) / len2));
-            double d = Math.hypot(x - (p[0] + t * sx), z - (p[1] + t * sz));
+            double sy = q[1] - p[1];
+            double sz = q[2] - p[2];
+            double len2 = sx * sx + sy * sy + sz * sz;
+            double t = len2 <= 0.0 ? 0.0 : Math.min(1.0, Math.max(0.0, ((x - p[0]) * sx + (y - p[1]) * sy + (z - p[2]) * sz) / len2));
+            double dx = x - (p[0] + t * sx);
+            double dy = y - (p[1] + t * sy);
+            double dz = z - (p[2] + t * sz);
+            double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (d < best) {
                 best = d;
                 bestSegment = i;
@@ -61,7 +65,7 @@ public final class RealmPath {
             }
         }
         if (list.size() == 1) {
-            return new double[] {list.get(0)[0], list.get(0)[1], 0.0, 1.0};
+            return new double[] {list.get(0)[0], list.get(0)[1], list.get(0)[2], 0.0, 1.0};
         }
         double left = distance;
         int i = bestSegment;
@@ -69,18 +73,21 @@ public final class RealmPath {
         while (i + 1 < list.size()) {
             double[] p = list.get(i);
             double[] q = list.get(i + 1);
-            double length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+            double dx = q[0] - p[0];
+            double dy = q[1] - p[1];
+            double dz = q[2] - p[2];
+            double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
             double remaining = length * (1.0 - t);
             if (remaining >= left && length > 0.0) {
                 double u = t + left / length;
-                return new double[] {p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, best, 0.0};
+                return new double[] {p[0] + dx * u, p[1] + dy * u, p[2] + dz * u, best, 0.0};
             }
             left -= remaining;
             i++;
             t = 0.0;
         }
         double[] last = list.get(list.size() - 1);
-        return new double[] {last[0], last[1], best, 1.0};
+        return new double[] {last[0], last[1], last[2], best, 1.0};
     }
 
     public static void compute(double x, double y, double z, BlockPos target) {
@@ -89,11 +96,12 @@ public final class RealmPath {
         long[] anchors = RealmCompression.anchors();
         long anchor = target.asLong();
         double tx = target.getX() + 0.5;
+        double ty = target.getY() + 0.5;
         double tz = target.getZ() + 0.5;
-        CompletableFuture.supplyAsync(() -> RealmLeylines.route(x, z, tx, tz, anchor, (px, pz) -> {
-            double distance = RealmCompression.nearestDistance(anchors, px, y, pz);
+        CompletableFuture.supplyAsync(() -> RealmLeylines.route(x, y, z, tx, ty, tz, anchor, (px, py, pz) -> {
+            double distance = RealmCompression.nearestDistance(anchors, px, py, pz);
             return distance < 0.0 ? 1.0 : RealmCompression.factorAt(distance);
-        }, (px, pz) -> RealmField.nullDepth(px, y, pz, anchors)), Util.backgroundExecutor()).thenAccept(result -> {
+        }, (px, py, pz) -> RealmField.nullDepth(px, py, pz, anchors)), Util.backgroundExecutor()).thenAccept(result -> {
             if (REQUEST.get() == request) {
                 points = List.copyOf(result);
                 version++;
