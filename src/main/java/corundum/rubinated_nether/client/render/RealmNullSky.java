@@ -2,8 +2,10 @@ package corundum.rubinated_nether.client.render;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import corundum.rubinated_nether.utils.RealmCompression;
+import corundum.rubinated_nether.networking.RubinateRealmPayload;
 import corundum.rubinated_nether.utils.RealmField;
 import corundum.rubinated_nether.utils.RealmFloat;
+import corundum.rubinated_nether.utils.RealmNull;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -34,6 +36,12 @@ public final class RealmNullSky {
     private static final boolean[] dirtyX = new boolean[NX];
     private static final boolean[] dirtyY = new boolean[NY];
     private static final boolean[] dirtyZ = new boolean[NZ];
+    private static final long LINGER_MS = RubinateRealmPayload.COLLAPSE_DURATION * 50L;
+    private static final long FADE_IN_MS = 5000L;
+    private static long holdUntil;
+    private static long shownSince = -1L;
+    private static float fade;
+    private static boolean latchedWhileFloating;
     private static int texture = -1;
     private static ByteBuffer pixels;
     private static int solid;
@@ -59,16 +67,32 @@ public final class RealmNullSky {
 
     public static void apply(ShaderInstance shader) {
         Minecraft minecraft = Minecraft.getInstance();
-        boolean active = minecraft.player != null && RealmFloat.isClientFloating();
-        int id = textureId();
-        boolean on = false;
-        if (active) {
-            Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
-            refresh(id, camera);
-            on = solid > 0;
-            shader.safeGetUniform("NullCamera").set(wrap(camera.x / CELL, NX), wrap(camera.y / CELL, NY), wrap(camera.z / CELL, NZ));
+        boolean floating = minecraft.player != null && RealmFloat.isClientFloating();
+        long now = Util.getMillis();
+        if (floating) {
+            holdUntil = now + LINGER_MS;
+            latchedWhileFloating = RealmNull.isLatched();
         }
-        shader.safeGetUniform("NullFieldOn").set(on ? 1.0F : 0.0F);
+        boolean lingering = minecraft.player != null && !floating && texture != -1 && solid > 0 && !latchedWhileFloating && now < holdUntil;
+        int id = textureId();
+        if (floating || lingering) {
+            Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
+            if (floating) {
+                refresh(id, camera);
+                if (solid > 0) {
+                    if (shownSince < 0L) {
+                        shownSince = now;
+                    }
+                    float f = (float) Mth.clamp((now - shownSince) / (double) FADE_IN_MS, 0.0, 1.0);
+                    fade = f * f * (3.0F - 2.0F * f);
+                }
+            }
+            shader.safeGetUniform("NullCamera").set(wrap(camera.x / CELL, NX), wrap(camera.y / CELL, NY), wrap(camera.z / CELL, NZ));
+        } else {
+            shownSince = -1L;
+            fade = 0.0F;
+        }
+        shader.safeGetUniform("NullFieldOn").set(solid > 0 && (floating || lingering) ? fade : 0.0F);
         shader.setSampler("NullField", id);
     }
 
@@ -86,6 +110,10 @@ public final class RealmNullSky {
         lastAnchors = null;
         pending = null;
         pendingAnchors = null;
+        holdUntil = 0L;
+        latchedWhileFloating = false;
+        shownSince = -1L;
+        fade = 0.0F;
     }
 
     private static float wrap(double cells, int period) {

@@ -3,9 +3,7 @@ package corundum.rubinated_nether.content.blocks.entities;
 import corundum.rubinated_nether.content.RNBlockEntities;
 import corundum.rubinated_nether.content.RNBlockStateProperties;
 import corundum.rubinated_nether.content.RNBlocks;
-import corundum.rubinated_nether.content.RNEffects;
 import corundum.rubinated_nether.content.RNStats;
-import net.minecraft.world.effect.MobEffectInstance;
 import corundum.rubinated_nether.event.PocketwatchDeathHandler;
 import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.blocks.RubinationAltarBlock;
@@ -29,7 +27,9 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -82,11 +82,6 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	public static final int RITUAL_TICKS = 530;
 	public static final double PARTICIPANT_RANGE = 16.0;
 
-	private static final double BOUNDARY_RADIUS = 10.0;
-	private static final double BOUNDARY_NEAR = 2.0;
-	private static final int BOUNDARY_OMEN_TICKS = 2400;
-	private static final double BOUNDARY_VIEW_RANGE = 48.0;
-	private static final int BOUNDARY_GLYPHS_PER_TICK = 8;
 	private static final int REALM_BLACK_TICKS = 30;
 	private static final int REALM_BLACK_SHOW_TICKS = 3;
 	private static final int REALM_LOCK_GRACE = 3;
@@ -169,9 +164,43 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	}
 
 	private static final Map<UUID, RealmAnchor> FORCED = new ConcurrentHashMap<>();
+	private static final Set<UUID> TRAPPED = ConcurrentHashMap.newKeySet();
+	private static final String TRAP_TAG = "rubinated_nether_pocketwatch_realm";
+
+	public static void trapInRealm(ServerPlayer player) {
+		UUID id = player.getUUID();
+		forceEnter(player);
+		RealmAnchor anchor = REALM_ANCHORS.get(id);
+		if (anchor == null) return;
+		TRAPPED.add(id);
+		CompoundTag tag = new CompoundTag();
+		tag.putLong("Pos", anchor.pos().asLong());
+		tag.putString("Dim", anchor.dimension().location().toString());
+		player.getPersistentData().put(TRAP_TAG, tag);
+	}
+
+	private static void freeFromTrap(ServerPlayer player) {
+		TRAPPED.remove(player.getUUID());
+		player.getPersistentData().remove(TRAP_TAG);
+	}
+
+	private static void restoreTrap(ServerPlayer player) {
+		UUID id = player.getUUID();
+		if (!player.getPersistentData().contains(TRAP_TAG, Tag.TAG_COMPOUND)) return;
+		if (TRAPPED.contains(id) && REALM_ANCHORS.containsKey(id)) return;
+		CompoundTag tag = player.getPersistentData().getCompound(TRAP_TAG);
+		ResourceLocation dimensionId = ResourceLocation.tryParse(tag.getString("Dim"));
+		if (dimensionId == null) return;
+		RealmAnchor anchor = new RealmAnchor(ResourceKey.create(Registries.DIMENSION, dimensionId), BlockPos.of(tag.getLong("Pos")));
+		FORCED.put(id, anchor);
+		REALM_ANCHORS.put(id, anchor);
+		REALM_LOCKS.put(id, new RealmLock(anchor.dimension(), Long.MAX_VALUE));
+		TRAPPED.add(id);
+	}
 
 	public static void resumeRealm(ServerPlayer player) {
 		UUID id = player.getUUID();
+		restoreTrap(player);
 		RealmLock lock = REALM_LOCKS.get(id);
 		RealmAnchor anchor = REALM_ANCHORS.get(id);
 		if (lock == null || anchor == null || lock.until() != Long.MAX_VALUE) return;
@@ -194,6 +223,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 
 	public static boolean forceExit(ServerPlayer player) {
 		UUID id = player.getUUID();
+		freeFromTrap(player);
 		RealmAnchor forced = FORCED.remove(id);
 		RealmAnchor anchor = REALM_ANCHORS.get(id);
 		if (forced == null && !isRealmLocked(player)) return false;
@@ -209,6 +239,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 
 	public static boolean leaveRealm(ServerPlayer player) {
 		if (!isRealmLocked(player)) return false;
+		if (TRAPPED.contains(player.getUUID())) return false;
 		UUID id = player.getUUID();
 		RealmAnchor anchor = REALM_ANCHORS.get(id);
 		if (anchor != null) {
@@ -224,6 +255,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 
 	public static void expel(ServerPlayer player) {
 		UUID id = player.getUUID();
+		freeFromTrap(player);
 		RealmAnchor forced = FORCED.remove(id);
 		RealmAnchor anchor = REALM_ANCHORS.get(id);
 		if (anchor != null) {
@@ -303,7 +335,6 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	private static final double SIDEWAYS_SPREAD = 0.6;
 
 	private boolean ready;
-	private boolean boundary;
 
 	private RitualState ritualState = RitualState.EMPTY;
 	private ItemStack ritualItem = ItemStack.EMPTY;
@@ -342,50 +373,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		}
 	}
 
-	private void updateBoundary(ServerLevel level) {
-		boolean active = this.ritualState == RitualState.RUNNING || (this.ritualState == RitualState.ESSENCE && this.holdActive);
-		boolean show = active && this.boundaryWanted(level);
-		if (show != this.boundary) {
-			this.boundary = show;
-			this.syncToClients();
-		}
-	}
-
-	private boolean boundaryWanted(ServerLevel level) {
-		Vec3 center = Vec3.atCenterOf(this.worldPosition);
-		for (ServerPlayer player : level.players()) {
-			if (!player.isSpectator() && player.distanceToSqr(center) <= BOUNDARY_NEAR * BOUNDARY_NEAR) return true;
-		}
-		RealmAnchor mine = this.anchor();
-		for (ServerPlayer player : level.players()) {
-			if (!mine.equals(realmOf(player))) continue;
-			MobEffectInstance omen = player.getEffect(RNEffects.RUBINOUS_OMEN);
-			if (omen != null && !omen.isInfiniteDuration() && omen.getDuration() < BOUNDARY_OMEN_TICKS) return true;
-		}
-		return false;
-	}
-
-	private void spawnBoundary(Level level, BlockPos pos) {
-		Vec3 center = Vec3.atCenterOf(pos);
-		Player viewer = level.getNearestPlayer(center.x, center.y, center.z, BOUNDARY_VIEW_RANGE, false);
-		if (viewer == null) return;
-		RandomSource random = level.random;
-		for (int i = 0; i < BOUNDARY_GLYPHS_PER_TICK; i++) {
-			double theta = random.nextDouble() * Math.PI * 2.0;
-			double cosPhi = random.nextDouble() * 2.0 - 1.0;
-			double sinPhi = Math.sqrt(1.0 - cosPhi * cosPhi);
-			double x = center.x + sinPhi * Math.cos(theta) * BOUNDARY_RADIUS;
-			double y = center.y + cosPhi * BOUNDARY_RADIUS;
-			double z = center.z + sinPhi * Math.sin(theta) * BOUNDARY_RADIUS;
-			level.addParticle(RNParticleTypes.RUBIN_GLYPH.get(), x, y, z,
-					(random.nextDouble() - 0.5) * 0.8, (random.nextDouble() - 0.5) * 0.8, (random.nextDouble() - 0.5) * 0.8);
-		}
-	}
-
 	private void serverTick(Level level, BlockPos pos, BlockState state) {
-		if (level instanceof ServerLevel boundaryLevel && Math.floorMod(level.getGameTime() + pos.asLong(), 10L) == 0L) {
-			this.updateBoundary(boundaryLevel);
-		}
 		if (this.ritualState == RitualState.RUNNING && level instanceof ServerLevel serverLevel) {
 			this.tickRitual(serverLevel, pos, state);
 			return;
@@ -954,7 +942,6 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	}
 
 	private void clientTick(Level level, BlockPos pos) {
-		if (this.boundary) this.spawnBoundary(level, pos);
 		if (!this.ready) {
 			if (!this.emitters.isEmpty()) this.emitters.clear();
 			this.scanCooldown = 0;
@@ -1001,7 +988,6 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
 		this.ready = tag.getBoolean("Ready");
-		this.boundary = tag.getBoolean("Boundary");
 		this.loadRitual(tag, registries);
 		this.synced.clear();
 	}
@@ -1071,7 +1057,6 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
 		CompoundTag tag = super.getUpdateTag(registries);
 		tag.putBoolean("Ready", this.ready);
-		tag.putBoolean("Boundary", this.boundary);
 		tag.putInt("RitualState", this.ritualState.ordinal());
 		if (!this.ritualItem.isEmpty()) {
 			tag.put("RitualItem", this.ritualItem.save(registries));

@@ -81,6 +81,7 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -133,6 +134,7 @@ public final class RubinateRealmRenderer {
 		private int breaks;
 		private boolean tock;
 		private float startProgress;
+		private float[] revealFrozen;
 
 		private Event(BlockPos altar, ResourceKey<Level> dimension, long start, int duration, int mode, float fixedProgress) {
 			this.altar = altar;
@@ -317,10 +319,17 @@ public final class RubinateRealmRenderer {
 		Minecraft mc = Minecraft.getInstance();
 		ClientLevel level = mc.level;
 		Event previous = null;
+		boolean pocketwatchHandoff = false;
 		Iterator<Event> removal = ACTIVE.iterator();
 		while (removal.hasNext()) {
 			Event existing = removal.next();
-			if (existing.mode == MODE_POCKETWATCH) continue;
+			if (existing.mode == MODE_POCKETWATCH) {
+				if (payload.mode() == RubinateRealmPayload.MODE_HOLD && !payload.isCancel()) {
+					removal.remove();
+					pocketwatchHandoff = true;
+				}
+				continue;
+			}
 			if (!existing.altar.equals(payload.altar()) || !existing.dimension.equals(payload.dimension())) continue;
 			removal.remove();
 			previous = existing;
@@ -345,12 +354,19 @@ public final class RubinateRealmRenderer {
 				ACTIVE.add(previous);
 				return;
 			}
-			float progress = progressOf(previous, level.getGameTime());
-			ACTIVE.add(new Event(payload.altar(), payload.dimension(), payload.startTime(), payload.duration(),
-					RubinateRealmPayload.MODE_COLLAPSE, progress));
+			float progress = isReturning(previous) ? HOLD_PROGRESS : progressOf(previous, level.getGameTime());
+			Event collapse = new Event(payload.altar(), payload.dimension(), payload.startTime(), payload.duration(),
+					RubinateRealmPayload.MODE_COLLAPSE, progress);
+			if (isReturning(previous)) {
+				collapse.revealFrozen = new float[realmReveal.length];
+				revealAt(level.getGameTime() - previous.start, collapse.revealFrozen);
+			} else if (previous.revealFrozen != null) {
+				collapse.revealFrozen = previous.revealFrozen;
+			}
+			ACTIVE.add(collapse);
 			return;
 		}
-		boolean blackHold = payload.mode() == RubinateRealmPayload.MODE_HOLD && previous != null && previous.mode == RubinateRealmPayload.MODE_RITUAL;
+		boolean blackHold = payload.mode() == RubinateRealmPayload.MODE_HOLD && (pocketwatchHandoff || (previous != null && previous.mode == RubinateRealmPayload.MODE_RITUAL));
 		Event started = new Event(payload.altar(), payload.dimension(), payload.startTime(), payload.duration(),
 				payload.mode(), blackHold ? 1.0F : HOLD_PROGRESS);
 		if (previous != null && payload.mode() == RubinateRealmPayload.MODE_RITUAL) {
@@ -489,7 +505,7 @@ public final class RubinateRealmRenderer {
 
 	private static int brokenCountOf(Event primary, double now) {
 		double primaryRamp = primary.mode == RubinateRealmPayload.MODE_COLLAPSE ? 0.0 : primary.duration - TAIL_TICKS;
-		double tail = primary.mode == RubinateRealmPayload.MODE_HOLD ? -1.0 : now - primary.start - primaryRamp;
+		double tail = primary.mode == RubinateRealmPayload.MODE_HOLD || primary.mode == MODE_POCKETWATCH ? -1.0 : now - primary.start - primaryRamp;
 		return tail < 0.0 ? 0 : Math.min(breaksOf(primary), (int) (tail / spacingOf(primary)) + 1);
 	}
 
@@ -1045,28 +1061,34 @@ public final class RubinateRealmRenderer {
 	private record RealmState(float progress, float culled, float broken, float occupancy, float fill) {
 	}
 	private static final RealmState BLACK = new RealmState(1.0F, TOTAL_LAYERS, 8.0F, 1.0F, 1.0F);
-	private static final double BLACK_HOLD_TICKS = 40.0;
-	private static final double RETURN_TICKS = 300.0;
-	private static float realmReveal = 1.0F;
+	private static final double BLACK_HOLD_TICKS = 100.0;
+	private static final double REVEAL_STAGE_TICKS = 100.0;
+	private static final double REVEAL_STAGE_OFFSET = 50.0;
+	private static final float[] realmReveal = {1.0F, 1.0F, 1.0F, 1.0F};
+	private static void revealAt(double elapsed, float[] out) {
+		double t = elapsed - BLACK_HOLD_TICKS;
+		for (int i = 0; i < out.length; i++) {
+			float f = (float) Math.max(0.0, Math.min((t - i * REVEAL_STAGE_OFFSET) / REVEAL_STAGE_TICKS, 1.0));
+			out[i] = f * f * (3.0F - 2.0F * f);
+		}
+	}
+	private static boolean isReturning(Event event) {
+		return event.mode == RubinateRealmPayload.MODE_HOLD && event.fixedProgress >= 1.0F;
+	}
 	private static RealmState returningState(double elapsed) {
-		double t = (elapsed - BLACK_HOLD_TICKS) / RETURN_TICKS;
-		if (t <= 0.0) return BLACK;
-		float f = (float) Math.min(t, 1.0);
-		realmReveal = f * f * (3.0F - 2.0F * f);
+		if (elapsed - BLACK_HOLD_TICKS <= 0.0) return BLACK;
+		revealAt(elapsed, realmReveal);
 		double reach = Math.min(HOLD_PROGRESS / OCCUPANCY_FULL_AT, 1.0);
 		float occupancy = (float) (OCCUPANCY_START * Math.pow(1.0 / OCCUPANCY_START, reach));
 		return new RealmState(HOLD_PROGRESS, 0.0F, 0.0F, occupancy, 0.0F);
 	}
 	private static RealmState stateOf(Event primary, double now) {
-		realmReveal = 1.0F;
-		if (primary.mode == RubinateRealmPayload.MODE_HOLD && primary.fixedProgress >= 1.0F) return returningState(now - primary.start);
+		Arrays.fill(realmReveal, 1.0F);
+		if (isReturning(primary)) return returningState(now - primary.start);
 		float progress = progressOf(primary, now);
 		int brokenCount = brokenCountOf(primary, now);
 		if (brokenCount >= breaksOf(primary)) return primary.mode == RubinateRealmPayload.MODE_RITUAL ? BLACK : null;
 		float culled = Math.round(Math.min(brokenCount, RUNE_BREAKS) * (double) TOTAL_LAYERS / RUNE_BREAKS);
-		if (primary.mode == MODE_POCKETWATCH && now - primary.start >= PocketwatchSavePayload.BREAK_TICK) {
-			culled = TOTAL_LAYERS;
-		}
 		float fill = 0.0F;
 		double reach = Math.min(progress / OCCUPANCY_FULL_AT, 1.0);
 		float occupancy = (float) (OCCUPANCY_START * Math.pow(1.0 / OCCUPANCY_START, reach));
@@ -1078,6 +1100,7 @@ public final class RubinateRealmRenderer {
 		if (primary.mode == MODE_POCKETWATCH) {
 			shaderBroken = brokenCount <= 0 ? 0.0F : (brokenCount == 1 ? 6.0F : 7.0F);
 		}
+		if (primary.revealFrozen != null) System.arraycopy(primary.revealFrozen, 0, realmReveal, 0, realmReveal.length);
 		return new RealmState(progress, culled, shaderBroken, occupancy, fill);
 	}
 	private static final float GUIDE_PERIOD = 8.0F;
@@ -1135,7 +1158,7 @@ public final class RubinateRealmRenderer {
 		shader.safeGetUniform("Progress").set(progress);
 		shader.safeGetUniform("Culled").set(culled);
 		shader.safeGetUniform("Broken").set(shaderBroken);
-		shader.safeGetUniform("Veil").set(1.0F - realmReveal);
+		shader.safeGetUniform("Reveal").set(realmReveal[0], realmReveal[1], realmReveal[2], realmReveal[3]);
 		shader.safeGetUniform("NullDepth").set(RealmNull.depth(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)));
 		RealmNullSky.apply(shader);
 		shader.safeGetUniform("ExtraLite").set(RNConfig.realmLiteExtraRunes ? 1.0F : 0.0F);
@@ -1217,7 +1240,7 @@ public final class RubinateRealmRenderer {
 	}
 	private static boolean runningAt(Event event, double now) {
 		if (event.mode == RubinateRealmPayload.MODE_HOLD) return true;
-		if (event.mode == RubinateRealmPayload.MODE_RITUAL) return now - event.start < event.duration;
+		if (event.mode == RubinateRealmPayload.MODE_RITUAL || event.mode == MODE_POCKETWATCH) return now - event.start < event.duration;
 		double ramp = event.mode == RubinateRealmPayload.MODE_COLLAPSE ? 0.0 : event.duration - TAIL_TICKS;
 		return now - event.start < ramp + (breaksOf(event) - 1) * spacingOf(event);
 	}

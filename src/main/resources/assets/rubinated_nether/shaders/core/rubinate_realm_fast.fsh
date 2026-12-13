@@ -12,7 +12,7 @@ uniform float Pass;
 uniform float Progress;
 uniform float Culled;
 uniform float Broken;
-uniform float Veil;
+uniform vec4 Reveal;
 uniform float NullDepth;
 uniform float NullFieldOn;
 uniform sampler2D NullField;
@@ -94,12 +94,13 @@ void main() {
     NO_DOTS = Broken >= 6.0;
     PIX = 2.0 * BaseTan / ScreenSize.y;
     vec3 d = normalize(mat3(InvViewMat) * ray);
-    setNullDepth(max(NullFieldOn > 0.5 ? nullDepthAlong(NullField, NullCamera, d) : 0.0, nullSelf(NullDepth)));
+    setNullDepth(max(NullFieldOn > 0.0 ? nullDepthAlong(NullField, NullCamera, d) * NullFieldOn : 0.0, nullSelf(NullDepth)));
+    setReveal(Reveal);
 
     vec3 color = rubinatedBackground(d);
     GT = Guide.xyz;
     color += rubinatedLayers(d, Culled, Broken);
-    color += guideGlow(d);
+    color += guideGlow(d) * Reveal.w;
 
     for (int grp = 1; grp < 4; grp++) {
         vec3 rotated = GROUP_ROT[grp] * d;
@@ -116,7 +117,6 @@ void main() {
     if (Broken >= 8.0) {
         color = vec3(0.0);
     }
-    color *= 1.0 - Veil;
     fragColor = vec4(color, 1.0);
     if (Post > 0.5) {
         outDepth = 1.0;

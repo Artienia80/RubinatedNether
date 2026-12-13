@@ -121,6 +121,15 @@ void setNullDepth(float v) {
     NK_VOID = 1.0 - smoothstep(0.60, 0.995, v);
 }
 
+float RV_BG = 1.0;
+
+void setReveal(vec4 r) {
+    RV_BG = r.x;
+    NK_HAZE *= r.y;
+    NK_DOT *= r.z;
+    NK_RUNE *= r.w;
+}
+
 float nullRuneK() {
     return NK_RUNE;
 }
@@ -548,7 +557,7 @@ float dotVal(vec3 p, int layer, float k, float G) {
 }
 
 vec3 rubinatedBackground(vec3 d) {
-    return BASE * 0.475;
+    return BASE * 0.475 * RV_BG;
 }
 
 float runeValueFastRaw(vec3 d, int layer, float occ, uint salt) {

@@ -50,6 +50,10 @@ public final class RealmNull {
         return false;
     }
 
+    public static boolean isLatched() {
+        return latched;
+    }
+
     public static boolean broken() {
         return target >= RealmField.BREAK_DEPTH;
     }

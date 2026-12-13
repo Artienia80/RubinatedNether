@@ -3,6 +3,7 @@ package corundum.rubinated_nether.event;
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNDataComponents;
 import corundum.rubinated_nether.content.RNItems;
+import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.content.items.PocketwatchData;
 import corundum.rubinated_nether.content.items.PocketwatchItem;
 import corundum.rubinated_nether.utils.RNAdvancementAwards;
@@ -140,6 +141,9 @@ public class PocketwatchDeathHandler {
         SAVING.put(player.getUUID(), next);
         if (next == PocketwatchSavePayload.TELEPORT_TICK) {
             teleportToSpawn(player);
+        }
+        if (next == PocketwatchSavePayload.BREAK_TICK) {
+            RubinationAltarBlockEntity.trapInRealm(player);
         }
     }
 
