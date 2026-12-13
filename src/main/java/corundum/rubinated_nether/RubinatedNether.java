@@ -3,6 +3,7 @@ package corundum.rubinated_nether;
 import com.google.common.collect.ImmutableList;
 import com.mojang.logging.LogUtils;
 import corundum.rubinated_nether.compat.SupplementariesCompat;
+import corundum.rubinated_nether.compat.vista.VistaCompat;
 import corundum.rubinated_nether.content.*;
 import corundum.rubinated_nether.content.RNCauldronInteraction;
 import corundum.rubinated_nether.content.commands.FeatureLocateCommand;
@@ -115,6 +116,7 @@ public class RubinatedNether {
     }
 
     public void addPackFinders(AddPackFindersEvent event) {
+        VistaCompat.addPack(event);
         if (event.getPackType() == PackType.CLIENT_RESOURCES) {
 
             var simpleFreezerPath = ModList.get()

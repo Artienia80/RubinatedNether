@@ -1,0 +1,45 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "rubinated_nether:bronze_redstone_lamp",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:discolored_bronze_redstone_lamp",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:corroded_bronze_redstone_lamp",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:tarnished_bronze_redstone_lamp",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:crystallized_bronze_redstone_lamp",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:waxed_bronze_redstone_lamp",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:waxed_discolored_bronze_redstone_lamp",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:waxed_corroded_bronze_redstone_lamp",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:waxed_tarnished_bronze_redstone_lamp",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:waxed_crystallized_bronze_redstone_lamp",
+      "required": false
+    }
+  ]
+}
