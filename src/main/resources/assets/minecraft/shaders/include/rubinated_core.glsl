@@ -586,16 +586,34 @@ float runeValueFastRaw(vec3 d, int layer, float occ, uint salt) {
         return 0.0;
     }
 
-    uint h0 = hash3(uint(int(col)), uint(int(row)), 0u, PRZ[layer] ^ salt);
-    int li = int(h0 % 6u);
-    float len = LENS[li];
-    float a = GameTime * 24000.0 + rnd(pcg(h0 + 7u)) * len;
-    float cidx = floor(a * INV_LENS[li]);
-    float age = a - cidx * len;
-    float cm = cidx - CYCLES[li] * floor(cidx * INV_CYCLES[li]);
-    uint hc = pcg(h0 ^ (uint(cm) * 2654435761u));
-    if (rnd(hc) >= occ || age >= mix(0.75, 1.0, FILL) * len) {
-        return 0.0;
+    uint hc = 0u;
+    float fade = 0.0;
+    bool cached = false;
+#ifdef CELL_CACHE
+    if (CellOn > 0.5) {
+        vec4 tx = texelFetch(CellData, ivec2(int(col), int(CellRows) * (CELL_GRP * 8 + layer) + int(row)), 0);
+        if (tx.a <= 0.0) {
+            return 0.0;
+        }
+        float hb = floor(tx.a * (1.0 / 65536.0));
+        hc = (uint(tx.z) << 8) | uint(hb);
+        fade = (tx.a - hb * 65536.0) * (1.0 / 65535.0);
+        cached = true;
+    }
+#endif
+    if (!cached) {
+        uint h0 = hash3(uint(int(col)), uint(int(row)), 0u, PRZ[layer] ^ salt);
+        int li = int(h0 % 6u);
+        float len = LENS[li];
+        float a = GameTime * 24000.0 + rnd(pcg(h0 + 7u)) * len;
+        float cidx = floor(a * INV_LENS[li]);
+        float age = a - cidx * len;
+        float cm = cidx - CYCLES[li] * floor(cidx * INV_CYCLES[li]);
+        hc = pcg(h0 ^ (uint(cm) * 2654435761u));
+        if (rnd(hc) >= occ || age >= mix(0.75, 1.0, FILL) * len) {
+            return 0.0;
+        }
+        fade = mix(clamp(1.0 - (age - 0.5 * len) * (4.0 * INV_LENS[li]), 0.0, 1.0), 1.0, FILL);
     }
 
     float phC = ((col + 0.5) * invN - 0.5) * TAU;
@@ -625,7 +643,6 @@ float runeValueFastRaw(vec3 d, int layer, float occ, uint salt) {
     uvec2 gm = GLYPHS[gi];
     uvec4 hm = HALO[gi];
     float br = 0.55 + 0.45 * float(hg & 65535u) * (1.0 / 65536.0);
-    float fade = mix(clamp(1.0 - (age - 0.5 * len) * (4.0 * INV_LENS[li]), 0.0, 1.0), 1.0, FILL);
     return runeCell(gm, hm, gc.x, gc.y, br, hc) * fade;
 }
 
@@ -682,12 +699,13 @@ float dotValFast(vec3 p, int layer, float k, float G) {
     uint ht = hash3(uint(int(c.x)), uint(int(c.y)), uint(int(c.z)), PD[layer]);
 
     float v = 0.0;
-    if ((ht & 1023u) < 307u) {
-        float u = float((ht >> 10u) & 1023u) * (1.0 / 1024.0);
-        v = (0.004 + 0.116 * u * u) * nullHazeK();
-    }
-    if (!NO_DOTS && ((ht >> 20u) & 255u) < 7u) {
-        v = max(v, (0.25 + 0.65 * (float(ht >> 28u) + 0.5) * (1.0 / 16.0)) * nullDotK());
+    if (NO_DOTS) {
+        if ((ht & 1023u) < 307u) {
+            float u = float((ht >> 10u) & 1023u) * (1.0 / 1024.0);
+            v = (0.004 + 0.116 * u * u) * nullHazeK();
+        }
+    } else if (((ht >> 20u) & 255u) < 7u) {
+        v = (0.25 + 0.65 * (float(ht >> 28u) + 0.5) * (1.0 / 16.0)) * nullDotK();
     }
     if (v <= 0.0) {
         return 0.0;

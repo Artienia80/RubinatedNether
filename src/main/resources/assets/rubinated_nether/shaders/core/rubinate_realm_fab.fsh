@@ -47,7 +47,7 @@ void extraRune(inout vec3 color, vec3 rotated, uint salt, int grp, int j) {
     int n = i - 8;
     float o = ExtraO[n / 4][n % 4];
     if (o > 0.0 && float((i * 13) % 32) >= Culled) {
-        color += COLORS[j] * (ExtraLite > 0.5 ? runeValueFast(rotated, j, o, salt) : runeValueBase(rotated, j, o, salt));
+        color += COLORS[j] * runeValueFast(rotated, j, o, salt);
     }
 }
 
@@ -101,18 +101,44 @@ void main() {
     color += rubinatedLayers(d, Culled, Broken);
     color += guideGlow(d);
 
-    for (int grp = 1; grp < 4; grp++) {
-        vec3 rotated = runeGroupRotation(grp) * d;
-        GT = runeGroupRotation(grp) * Guide.xyz;
-        uint salt = 2654435769u * uint(grp);
-        extraRune(color, rotated, salt, grp, 0);
-        extraRune(color, rotated, salt, grp, 1);
-        extraRune(color, rotated, salt, grp, 2);
-        extraRune(color, rotated, salt, grp, 3);
-        extraRune(color, rotated, salt, grp, 4);
-        extraRune(color, rotated, salt, grp, 5);
-        extraRune(color, rotated, salt, grp, 6);
-        extraRune(color, rotated, salt, grp, 7);
+    {
+        vec3 rotated = GROUP_ROT[1] * d;
+        GT = GROUP_ROT[1] * Guide.xyz;
+        uint salt = 2654435769u;
+        extraRune(color, rotated, salt, 1, 0);
+        extraRune(color, rotated, salt, 1, 1);
+        extraRune(color, rotated, salt, 1, 2);
+        extraRune(color, rotated, salt, 1, 3);
+        extraRune(color, rotated, salt, 1, 4);
+        extraRune(color, rotated, salt, 1, 5);
+        extraRune(color, rotated, salt, 1, 6);
+        extraRune(color, rotated, salt, 1, 7);
+    }
+    {
+        vec3 rotated = GROUP_ROT[2] * d;
+        GT = GROUP_ROT[2] * Guide.xyz;
+        uint salt = 1013904242u;
+        extraRune(color, rotated, salt, 2, 0);
+        extraRune(color, rotated, salt, 2, 1);
+        extraRune(color, rotated, salt, 2, 2);
+        extraRune(color, rotated, salt, 2, 3);
+        extraRune(color, rotated, salt, 2, 4);
+        extraRune(color, rotated, salt, 2, 5);
+        extraRune(color, rotated, salt, 2, 6);
+        extraRune(color, rotated, salt, 2, 7);
+    }
+    {
+        vec3 rotated = GROUP_ROT[3] * d;
+        GT = GROUP_ROT[3] * Guide.xyz;
+        uint salt = 3668340011u;
+        extraRune(color, rotated, salt, 3, 0);
+        extraRune(color, rotated, salt, 3, 1);
+        extraRune(color, rotated, salt, 3, 2);
+        extraRune(color, rotated, salt, 3, 3);
+        extraRune(color, rotated, salt, 3, 4);
+        extraRune(color, rotated, salt, 3, 5);
+        extraRune(color, rotated, salt, 3, 6);
+        extraRune(color, rotated, salt, 3, 7);
     }
 
     if (Pass > 0.5) {

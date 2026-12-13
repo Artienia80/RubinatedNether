@@ -8,7 +8,7 @@ void rubinatedDrift(float gameTime) {
     for (int g = 0; g < 4; g++) {
         float ph0 = fract(tick / WARPP + POFF[g]);
         float ph1 = fract(ph0 + 0.5);
-        Fade[g] = 1.0 - abs(2.0 * ph0 - 1.0);
+        Fade[g] = smoothstep(0.3, 0.7, 1.0 - abs(2.0 * ph0 - 1.0));
         float th = DRIFT * LROT[g];
         Spin[g] = vec4(cos(th * ph0), sin(th * ph0), cos(th * ph1), sin(th * ph1));
     }
