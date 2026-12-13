@@ -21,6 +21,7 @@ public final class RealmCompression {
     public static void setAnchors(long[] positions) {
         anchors = positions;
         RealmProbe.clear();
+        RealmLeylines.warmSpurs(positions);
     }
 
     public static long[] anchors() {

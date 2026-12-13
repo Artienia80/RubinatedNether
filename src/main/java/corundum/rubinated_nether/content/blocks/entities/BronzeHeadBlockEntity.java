@@ -131,7 +131,16 @@ public class BronzeHeadBlockEntity extends BlockEntity implements TickableBlockE
 	}
 
 	public AABB getRenderBoundingBox() {
-		return new AABB(worldPosition).inflate(HeadCone.RANGE);
+		AABB box = new AABB(worldPosition);
+		if (level != null && level.isClientSide) {
+			BlockState state = getBlockState();
+			if (state.hasProperty(BronzeHeadBlock.KEYED) && state.getValue(BronzeHeadBlock.KEYED)
+					&& corundum.rubinated_nether.client.render.HeadRangeView.visible()) {
+				return box.inflate(HeadCone.RANGE);
+			}
+			return box;
+		}
+		return box.inflate(HeadCone.RANGE);
 	}
 
 	private boolean scanVision(BlockState state) {

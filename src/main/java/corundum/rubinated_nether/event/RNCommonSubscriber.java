@@ -32,6 +32,7 @@ import corundum.rubinated_nether.networking.RealmFloatPayload;
 import corundum.rubinated_nether.networking.RubinateRealmPayload;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmFloat;
+import corundum.rubinated_nether.utils.RealmLeylines;
 import corundum.rubinated_nether.client.render.RubinateRealmRenderer;
 import corundum.rubinated_nether.client.MusicBoxSoundInstance;
 import net.minecraft.server.level.ServerPlayer;
@@ -347,7 +348,12 @@ public class RNCommonSubscriber {
         registrar.playToClient(RubinateRealmPayload.TYPE, RubinateRealmPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> RubinateRealmRenderer.handle(payload)));
         registrar.playToClient(RealmFloatPayload.TYPE, RealmFloatPayload.CODEC,
-                (payload, ctx) -> ctx.enqueueWork(() -> RealmFloat.setClientFloating(payload.floating())));
+                (payload, ctx) -> ctx.enqueueWork(() -> {
+                    RealmFloat.setClientFloating(payload.floating());
+                    if (payload.floating()) {
+                        RealmLeylines.warm(ctx.player().getX(), ctx.player().getY(), ctx.player().getZ());
+                    }
+                }));
         registrar.playToClient(RealmAnchorsPayload.TYPE, RealmAnchorsPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> RealmCompression.setAnchors(payload.positions())));
     }

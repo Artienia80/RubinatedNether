@@ -1,9 +1,12 @@
 package corundum.rubinated_nether.utils;
 
-import java.util.ArrayList;
-import java.util.List;
+import net.minecraft.Util;
+
+import java.util.Arrays;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 final class BoundedCache<K, V> {
     private static final class Slot<V> {
@@ -19,6 +22,7 @@ final class BoundedCache<K, V> {
     private final ConcurrentHashMap<K, Slot<V>> map = new ConcurrentHashMap<>();
     private final int max;
     private long clock;
+    private final AtomicBoolean trimming = new AtomicBoolean();
 
     BoundedCache(int max) {
         this.max = max;
@@ -35,8 +39,19 @@ final class BoundedCache<K, V> {
 
     void put(K key, V value) {
         map.put(key, new Slot<>(value, ++clock));
-        if (map.size() > max) {
+        // Trim on a worker so the thread that overflowed the cache (often the render or client tick thread) never pays for it.
+        int size = map.size();
+        if (size > max * 2) {
+            // Backstop: the worker has fallen behind, so bound the cache here instead of letting it grow.
             trim();
+        } else if (size > max && trimming.compareAndSet(false, true)) {
+            Util.backgroundExecutor().execute(() -> {
+                try {
+                    trim();
+                } finally {
+                    trimming.set(false);
+                }
+            });
         }
     }
 
@@ -49,11 +64,26 @@ final class BoundedCache<K, V> {
         if (excess <= 0) {
             return;
         }
-        List<Map.Entry<K, Slot<V>>> entries = new ArrayList<>(map.entrySet());
-        entries.sort((a, b) -> Long.compare(a.getValue().used, b.getValue().used));
-        for (int i = 0; i < excess && i < entries.size(); i++) {
-            Map.Entry<K, Slot<V>> entry = entries.get(i);
-            map.remove(entry.getKey(), entry.getValue());
+        // Find the age cutoff with a primitive sort instead of sorting every entry with a comparator.
+        long[] stamps = new long[map.size()];
+        int n = 0;
+        for (Slot<V> slot : map.values()) {
+            if (n == stamps.length) {
+                break;
+            }
+            stamps[n++] = slot.used;
+        }
+        if (n == 0) {
+            return;
+        }
+        Arrays.sort(stamps, 0, n);
+        long cutoff = stamps[Math.min(excess, n) - 1];
+        int removed = 0;
+        for (Iterator<Map.Entry<K, Slot<V>>> it = map.entrySet().iterator(); it.hasNext() && removed < excess;) {
+            Map.Entry<K, Slot<V>> entry = it.next();
+            if (entry.getValue().used <= cutoff && map.remove(entry.getKey(), entry.getValue())) {
+                removed++;
+            }
         }
     }
 }

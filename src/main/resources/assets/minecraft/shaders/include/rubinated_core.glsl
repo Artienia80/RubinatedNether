@@ -92,6 +92,10 @@ float nullDepthAlong(sampler2D field, vec3 camera, vec3 d) {
     float deepest = 0.0;
     for (int i = 0; i < NULL_STEPS; i++) {
         float s = (float(i) + 0.5) * stride;
+        // weight is exactly 0 once abs(d.y) * s reaches 224, and s only grows, so every later step contributes nothing.
+        if (abs(d.y) * s >= 224.0) {
+            break;
+        }
         float weight = (1.0 - smoothstep(176.0, 224.0, abs(d.y) * s)) * (1.0 - smoothstep(256.0, NULL_REACH, s));
         deepest = max(deepest, nullCell(field, camera + d * (s / NULL_CELL)) * weight);
     }

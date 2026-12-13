@@ -1,5 +1,6 @@
 package corundum.rubinated_nether.utils;
 
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 
 import java.util.ArrayList;
@@ -13,6 +14,8 @@ import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
@@ -405,6 +408,44 @@ public final class RealmLeylines {
 
     private static final ThreadLocal<Last> LAST = ThreadLocal.withInitial(Last::new);
 
+    public static void warm(double x, double y, double z) {
+        CompletableFuture.runAsync(() -> sample(x, y, z), Util.backgroundExecutor());
+    }
+
+    private static final AtomicBoolean PREFETCHING = new AtomicBoolean();
+    private static volatile long lastPrefetch = Long.MIN_VALUE;
+
+    /**
+     * Builds the leyline cells the player is about to enter, off-thread, so crossing into them costs a cache hit instead of a
+     * topology build on the calling thread. The ahead vector is the displacement to cover (for example velocity times a few
+     * seconds of ticks); it is capped at two cells.
+     */
+    public static void prefetch(double x, double y, double z, double aheadX, double aheadY, double aheadZ) {
+        double len = Math.sqrt(aheadX * aheadX + aheadY * aheadY * (CELL / CELL_Y) * (CELL / CELL_Y) + aheadZ * aheadZ);
+        if (len < 1.0) {
+            return;
+        }
+        double scale = Math.min(1.0, 2.0 * CELL / len);
+        double fx = x + aheadX * scale;
+        double fy = y + aheadY * scale;
+        double fz = z + aheadZ * scale;
+        long far = key(cellX(fx), cellY(fy), cellZ(fz));
+        if (far == lastPrefetch || !PREFETCHING.compareAndSet(false, true)) {
+            return;
+        }
+        lastPrefetch = far;
+        CompletableFuture.runAsync(() -> {
+            try {
+                for (int i = 1; i <= 3; i++) {
+                    double t = i / 3.0;
+                    localEdges(key(cellX(x + (fx - x) * t), cellY(y + (fy - y) * t), cellZ(z + (fz - z) * t)));
+                }
+            } finally {
+                PREFETCHING.set(false);
+            }
+        }, Util.backgroundExecutor());
+    }
+
     public static Sample sample(double x, double y, double z) {
         Last last = LAST.get();
         Sample held = last.sample;
@@ -509,16 +550,71 @@ public final class RealmLeylines {
         return ((long) (cx & 0x1FFFFF) << 42) | ((long) (cy & 0x1FFFFF) << 21) | (cz & 0x1FFFFF);
     }
 
-    private static SpurIndex spurIndex(long[] anchors) {
+    private record Building(long[] anchors, CompletableFuture<SpurIndex> future) {
+    }
+
+    private static final Object SPUR_LOCK = new Object();
+    private static Building building;
+
+    private static SpurIndex cachedSpurIndex(long[] anchors) {
         for (int i = 0; i < SPUR_INDEXES.length(); i++) {
             SpurIndex cached = SPUR_INDEXES.get(i);
             if (cached != null && cached.anchors == anchors) {
                 return cached;
             }
         }
-        SpurIndex built = new SpurIndex(anchors);
-        SPUR_INDEXES.set(Math.floorMod(SPUR_NEXT.getAndIncrement(), SPUR_INDEXES.length()), built);
-        return built;
+        return null;
+    }
+
+    /**
+     * One build per anchor array: whoever asks first builds it (inline for a caller, on a worker for warmSpurs), everyone else
+     * waits for that same result, so a warm-up never duplicates work and a caller never waits longer than the build itself.
+     */
+    private static SpurIndex spurIndex(long[] anchors) {
+        SpurIndex cached = cachedSpurIndex(anchors);
+        if (cached != null) {
+            return cached;
+        }
+        CompletableFuture<SpurIndex> future;
+        boolean mine = false;
+        synchronized (SPUR_LOCK) {
+            cached = cachedSpurIndex(anchors);
+            if (cached != null) {
+                return cached;
+            }
+            if (building != null && building.anchors() == anchors) {
+                future = building.future();
+            } else {
+                future = new CompletableFuture<>();
+                building = new Building(anchors, future);
+                mine = true;
+            }
+        }
+        if (!mine) {
+            return future.join();
+        }
+        try {
+            SpurIndex built = new SpurIndex(anchors);
+            SPUR_INDEXES.set(Math.floorMod(SPUR_NEXT.getAndIncrement(), SPUR_INDEXES.length()), built);
+            future.complete(built);
+            return built;
+        } catch (Throwable failure) {
+            synchronized (SPUR_LOCK) {
+                if (building != null && building.future() == future) {
+                    building = null;
+                }
+            }
+            future.completeExceptionally(failure);
+            throw failure;
+        }
+    }
+
+    /** Builds the spur index for a new anchor array on a worker, so the next sample finds it ready. */
+    public static void warmSpurs(long[] anchors) {
+        if (anchors == null || anchors.length == 0) {
+            return;
+        }
+        CompletableFuture.runAsync(() -> spurIndex(anchors), Util.backgroundExecutor());
     }
 
     public static Sample sample(double x, double y, double z, long[] anchors) {

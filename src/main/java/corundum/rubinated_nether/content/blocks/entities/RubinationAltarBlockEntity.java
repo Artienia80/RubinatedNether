@@ -234,6 +234,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	}
 
 	public static boolean isRealmLocked(Player player) {
+		if (REALM_LOCKS.isEmpty()) return false;
 		RealmLock lock = REALM_LOCKS.get(player.getUUID());
 		if (lock == null) return false;
 		Level level = player.level();

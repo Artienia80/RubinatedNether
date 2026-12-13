@@ -38,11 +38,26 @@ public final class RealmPath {
         version++;
     }
 
+    private record Ahead(List<double[]> list, double x, double y, double z, double distance, double[] result) {
+    }
+
+    private static volatile Ahead lastAhead;
+
     public static double[] ahead(double x, double y, double z, double distance) {
         List<double[]> list = points;
         if (list == null || list.isEmpty()) {
             return null;
         }
+        Ahead held = lastAhead;
+        if (held != null && held.list == list && held.x == x && held.y == y && held.z == z && held.distance == distance) {
+            return held.result;
+        }
+        double[] result = computeAhead(list, x, y, z, distance);
+        lastAhead = new Ahead(list, x, y, z, distance, result);
+        return result;
+    }
+
+    private static double[] computeAhead(List<double[]> list, double x, double y, double z, double distance) {
         int bestSegment = 0;
         double bestT = 0.0;
         double best = Double.MAX_VALUE;

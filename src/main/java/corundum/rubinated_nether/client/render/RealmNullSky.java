@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmField;
 import corundum.rubinated_nether.utils.RealmFloat;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.util.Mth;
@@ -15,6 +16,7 @@ import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.util.Arrays;
+import java.util.concurrent.CompletableFuture;
 
 public final class RealmNullSky {
     public static final int CELL = 16;
@@ -36,6 +38,11 @@ public final class RealmNullSky {
     private static ByteBuffer pixels;
     private static int solid;
     private static long[] lastAnchors;
+    private static CompletableFuture<Fill> pending;
+    private static long[] pendingAnchors;
+
+    private record Fill(long[] anchors, int[] holdX, int[] holdY, int[] holdZ, byte[] atlas, int solid) {
+    }
 
     static {
         resetHolds();
@@ -77,6 +84,8 @@ public final class RealmNullSky {
         resetHolds();
         solid = 0;
         lastAnchors = null;
+        pending = null;
+        pendingAnchors = null;
     }
 
     private static float wrap(double cells, int period) {
@@ -124,12 +133,26 @@ public final class RealmNullSky {
 
     private static void refresh(int id, Vec3 camera) {
         long[] anchors = RealmCompression.anchors();
-        boolean all = anchors != lastAnchors;
-        lastAnchors = anchors;
+        if (pending != null && pending.isDone()) {
+            Fill fill = pending.isCompletedExceptionally() ? null : pending.getNow(null);
+            pending = null;
+            pendingAnchors = null;
+            if (fill != null && fill.anchors() == anchors) {
+                install(fill);
+                lastAnchors = anchors;
+                upload(id);
+            }
+        }
+        if (anchors != lastAnchors) {
+            if (pending == null || pendingAnchors != anchors) {
+                startFill(anchors, camera);
+            }
+            return;
+        }
         boolean moved = mark(holdX, dirtyX, NX, Mth.floor(camera.x / CELL));
         moved |= mark(holdY, dirtyY, NY, Mth.floor(camera.y / CELL));
         moved |= mark(holdZ, dirtyZ, NZ, Mth.floor(camera.z / CELL));
-        if (!moved && !all) {
+        if (!moved) {
             return;
         }
         for (int sy = 0; sy < NY; sy++) {
@@ -137,8 +160,8 @@ public final class RealmNullSky {
             for (int sz = 0; sz < NZ; sz++) {
                 double z = (holdZ[sz] + 0.5) * CELL;
                 for (int sx = 0; sx < NX; sx++) {
-                    if (all || dirtyX[sx] || dirtyY[sy] || dirtyZ[sz]) {
-                        store(sx, sy, sz, sample((holdX[sx] + 0.5) * CELL, y, z));
+                    if (dirtyX[sx] || dirtyY[sy] || dirtyZ[sz]) {
+                        store(sx, sy, sz, sample((holdX[sx] + 0.5) * CELL, y, z, anchors));
                     }
                 }
             }
@@ -146,9 +169,84 @@ public final class RealmNullSky {
         Arrays.fill(dirtyX, false);
         Arrays.fill(dirtyY, false);
         Arrays.fill(dirtyZ, false);
+        upload(id);
+    }
+
+    private static void upload(int id) {
         GlStateManager._bindTexture(id);
         unpackTight();
         GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, WIDTH, HEIGHT, GL11.GL_RED, GL11.GL_UNSIGNED_BYTE, pixels);
+    }
+
+    private static void startFill(long[] anchors, Vec3 camera) {
+        int centerX = Mth.floor(camera.x / CELL);
+        int centerY = Mth.floor(camera.y / CELL);
+        int centerZ = Mth.floor(camera.z / CELL);
+        pendingAnchors = anchors;
+        pending = CompletableFuture.supplyAsync(() -> compute(anchors, centerX, centerY, centerZ), Util.backgroundExecutor());
+    }
+
+    private static int[] holds(int period, int center) {
+        int[] out = new int[period];
+        int low = center - period / 2;
+        for (int slot = 0; slot < period; slot++) {
+            out[slot] = low + Math.floorMod(slot - low, period);
+        }
+        return out;
+    }
+
+    private static Fill compute(long[] anchors, int centerX, int centerY, int centerZ) {
+        int[] hx = holds(NX, centerX);
+        int[] hy = holds(NY, centerY);
+        int[] hz = holds(NZ, centerZ);
+        byte[] atlas = new byte[WIDTH * HEIGHT];
+        int solidCount = 0;
+        for (int sy = 0; sy < NY; sy++) {
+            double y = (hy[sy] + 0.5) * CELL;
+            for (int sz = 0; sz < NZ; sz++) {
+                double z = (hz[sz] + 0.5) * CELL;
+                for (int sx = 0; sx < NX; sx++) {
+                    int value = sample((hx[sx] + 0.5) * CELL, y, z, anchors);
+                    if (value > 0) {
+                        solidCount++;
+                    }
+                    place(atlas, sx, sy, sz, value);
+                }
+            }
+        }
+        return new Fill(anchors, hx, hy, hz, atlas, solidCount);
+    }
+
+    private static void install(Fill fill) {
+        System.arraycopy(fill.holdX(), 0, holdX, 0, NX);
+        System.arraycopy(fill.holdY(), 0, holdY, 0, NY);
+        System.arraycopy(fill.holdZ(), 0, holdZ, 0, NZ);
+        Arrays.fill(dirtyX, false);
+        Arrays.fill(dirtyY, false);
+        Arrays.fill(dirtyZ, false);
+        pixels.put(0, fill.atlas());
+        solid = fill.solid();
+    }
+
+    // Same layout as store(), but into a plain array and without allocating, so the worker thread can build the whole atlas.
+    private static void place(byte[] atlas, int sx, int sy, int sz, int value) {
+        int originX = (sy % COLS) * PAD;
+        int originZ = (sy / COLS) * PAD;
+        int column = sx == 0 ? 1 : sx == NX - 1 ? NX : sx + 1;
+        int wrapColumn = sx == 0 ? NX + 1 : sx == NX - 1 ? 0 : -1;
+        int row = sz == 0 ? 1 : sz == NZ - 1 ? NZ : sz + 1;
+        int wrapRow = sz == 0 ? NZ + 1 : sz == NZ - 1 ? 0 : -1;
+        byte b = (byte) value;
+        atlas[(originZ + row) * WIDTH + originX + column] = b;
+        if (wrapColumn >= 0) {
+            atlas[(originZ + row) * WIDTH + originX + wrapColumn] = b;
+        }
+        if (wrapRow >= 0) {
+            atlas[(originZ + wrapRow) * WIDTH + originX + column] = b;
+            if (wrapColumn >= 0) {
+                atlas[(originZ + wrapRow) * WIDTH + originX + wrapColumn] = b;
+            }
+        }
     }
 
     private static void store(int sx, int sy, int sz, int value) {
@@ -166,12 +264,12 @@ public final class RealmNullSky {
         }
     }
 
-    private static int sample(double x, double y, double z) {
+    private static int sample(double x, double y, double z, long[] anchors) {
         double base = RealmField.nullDepth(x, y, z);
         if (base <= 0.0) {
             return 0;
         }
-        double depth = RealmField.depthFrom(base, x, y, z, RealmCompression.anchors());
+        double depth = RealmField.depthFrom(base, x, y, z, anchors);
         return (int) Math.round(Mth.clamp(depth, 0.0, 1.0) * 255.0);
     }
 }

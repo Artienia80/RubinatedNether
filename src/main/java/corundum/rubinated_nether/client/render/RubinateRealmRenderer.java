@@ -190,6 +190,8 @@ public final class RubinateRealmRenderer {
 	private static FloatBuffer cellUpload;
 	private static int cellGeneration = -1;
 	private static float cellTime = Float.NaN;
+	private static final float CELL_TICKS_PER_DAY = 24000.0F;
+	private static final float CELL_REFRESH_TICKS = 0.5F;
 	private static float cellProgress = Float.NaN;
 	private static float cellCulled = Float.NaN;
 	private static float cellOccupancy = Float.NaN;
@@ -621,6 +623,9 @@ public final class RubinateRealmRenderer {
 		}
 		LevelChunkSection[] sections = chunk.getSections();
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		BlockState lastState = null;
+		boolean lastWaystone = false;
+		boolean lastMatch = false;
 		for (int index = 0; index < sections.length; index++) {
 			LevelChunkSection section = sections[index];
 			if (IMMUNE_PENDING.size() >= MAX_IMMUNE_BLOCKS) return;
@@ -630,8 +635,13 @@ public final class RubinateRealmRenderer {
 				for (int z = 0; z < 16; z++) {
 					for (int x = 0; x < 16; x++) {
 						BlockState scanned = section.getBlockState(x, y, z);
-						boolean waystone = scanned.getBlock() instanceof WaystoneBlock;
-						if (!waystone && !immuneState(scanned)) continue;
+						if (scanned != lastState) {
+							lastState = scanned;
+							lastWaystone = scanned.getBlock() instanceof WaystoneBlock;
+							lastMatch = lastWaystone || immuneState(scanned);
+						}
+						if (!lastMatch) continue;
+						boolean waystone = lastWaystone;
 						cursor.set(chunkPos.getMinBlockX() + x, baseY + y, chunkPos.getMinBlockZ() + z);
 						if (cursor.distToCenterSqr(camera) > reachSq) continue;
 						if (waystone) {
@@ -1127,8 +1137,11 @@ public final class RubinateRealmRenderer {
 			if (CELLS.configure(pix, RealmCellData.layerMask(progress, culled))) {
 				float time = RenderSystem.getShaderGameTime();
 				boolean ready = true;
-				if (cellTexId == -1 || cellGeneration != CELLS.generation || time != cellTime || progress != cellProgress
-						|| culled != cellCulled || occupancy != cellOccupancy || fill != cellFill) {
+				// Cells drift by well under a pixel per tick, so refresh at most about twice per tick instead of every
+				// frame. Parameter changes are picked up on the next refresh (at most half a tick later). NaN or a
+				// day wrap compares as stale and refreshes immediately.
+				boolean stale = !(Math.abs(time - cellTime) * CELL_TICKS_PER_DAY < CELL_REFRESH_TICKS);
+				if (cellTexId == -1 || cellGeneration != CELLS.generation || stale) {
 					CELLS.update(time, progress, culled, occupancy, fill);
 					ready = uploadCells();
 					if (ready) {
@@ -1349,12 +1362,15 @@ public final class RubinateRealmRenderer {
 
 	private record Forced(BlockState state, BlockPos pos, int light) {
 	}
-	private static void addForced(ClientLevel level, List<Forced> out, BlockPos pos) {
-		BlockState state = level.getBlockState(pos);
+	private static void addForced(ClientLevel level, List<Forced> out, BlockPos pos, BlockState state, boolean flat) {
 		if (state.getRenderShape() != RenderShape.MODEL) return;
-		int light = LevelRenderer.getLightColor(level, pos.above());
-		light = LightTexture.pack(Math.max(LightTexture.block(light), FORCED_MIN_BLOCK_LIGHT), LightTexture.sky(light));
-		if (RealmLight.active()) light = LightTexture.pack(FORCED_MIN_BLOCK_LIGHT, 0);
+		int light;
+		if (flat) {
+			light = LightTexture.pack(FORCED_MIN_BLOCK_LIGHT, 0);
+		} else {
+			light = LevelRenderer.getLightColor(level, pos.above());
+			light = LightTexture.pack(Math.max(LightTexture.block(light), FORCED_MIN_BLOCK_LIGHT), LightTexture.sky(light));
+		}
 		out.add(new Forced(state, pos, light));
 	}
 	private static List<Forced> forcedFor(ClientLevel level, Vec3 camera, List<BlockPos> altars, float partial) {
@@ -1375,24 +1391,40 @@ public final class RubinateRealmRenderer {
 		forcedCacheAltars.addAll(altars);
 		return entries;
 	}
-	private static List<Forced> collectForced(ClientLevel level, Vec3 camera, List<BlockPos> altars) {
-		Set<BlockPos> positions = new LinkedHashSet<>();
-		for (BlockPos altar : altars) {
-			positions.add(altar);
-			positions.add(altar.above());
+	private static boolean headHas(long[] head, int size, long key) {
+		for (int i = 0; i < size; i++) {
+			if (head[i] == key) return true;
 		}
-		positions.addAll(IMMUNE_BLOCKS);
-		List<Forced> out = new ArrayList<>();
+		return false;
+	}
+	private static void collectPosition(ClientLevel level, List<Forced> out, BlockPos pos, BlockState essence, boolean seesEssence, boolean flat) {
+		BlockState present = level.getBlockState(pos);
+		if (!RealmImmunity.isBlockImmune(present)) return;
+		if (present.is(essence.getBlock())) {
+			if (seesEssence) out.add(new Forced(essence, pos, LightTexture.FULL_BRIGHT));
+			return;
+		}
+		addForced(level, out, pos, present, flat);
+	}
+	private static List<Forced> collectForced(ClientLevel level, Vec3 camera, List<BlockPos> altars) {
+		long[] head = new long[altars.size() * 2];
+		int headSize = 0;
+		List<Forced> out = new ArrayList<>(IMMUNE_BLOCKS.size() + head.length + RUNESTONES.size() + WAYSTONES.size());
 		BlockState essence = RNBlocks.RUBINATE_ESSENCE.get().defaultBlockState();
 		boolean seesEssence = RubinateEssenceRenderer.seesEssence();
-		for (BlockPos pos : positions) {
-			BlockState present = level.getBlockState(pos);
-			if (!RealmImmunity.isBlockImmune(present)) continue;
-			if (present.is(essence.getBlock())) {
-				if (seesEssence) out.add(new Forced(essence, pos, LightTexture.FULL_BRIGHT));
-				continue;
+		boolean flat = RealmLight.active();
+		for (BlockPos altar : altars) {
+			for (int i = 0; i < 2; i++) {
+				BlockPos pos = i == 0 ? altar : altar.above();
+				long key = pos.asLong();
+				if (headHas(head, headSize, key)) continue;
+				head[headSize++] = key;
+				collectPosition(level, out, pos, essence, seesEssence, flat);
 			}
-			addForced(level, out, pos);
+		}
+		for (BlockPos pos : IMMUNE_BLOCKS) {
+			if (headHas(head, headSize, pos.asLong())) continue;
+			collectPosition(level, out, pos, essence, seesEssence, flat);
 		}
 		for (BlockPos base : RUNESTONES) {
 			BlockPos top = base.above();

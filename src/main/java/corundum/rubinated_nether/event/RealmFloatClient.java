@@ -5,6 +5,7 @@ import corundum.rubinated_nether.client.render.RubinateRealmRenderer;
 import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmFloat;
+import corundum.rubinated_nether.utils.RealmLeylines;
 import corundum.rubinated_nether.utils.RealmNull;
 import net.minecraft.client.player.Input;
 import net.minecraft.sounds.SoundEvents;
@@ -25,6 +26,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public class RealmFloatClient {
     private static final double STRIDE = 1.67;
     private static final double WALK_PER_SPEED = 2.158;
+    private static final int PREFETCH_INTERVAL = 10;
+    private static final double PREFETCH_TICKS = 100.0;
     private static final double GLASS_START = 0.9;
     private static final double GLASS_FULL = 0.95;
     private static final double GLASS_CHANCE_MIN = 0.004;
@@ -113,6 +116,9 @@ public class RealmFloatClient {
         double dx = player.getX() - player.xo;
         double dy = player.getY() - player.yo;
         double dz = player.getZ() - player.zo;
+        if (player.tickCount % PREFETCH_INTERVAL == 0) {
+            RealmLeylines.prefetch(player.getX(), player.getY(), player.getZ(), dx * PREFETCH_TICKS, dy * PREFETCH_TICKS, dz * PREFETCH_TICKS);
+        }
         double horizontalSpeed = player.getAttributeValue(Attributes.MOVEMENT_SPEED) * WALK_PER_SPEED;
         double step = Math.sqrt(dx * dx + dz * dz);
         double pacedStep = Math.min(step, horizontalSpeed * 1.25);

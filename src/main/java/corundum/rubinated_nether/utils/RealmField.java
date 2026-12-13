@@ -90,6 +90,15 @@ public final class RealmField {
         return blob;
     }
 
+    private static final class Near {
+        int cx = Integer.MIN_VALUE;
+        int cy;
+        int cz;
+        final Blob[] blobs = new Blob[27];
+    }
+
+    private static final ThreadLocal<Near> NEAR = ThreadLocal.withInitial(Near::new);
+
     private static double blobDepth(Blob blob, double wx, double wy, double wz, double shape) {
         if (blob.core < 0.0) {
             return 0.0;
@@ -97,7 +106,12 @@ public final class RealmField {
         double dx = wx - blob.x;
         double dy = wy - blob.y;
         double dz = wz - blob.z;
-        double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double d2 = dx * dx + dy * dy + dz * dz;
+        double reach = blob.core + (RAMP_BASE + RAMP_SCALE * blob.core) * 1.3;
+        if (d2 > reach * reach * (1.0 + 1.0E-9)) {
+            return 0.0;
+        }
+        double dist = Math.sqrt(d2);
         if (dist <= blob.core) {
             return 1.0;
         }
@@ -120,12 +134,22 @@ public final class RealmField {
         int cy = Mth.floor(vy / BLOB_CELL);
         int cz = Mth.floor(z / BLOB_CELL);
         double best = 0.0;
-        for (int i = -1; i <= 1; i++) {
-            for (int j = -1; j <= 1; j++) {
-                for (int k = -1; k <= 1; k++) {
-                    best = Math.max(best, blobDepth(blobAt(cx + i, cy + j, cz + k), wx, wy, wz, shape));
+        Near near = NEAR.get();
+        if (near.cx != cx || near.cy != cy || near.cz != cz) {
+            int n = 0;
+            for (int i = -1; i <= 1; i++) {
+                for (int j = -1; j <= 1; j++) {
+                    for (int k = -1; k <= 1; k++) {
+                        near.blobs[n++] = blobAt(cx + i, cy + j, cz + k);
+                    }
                 }
             }
+            near.cx = cx;
+            near.cy = cy;
+            near.cz = cz;
+        }
+        for (int n = 0; n < 27; n++) {
+            best = Math.max(best, blobDepth(near.blobs[n], wx, wy, wz, shape));
         }
         if (best <= 0.0 || best >= 1.0) {
             return best;
