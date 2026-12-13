@@ -430,7 +430,7 @@ public final class RubinateRealmRenderer {
 		Event primary = pickPrimary(level, now, DRAW_ALTARS);
 		if (primary == null) return false;
 		RealmState state = stateOf(primary, now);
-		return state != null && state.broken() <= 0.0F && state.culled() <= 0.0F && state.progress() >= HOLD_PROGRESS;
+		return state != null && (state == BLACK || (state.broken() <= 0.0F && state.culled() <= 0.0F && state.progress() >= HOLD_PROGRESS));
 	}
 
 	public static boolean drawsAltarItem(BlockPos pos, ItemStack stack) {
@@ -500,7 +500,7 @@ public final class RubinateRealmRenderer {
 		if (level == null) return false;
 		double now = level.getGameTime() + mc.getTimer().getGameTimeDeltaPartialTick(false);
 		Event primary = drawnPrimary(level, now);
-		return primary != null && brokenCountOf(primary, now) < breaksOf(primary);
+		return primary != null && (primary.mode == RubinateRealmPayload.MODE_RITUAL || brokenCountOf(primary, now) < breaksOf(primary));
 	}
 	public static boolean hidesLateLayers() {
 
@@ -1044,10 +1044,25 @@ public final class RubinateRealmRenderer {
 	}
 	private record RealmState(float progress, float culled, float broken, float occupancy, float fill) {
 	}
+	private static final RealmState BLACK = new RealmState(1.0F, TOTAL_LAYERS, 8.0F, 1.0F, 1.0F);
+	private static final double BLACK_HOLD_TICKS = 40.0;
+	private static final double RETURN_TICKS = 300.0;
+	private static float realmReveal = 1.0F;
+	private static RealmState returningState(double elapsed) {
+		double t = (elapsed - BLACK_HOLD_TICKS) / RETURN_TICKS;
+		if (t <= 0.0) return BLACK;
+		float f = (float) Math.min(t, 1.0);
+		realmReveal = f * f * (3.0F - 2.0F * f);
+		double reach = Math.min(HOLD_PROGRESS / OCCUPANCY_FULL_AT, 1.0);
+		float occupancy = (float) (OCCUPANCY_START * Math.pow(1.0 / OCCUPANCY_START, reach));
+		return new RealmState(HOLD_PROGRESS, 0.0F, 0.0F, occupancy, 0.0F);
+	}
 	private static RealmState stateOf(Event primary, double now) {
+		realmReveal = 1.0F;
+		if (primary.mode == RubinateRealmPayload.MODE_HOLD && primary.fixedProgress >= 1.0F) return returningState(now - primary.start);
 		float progress = progressOf(primary, now);
 		int brokenCount = brokenCountOf(primary, now);
-		if (brokenCount >= breaksOf(primary)) return null;
+		if (brokenCount >= breaksOf(primary)) return primary.mode == RubinateRealmPayload.MODE_RITUAL ? BLACK : null;
 		float culled = Math.round(Math.min(brokenCount, RUNE_BREAKS) * (double) TOTAL_LAYERS / RUNE_BREAKS);
 		if (primary.mode == MODE_POCKETWATCH && now - primary.start >= PocketwatchSavePayload.BREAK_TICK) {
 			culled = TOTAL_LAYERS;
@@ -1120,6 +1135,7 @@ public final class RubinateRealmRenderer {
 		shader.safeGetUniform("Progress").set(progress);
 		shader.safeGetUniform("Culled").set(culled);
 		shader.safeGetUniform("Broken").set(shaderBroken);
+		shader.safeGetUniform("Veil").set(1.0F - realmReveal);
 		shader.safeGetUniform("NullDepth").set(RealmNull.depth(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)));
 		RealmNullSky.apply(shader);
 		shader.safeGetUniform("ExtraLite").set(RNConfig.realmLiteExtraRunes ? 1.0F : 0.0F);
@@ -1201,6 +1217,7 @@ public final class RubinateRealmRenderer {
 	}
 	private static boolean runningAt(Event event, double now) {
 		if (event.mode == RubinateRealmPayload.MODE_HOLD) return true;
+		if (event.mode == RubinateRealmPayload.MODE_RITUAL) return now - event.start < event.duration;
 		double ramp = event.mode == RubinateRealmPayload.MODE_COLLAPSE ? 0.0 : event.duration - TAIL_TICKS;
 		return now - event.start < ramp + (breaksOf(event) - 1) * spacingOf(event);
 	}

@@ -88,6 +88,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	private static final double BOUNDARY_VIEW_RANGE = 48.0;
 	private static final int BOUNDARY_GLYPHS_PER_TICK = 8;
 	private static final int REALM_BLACK_TICKS = 30;
+	private static final int REALM_BLACK_SHOW_TICKS = 3;
 	private static final int REALM_LOCK_GRACE = 3;
 	private static final String KEY_NOT_READY = "message.rubinated_nether.hyperrubination_not_ready";
 	private static final String KEY_NEEDS_OMEN = "message.rubinated_nether.hyperrubination_needs_omen";
@@ -168,6 +169,15 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	}
 
 	private static final Map<UUID, RealmAnchor> FORCED = new ConcurrentHashMap<>();
+
+	public static void resumeRealm(ServerPlayer player) {
+		UUID id = player.getUUID();
+		RealmLock lock = REALM_LOCKS.get(id);
+		RealmAnchor anchor = REALM_ANCHORS.get(id);
+		if (lock == null || anchor == null || lock.until() != Long.MAX_VALUE) return;
+		if (!lock.dimension().equals(player.level().dimension())) return;
+		PacketDistributor.sendToPlayer(player, RubinateRealmPayload.hold(anchor.pos(), anchor.dimension(), player.level().getGameTime()));
+	}
 
 	public static boolean forceEnter(ServerPlayer player) {
 		if (isRealmLocked(player)) return false;
@@ -417,7 +427,9 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 				}
 			}
 		} else if (this.ritualTicksLeft == REALM_BLACK_TICKS) {
-			this.holdParticipantsInRealm(level, pos);
+			this.holdParticipantsInRealm(level, pos, false);
+		} else if (this.ritualTicksLeft == REALM_BLACK_SHOW_TICKS) {
+			this.holdParticipantsInRealm(level, pos, true);
 		}
 		if (this.ritualTicksLeft > 0 && this.ritualTicksLeft % VALIDATE_INTERVAL == 0 && !this.isRitualStillValid(level, pos)) {
 			this.collapseRitual(level, pos);
@@ -821,7 +833,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		this.syncToClients();
 	}
 
-	private void holdParticipantsInRealm(ServerLevel level, BlockPos pos) {
+	private void holdParticipantsInRealm(ServerLevel level, BlockPos pos, boolean showBlack) {
 		for (UUID id : this.participants) {
 			ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
 			if (player == null || player.level() != level || !this.ownsRealm(id) || !isRealmMember(player)) {
@@ -829,7 +841,9 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 				continue;
 			}
 			REALM_LOCKS.put(id, new RealmLock(level.dimension(), Long.MAX_VALUE));
-			PacketDistributor.sendToPlayer(player, RubinateRealmPayload.hold(pos, level.dimension(), level.getGameTime()));
+			if (showBlack) {
+				PacketDistributor.sendToPlayer(player, RubinateRealmPayload.hold(pos, level.dimension(), level.getGameTime()));
+			}
 		}
 	}
 

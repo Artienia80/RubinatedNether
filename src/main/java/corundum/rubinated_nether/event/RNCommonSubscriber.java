@@ -372,6 +372,7 @@ public class RNCommonSubscriber {
     public static void syncConfigOnLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
             PacketDistributor.sendToPlayer(sp, ConfigSync.snapshot());
+            RubinationAltarBlockEntity.resumeRealm(sp);
         }
     }
 }

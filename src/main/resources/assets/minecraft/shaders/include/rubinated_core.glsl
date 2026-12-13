@@ -548,9 +548,7 @@ float dotVal(vec3 p, int layer, float k, float G) {
 }
 
 vec3 rubinatedBackground(vec3 d) {
-    float gb = 1.0 / (12.0 * PIX);
-    ivec3 bc = ivec3(floor(d * gb));
-    return BASE * (0.3 + 0.35 * rnd(hash3(uint(bc.x), uint(bc.y), uint(bc.z), BG)));
+    return BASE * 0.475;
 }
 
 float runeValueFastRaw(vec3 d, int layer, float occ, uint salt) {

@@ -10,6 +10,7 @@ uniform float Pass;
 uniform float Progress;
 uniform float Culled;
 uniform float Broken;
+uniform float Veil;
 uniform float NullDepth;
 uniform float NullFieldOn;
 uniform sampler2D NullField;
@@ -145,6 +146,10 @@ void main() {
         outDepth = before;
     }
     color *= nullVoidK();
+    if (Broken >= 8.0) {
+        color = vec3(0.0);
+    }
+    color *= 1.0 - Veil;
     fragColor = vec4(color, 1.0);
     if (Post > 0.5) {
         outDepth = 1.0;
