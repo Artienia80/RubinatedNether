@@ -108,20 +108,33 @@ float nullSelf(float own) {
     return own * smoothstep(0.55, 0.95, own);
 }
 
+float NK_RUNE = 1.0;
+float NK_DOT = 1.0;
+float NK_HAZE = 1.0;
+float NK_VOID = 1.0;
+
+void setNullDepth(float v) {
+    NULLD = v;
+    NK_RUNE = 1.0 - smoothstep(0.10, 0.50, v);
+    NK_DOT = 1.0 - smoothstep(0.35, 0.88, v);
+    NK_HAZE = 1.0 - smoothstep(0.50, 0.97, v);
+    NK_VOID = 1.0 - smoothstep(0.60, 0.995, v);
+}
+
 float nullRuneK() {
-    return 1.0 - smoothstep(0.10, 0.50, NULLD);
+    return NK_RUNE;
 }
 
 float nullDotK() {
-    return 1.0 - smoothstep(0.35, 0.88, NULLD);
+    return NK_DOT;
 }
 
 float nullHazeK() {
-    return 1.0 - smoothstep(0.50, 0.97, NULLD);
+    return NK_HAZE;
 }
 
 float nullVoidK() {
-    return 1.0 - smoothstep(0.60, 0.995, NULLD);
+    return NK_VOID;
 }
 
 float PIX;
@@ -409,12 +422,36 @@ float guideCap(float theta) {
     return smoothstep(0.03, 0.2, theta) * smoothstep(0.03, 0.2, 3.14159265 - theta);
 }
 
-float guideRing(vec3 d) {
-    float c = clamp(dot(d, GT), -0.999999, 0.999999);
-    float u = 0.5 * log((1.0 - c) / (1.0 + c));
-    float ph = fract(GUIDE_FREQ * u + GuidePhase);
+vec3 GK_D = vec3(0.0);
+vec3 GK_T = vec3(0.0);
+bool GK_R = false;
+bool GK_W = false;
+float GK_C = 0.0;
+float GK_U = 0.0;
+float GK_RING = 0.0;
+vec3 GK_WARP = vec3(0.0);
+
+void guideBase(vec3 d) {
+    if (GK_R && d == GK_D && GT == GK_T) {
+        return;
+    }
+    GK_R = true;
+    GK_W = false;
+    GK_D = d;
+    GK_T = GT;
+    GK_C = clamp(dot(d, GT), -0.999999, 0.999999);
+    GK_U = 0.5 * log((1.0 - GK_C) / (1.0 + GK_C));
+    float ph = fract(GUIDE_FREQ * GK_U + GuidePhase);
     float h = smoothstep(0.0, 0.08, ph) * exp(-4.0 * ph);
-    return Guide.w * guideCap(acos(c)) * h;
+    GK_RING = Guide.w * guideCap(acos(GK_C)) * h;
+}
+
+float guideRing(vec3 d) {
+    if (Guide.w <= 0.0) {
+        return 0.0;
+    }
+    guideBase(d);
+    return GK_RING;
 }
 
 float guideGain(vec3 d) {
@@ -426,17 +463,21 @@ vec3 guideGlow(vec3 d) {
 }
 
 vec3 guideWarp(vec3 d) {
-    float c = clamp(dot(d, GT), -0.999999, 0.999999);
-    float u = 0.5 * log((1.0 - c) / (1.0 + c));
-    float bt = u / GUIDE_BAND;
-    float bf = floor(bt);
-    float uq = (bf + smoothstep(0.2, 0.8, bt - bf)) * GUIDE_BAND;
-    float ph = fract(GUIDE_FREQ * uq + GuidePhase);
-    float h = smoothstep(0.0, 0.25, ph) * (1.0 - ph) * (1.0 - ph);
-    float f = exp(GUIDE_AMP * Guide.w * guideCap(2.0 * atan(exp(uq))) * h);
-    float f2 = f * f;
-    float inv = 1.0 / ((1.0 + c) + f2 * (1.0 - c));
-    return normalize((GT * ((1.0 + c) - f2 * (1.0 - c)) + (d - c * GT) * (2.0 * f)) * inv);
+    guideBase(d);
+    if (!GK_W) {
+        GK_W = true;
+        float c = GK_C;
+        float bt = GK_U / GUIDE_BAND;
+        float bf = floor(bt);
+        float uq = (bf + smoothstep(0.2, 0.8, bt - bf)) * GUIDE_BAND;
+        float ph = fract(GUIDE_FREQ * uq + GuidePhase);
+        float h = smoothstep(0.0, 0.25, ph) * (1.0 - ph) * (1.0 - ph);
+        float f = exp(GUIDE_AMP * Guide.w * guideCap(2.0 * atan(exp(uq))) * h);
+        float f2 = f * f;
+        float inv = 1.0 / ((1.0 + c) + f2 * (1.0 - c));
+        GK_WARP = normalize((GT * ((1.0 + c) - f2 * (1.0 - c)) + (d - c * GT) * (2.0 * f)) * inv);
+    }
+    return GK_WARP;
 }
 #endif
 
@@ -602,6 +643,9 @@ float runeValueFast(vec3 d, int layer, float occ, uint salt) {
 }
 
 float hazeSample(vec3 d, int hi, vec4 sp, float k0, float k1) {
+    if (NK_HAZE <= 0.0 && NK_DOT <= 0.0) {
+        return 0.0;
+    }
     float haze = 0.0;
     if (k0 > 0.0 || k1 > 0.0) {
         vec3 a = AXIS[hi];
@@ -661,6 +705,9 @@ float dotValFast(vec3 p, int layer, float k, float G) {
 }
 
 float fastHazeAt(vec3 d, int g) {
+    if (NK_HAZE <= 0.0 && NK_DOT <= 0.0) {
+        return 0.0;
+    }
     int hi = FAST_HAZE[g];
     float k = SCALE[hi];
     vec3 a = AXIS[hi];

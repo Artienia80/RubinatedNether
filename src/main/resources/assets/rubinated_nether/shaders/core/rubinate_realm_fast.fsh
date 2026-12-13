@@ -93,7 +93,7 @@ void main() {
     NO_DOTS = Broken >= 6.0;
     PIX = 2.0 * BaseTan / ScreenSize.y;
     vec3 d = normalize(mat3(InvViewMat) * ray);
-    NULLD = max(NullFieldOn > 0.5 ? nullDepthAlong(NullField, NullCamera, d) : 0.0, nullSelf(NullDepth));
+    setNullDepth(max(NullFieldOn > 0.5 ? nullDepthAlong(NullField, NullCamera, d) : 0.0, nullSelf(NullDepth)));
 
     vec3 color = rubinatedBackground(d);
     GT = Guide.xyz;
