@@ -1,5 +1,7 @@
 package corundum.rubinated_nether.content.items;
 
+import corundum.rubinated_nether.compat.vista.VistaCompat;
+import corundum.rubinated_nether.compat.vista.VistaRunicCassette;
 import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNDataComponents;
 import corundum.rubinated_nether.content.RNItems;
@@ -68,6 +70,9 @@ public final class Hyperrubination {
 		}
 		if (stack.getItem() instanceof StrongboxBlockItem) {
 			return new ItemStack(RNItems.SEXTANT.get());
+		}
+		if (VistaCompat.isLoaded()) {
+			return VistaRunicCassette.hyperrubinated(stack);
 		}
 		return ItemStack.EMPTY;
 	}

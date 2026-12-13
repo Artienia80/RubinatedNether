@@ -343,6 +343,9 @@ public class RNClientSubscriber {
         event.registerBlockEntityRenderer(RNBlockEntities.RUBINATION_ALTAR.get(), RubinationAltarRenderer::new);
         event.registerBlockEntityRenderer(RNBlockEntities.RUBINATE_ESSENCE.get(), RubinateEssenceRenderer::new);
         event.registerBlockEntityRenderer(RNBlockEntities.WAYSTONE.get(), WaystoneRenderer::new);
+        if (corundum.rubinated_nether.compat.vista.VistaCompat.isLoaded()) {
+            corundum.rubinated_nether.compat.vista.VistaClientCompat.registerRenderers(event);
+        }
         event.registerEntityRenderer(RNEntityCreator.BRONZE_SHOT.get(), BronzeShotProjectileRenderer::new);
         event.<Boat>registerEntityRenderer(RNEntityCreator.PETRIFIED_BOAT.get(), context -> new PetrifiedBoatRenderer(context, false));
         event.<Boat>registerEntityRenderer(RNEntityCreator.PETRIFIED_CHEST_BOAT.get(), context -> new PetrifiedBoatRenderer(context, true));

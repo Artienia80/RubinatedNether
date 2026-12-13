@@ -43,7 +43,8 @@ public class SelectedItemNameHandler {
         if (gui.toolHighlightTimer <= 0 || stack.isEmpty()) return;
         if (mc.gameMode == null || mc.gameMode.getPlayerMode() == GameType.SPECTATOR) return;
         boolean hiddenPassword = StrongboxPasswordText.isSealed(stack);
-        if (!hiddenPassword) {
+        boolean runicCassette = !hiddenPassword && RubinatedTextRenderer.isRunicCassette(stack);
+        if (!hiddenPassword && !runicCassette) {
             if (!RubinatedTextRenderer.useRubinatedLang()) return;
             if (!RubinatedTextRenderer.isRubinated(stack)) return;
             if (stack.has(DataComponents.CUSTOM_NAME)) return;
@@ -57,6 +58,8 @@ public class SelectedItemNameHandler {
         Component tip;
         if (hiddenPassword) {
             tip = stack.getHighlightTip(StrongboxPasswordText.styledName(stack));
+        } else if (runicCassette) {
+            tip = stack.getHighlightTip(RubinatedTextRenderer.runicCassetteName());
         } else {
             MutableComponent name = Component.empty()
                     .append(stack.getHoverName())

@@ -116,6 +116,11 @@ public class RubinatedTextRenderer {
 
         restyleCurseLines(stack, lines);
 
+        if (isRunicCassette(stack)) {
+            lines.set(0, runicCassetteName());
+            return;
+        }
+
         if (!isRubinated(stack)) return;
 
         boolean useRubin = useRubinatedLang();
@@ -188,6 +193,24 @@ public class RubinatedTextRenderer {
             });
         }
         return texts;
+    }
+
+    public static boolean isRunicCassette(ItemStack stack) {
+        return !stack.isEmpty()
+                && !stack.has(DataComponents.CUSTOM_NAME)
+                && corundum.rubinated_nether.compat.vista.VistaCompat.isLoaded()
+                && corundum.rubinated_nether.compat.vista.VistaRunicCassette.isRunic(stack);
+    }
+
+    public static MutableComponent runicCassetteName() {
+        String key = "item.rubinated_nether.rubinated_cassette";
+        MutableComponent name;
+        if (useRubinatedLang()) {
+            name = Component.literal(applySubs(getEnglishOrFallback(key))).withStyle(Style.EMPTY.withFont(RUBIN_FONT));
+        } else {
+            name = Component.translatable(key);
+        }
+        return name.withStyle(RNRarity.RUBINATED_NETHER_RUBY.get().getStyleModifier());
     }
 
     public static boolean isRubinated(ItemStack stack) {

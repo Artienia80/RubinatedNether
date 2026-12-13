@@ -16,6 +16,8 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import corundum.rubinated_nether.compat.vista.VistaCompat;
+import corundum.rubinated_nether.compat.vista.VistaTvRubination;
 import net.minecraft.world.level.block.JukeboxBlock;
 import net.minecraft.world.level.block.entity.BrushableBlockEntity;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
@@ -395,6 +397,13 @@ public class RubinationConverter {
         }
     }
 
+    private static void replaceTvCassettes(Level level, BlockPos altarPos) {
+        if (level.isClientSide || !VistaCompat.isLoaded()) return;
+        for (BlockPos tvPos : VistaTvRubination.replaceCassettes(level, altarPos)) {
+            playJukeboxReplacementEffects(level, altarPos, tvPos);
+        }
+    }
+
     private static void playJukeboxReplacementEffects(Level level, BlockPos altarPos, BlockPos jukeboxPos) {
         if (level.isClientSide) return;
 
@@ -439,6 +448,7 @@ public class RubinationConverter {
 
     public static void RubinateAreaKey(Level level, BlockPos altarPos) {
         replaceJukeboxDiscs(level, altarPos);
+        replaceTvCassettes(level, altarPos);
         applyConversions(level, altarPos, buildResonanceRules(level, false));
     }
 }

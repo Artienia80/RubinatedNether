@@ -48,3 +48,10 @@ enumExtensions = "META-INF/enumextensions.json"
 	versionRange="[0,)"
 	ordering="NONE"
 	side="BOTH"
+
+[[dependencies.rubinated_nether]]
+	modId="vista"
+	type="optional"
+	versionRange="[1.21.1-6.0.0,)"
+	ordering="AFTER"
+	side="BOTH"

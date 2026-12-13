@@ -1090,5 +1090,6 @@
   "advancement_process.rubinated_nether.fate": "Fate of the Rubinators",
   "advancement_process.rubinated_nether.legacy": "Legacy of the Rubinators",
   "advancement_process.rubinated_nether.progress": "%1$s (%2$s/%3$s)",
-  "cassette_tape.rubinated_nether.rubinate_runes.tooltip": "Runic Rubination"
+  "cassette_tape.rubinated_nether.rubinate_runes.tooltip": "Runic Rubination",
+  "item.rubinated_nether.rubinated_cassette": "Rubinated Cassette"
 }

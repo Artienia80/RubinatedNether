@@ -157,6 +157,26 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 		return drawnLast.contains(key) && level.getBlockState(neighbor).is(self);
 	}
 
+	public static void renderScreen(PoseStack poseStack, MultiBufferSource bufferSource, float x0, float y0, float x1, float y1, int overlay) {
+		boolean pack = frameValid ? framePack : ShaderHelper.isShaderPackInUse();
+		VertexConsumer consumer = bufferSource.getBuffer(frameValid ? frameType : renderType());
+		PoseStack.Pose pose = poseStack.last();
+		float progress = pack ? portalProgress() : 0.0F;
+		float[][] corners = {{x0, y1}, {x1, y1}, {x1, y0}, {x0, y0}};
+		for (int i = 0; i < 4; i++) {
+			if (pack) {
+				consumer.addVertex(pose, corners[i][0], corners[i][1], 0.0F)
+						.setColor(PACK_RED, PACK_GREEN, PACK_BLUE, 1.0F)
+						.setUv(PACK_UV[i][0] + progress, PACK_UV[i][1] + progress)
+						.setOverlay(overlay)
+						.setLight(LightTexture.FULL_BRIGHT)
+						.setNormal(pose, 0.0F, 0.0F, -1.0F);
+			} else {
+				consumer.addVertex(pose, corners[i][0], corners[i][1], 0.0F);
+			}
+		}
+	}
+
 	private static boolean cameraInside(BlockPos pos) {
 		return camX > pos.getX() && camX < pos.getX() + 1
 				&& camY > pos.getY() && camY < pos.getY() + 1
