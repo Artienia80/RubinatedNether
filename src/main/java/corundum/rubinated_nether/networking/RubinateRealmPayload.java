@@ -14,6 +14,7 @@ public record RubinateRealmPayload(BlockPos altar, ResourceKey<Level> dimension,
     public static final int MODE_RITUAL = 0;
     public static final int MODE_HOLD = 1;
     public static final int MODE_COLLAPSE = 2;
+    public static final int MODE_RESET = 4;
     public static final int COLLAPSE_DURATION = 31;
 
     public static final Type<RubinateRealmPayload> TYPE = new Type<>(RubinatedNether.id("rubinate_realm"));
@@ -41,6 +42,10 @@ public record RubinateRealmPayload(BlockPos altar, ResourceKey<Level> dimension,
     /** Plays the breaking animation from whatever the realm currently looks like. */
     public static RubinateRealmPayload collapse(BlockPos altar, ResourceKey<Level> dimension, long startTime) {
         return new RubinateRealmPayload(altar, dimension, startTime, COLLAPSE_DURATION, MODE_COLLAPSE);
+    }
+
+    public static RubinateRealmPayload reset() {
+        return new RubinateRealmPayload(BlockPos.ZERO, Level.OVERWORLD, 0L, 0, MODE_RESET);
     }
 
     public boolean isCancel() {

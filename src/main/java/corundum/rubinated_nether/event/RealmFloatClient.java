@@ -164,6 +164,17 @@ public class RealmFloatClient {
     }
 
     @SubscribeEvent
+    public static void onPlayerReplaced(ClientPlayerNetworkEvent.Clone event) {
+        RealmFloat.setClientFloating(false);
+        RealmCompression.reset();
+        RealmNull.reset();
+        applied = false;
+        stride = 0.0;
+        forwardInput = 0.0F;
+        strafeInput = 0.0F;
+    }
+
+    @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         RealmFloat.setClientFloating(false);
         RealmCompression.reset();

@@ -7,6 +7,7 @@ import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RubinousOmen;
 import corundum.rubinated_nether.content.blocks.RubinateEssenceBlock;
 import corundum.rubinated_nether.content.blocks.entities.RubinateEssenceBlockEntity;
+import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -48,17 +49,25 @@ public class RubinateEssenceRenderer implements BlockEntityRenderer<RubinateEsse
 		return player != null && RubinousOmen.hasOmen(player);
 	}
 
+	public static boolean seesEssenceAt(RubinationAltarBlockEntity altar) {
+		Player player = Minecraft.getInstance().player;
+		return player != null && altar.ownsEssence(player.getUUID());
+	}
+
 	@Override
 	public void render(RubinateEssenceBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
 		if (!seesEssence()) return;
 		if (RubinateRealmRenderer.altarItemDrawnByRealm(blockEntity.getBlockPos())) return;
+		draw(poseStack, bufferSource, blockEntity.getBlockPos(), 0.0, blockEntity.getBlockState(), blockEntity.getLevel() == null ? 0L : blockEntity.getLevel().getGameTime());
+	}
+
+	public static void draw(PoseStack poseStack, MultiBufferSource bufferSource, BlockPos pos, double yOffset, BlockState state, long gameTime) {
 		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-		BlockPos pos = blockEntity.getBlockPos();
 		float yaw = (float) Math.atan2(camera.x - (pos.getX() + 0.5), camera.z - (pos.getZ() + 0.5));
-		Frame frame = frame(blockEntity.getBlockState(), blockEntity.getLevel() == null ? 0L : blockEntity.getLevel().getGameTime());
+		Frame frame = frame(state, gameTime);
 		VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
 		poseStack.pushPose();
-		poseStack.translate(0.5, 0.0, 0.5);
+		poseStack.translate(0.5, yOffset, 0.5);
 		poseStack.mulPose(Axis.YP.rotation(yaw));
 		PoseStack.Pose pose = poseStack.last();
 		int light = LightTexture.FULL_BRIGHT;

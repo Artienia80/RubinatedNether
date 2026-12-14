@@ -316,6 +316,11 @@ public final class RubinateRealmRenderer {
 
 	public static void handle(RubinateRealmPayload payload) {
 		activeVersion++;
+		if (payload.mode() == RubinateRealmPayload.MODE_RESET) {
+			ACTIVE.clear();
+			releaseTarget();
+			return;
+		}
 		Minecraft mc = Minecraft.getInstance();
 		ClientLevel level = mc.level;
 		Event previous = null;
@@ -1460,6 +1465,10 @@ public final class RubinateRealmRenderer {
 				if (headHas(head, headSize, key)) continue;
 				head[headSize++] = key;
 				collectPosition(level, out, pos, essence, seesEssence, flat);
+			}
+			if (level.getBlockEntity(altar) instanceof corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity altarEntity
+					&& RubinateEssenceRenderer.seesEssenceAt(altarEntity)) {
+				out.add(new Forced(essence, altar.above(), LightTexture.FULL_BRIGHT));
 			}
 		}
 		for (BlockPos pos : IMMUNE_BLOCKS) {

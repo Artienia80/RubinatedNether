@@ -9,7 +9,6 @@ import corundum.rubinated_nether.utils.RealmAnchors;
 import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.utils.RealmPresence;
 import corundum.rubinated_nether.content.RNParticleTypes;
-import corundum.rubinated_nether.content.RubinousOmen;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RunestoneBlockEntity;
 import corundum.rubinated_nether.content.items.Hyperrubination;
@@ -178,28 +177,29 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 					level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.6F, 1.0F);
 				}
 				return InteractionResult.CONSUME;
-			case ESSENCE:
-				ItemStack inHand = player.getItemInHand(hand);
-				boolean offering = !inHand.isEmpty()
-						&& (PocketwatchItem.isBroken(inHand)
-						|| inHand.is(RNTags.Items.REALM_INPUT)
-						|| (level instanceof ServerLevel sl && Hyperrubination.isEligible(sl.registryAccess(), inHand)));
-				if (!offering) {
-					if (!RubinousOmen.hasOmen(player)) {
-						return InteractionResult.PASS;
-					}
-					ItemStack essence = altar.removeEssence();
-					if (!essence.isEmpty()) {
-						player.getInventory().placeItemBackInInventory(essence);
-					}
-					return InteractionResult.CONSUME;
-				}
-				break;
 			default:
 				break;
 		}
 
 		ItemStack held = player.getItemInHand(hand);
+		if (player instanceof ServerPlayer owner && altar.ownsEssence(owner.getUUID())) {
+			boolean offering = !held.isEmpty()
+					&& (PocketwatchItem.isBroken(held)
+					|| held.is(RNTags.Items.REALM_INPUT)
+					|| (level instanceof ServerLevel sl && Hyperrubination.isEligible(sl.registryAccess(), held)));
+			if (!offering) {
+				if (owner.isShiftKeyDown()) {
+					ItemStack essence = altar.removeEssence(owner);
+					if (!essence.isEmpty()) {
+						owner.getInventory().placeItemBackInInventory(essence);
+					}
+					return InteractionResult.CONSUME;
+				}
+				if (altar.enterRealm(owner)) {
+					return InteractionResult.CONSUME;
+				}
+			}
+		}
 		if (held.isEmpty() || !(player instanceof ServerPlayer serverPlayer) || !(level instanceof ServerLevel serverLevel)) {
 			return InteractionResult.PASS;
 		}
@@ -207,6 +207,9 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 		if (held.is(RNTags.Items.REALM_INPUT)) {
 			if (altar.getRitualState() != RubinationAltarBlockEntity.RitualState.EMPTY) {
 				return InteractionResult.PASS;
+			}
+			if (altar.ownsEssence(serverPlayer.getUUID())) {
+				return InteractionResult.CONSUME;
 			}
 			String refusal = altar.giveEssence(serverPlayer, held);
 			if (refusal != null) {
@@ -219,7 +222,7 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 			return InteractionResult.CONSUME;
 		}
 
-		if (Hyperrubination.isConversionInput(held) && altar.getRitualState() != RubinationAltarBlockEntity.RitualState.ESSENCE) {
+		if (Hyperrubination.isConversionInput(held) && !altar.ownsEssence(serverPlayer.getUUID())) {
 			return InteractionResult.PASS;
 		}
 

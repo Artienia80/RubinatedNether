@@ -4,6 +4,7 @@ import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNEffects;
 import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.networking.RealmFloatPayload;
+import corundum.rubinated_nether.networking.RubinateRealmPayload;
 import corundum.rubinated_nether.utils.RealmAnchors;
 import corundum.rubinated_nether.utils.RealmField;
 import corundum.rubinated_nether.utils.RealmIsolation;
@@ -167,6 +168,15 @@ public class RealmIsolationHandler {
         if (event.isWasDeath()) {
             RealmPresence.clear(event.getEntity());
         }
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || RealmPresence.isIn(player)) {
+            return;
+        }
+        PacketDistributor.sendToPlayer(player, new RealmFloatPayload(false));
+        PacketDistributor.sendToPlayer(player, RubinateRealmPayload.reset());
     }
 
     private static void syncVisibility(ServerPlayer player, Object from, Object to) {

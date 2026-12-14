@@ -47,6 +47,7 @@ public final class RealmPresence {
             // Left the dimension the realm was entered in
             PRESENT.remove(player.getUUID(), entry);
             clearTag(serverPlayer);
+            PacketDistributor.sendToPlayer(serverPlayer, RubinateRealmPayload.cancel(entry.origin(), entry.dimension()));
         }
         return false;
     }
@@ -65,7 +66,7 @@ public final class RealmPresence {
 
     /** With announce false the caller is already playing its own realm animation (the hyperrubination ritual). */
     public static boolean enter(ServerPlayer player, BlockPos origin, boolean announce) {
-        if (isIn(player)) return false;
+        if (!player.isAlive() || isIn(player)) return false;
         ServerLevel level = player.serverLevel();
         Entry entry = new Entry(level.dimension(), origin.immutable());
         PRESENT.put(player.getUUID(), entry);

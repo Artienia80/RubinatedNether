@@ -5,13 +5,11 @@ import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.client.render.RubinateEssenceRenderer;
 import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.content.RubinousOmen;
-import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RubinateEssenceBlockEntity;
 import corundum.rubinated_nether.content.items.Hyperrubination;
 import corundum.rubinated_nether.content.items.PocketwatchItem;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -20,7 +18,6 @@ import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -159,34 +156,7 @@ public class RubinateEssenceBlock extends Block implements LiquidBlockContainer,
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        if (!(context.getLevel().getBlockEntity(context.getClickedPos().below()) instanceof RubinationAltarBlockEntity altar)) {
-            return null;
-        }
-        Player player = context.getPlayer();
-        String refusal = altar.essenceRefusal(player);
-        if (refusal != null) {
-            if (player != null && !context.getLevel().isClientSide) {
-                player.displayClientMessage(Component.translatable(refusal), true);
-            }
-            return null;
-        }
-        return this.defaultBlockState();
-    }
-
-    @Override
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-        super.setPlacedBy(level, pos, state, placer, stack);
-        if (!(level instanceof ServerLevel serverLevel)) return;
-        if (level.getBlockEntity(pos.below()) instanceof RubinationAltarBlockEntity altar) {
-            Player giver = placer instanceof Player player ? player : null;
-            if (!altar.acceptEssence(giver)) {
-                dissipate(serverLevel, pos);
-            }
-            return;
-        }
-        if (placer instanceof Player player && !RubinousOmen.hasOmen(player)) {
-            dissipate(serverLevel, pos);
-        }
+        return null;
     }
 
     @Override
@@ -208,21 +178,13 @@ public class RubinateEssenceBlock extends Block implements LiquidBlockContainer,
         return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
     }
 
-    /** Right clicking a flame takes it; one on an altar also collapses the realm. */
+    /** Right clicking a flame takes it. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (!RubinousOmen.hasOmen(player)) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
-        ItemStack essence;
-        if (level.getBlockEntity(pos.below()) instanceof RubinationAltarBlockEntity altar && altar.isHoldingEssence()) {
-            essence = altar.removeEssence();
-        } else {
-            essence = new ItemStack(this);
-            level.removeBlock(pos, false);
-        }
-        if (!essence.isEmpty()) {
-            player.getInventory().placeItemBackInInventory(essence);
-        }
+        level.removeBlock(pos, false);
+        player.getInventory().placeItemBackInInventory(new ItemStack(this));
         return InteractionResult.CONSUME;
     }
 
