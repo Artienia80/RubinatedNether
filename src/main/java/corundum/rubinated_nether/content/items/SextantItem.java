@@ -4,7 +4,6 @@ import corundum.rubinated_nether.content.RNDataComponents;
 import corundum.rubinated_nether.content.RNRarity;
 import corundum.rubinated_nether.content.blocks.WaystoneBlock;
 import corundum.rubinated_nether.content.blocks.WaystoneChunkLoader;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
@@ -59,20 +58,12 @@ public class SextantItem extends BundleItem {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        SextantData data = dataOf(stack);
-        List<ItemStack> items = stack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY).itemCopyStream().toList();
-        for (int i = 0; i < items.size(); i++) {
-            boolean selected = i == data.selected();
-            tooltip.add(Component.literal(selected ? "> " : "  ")
-                    .append(items.get(i).getHoverName())
-                    .withStyle(selected ? ChatFormatting.WHITE : ChatFormatting.GRAY));
-        }
     }
 
     @Override
     public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
         List<ItemStack> items = stack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY).itemCopyStream().toList();
-        return items.isEmpty() ? Optional.empty() : Optional.of(new SextantTooltip(items));
+        return items.isEmpty() ? Optional.empty() : Optional.of(new SextantTooltip(items, dataOf(stack)));
     }
 
     @Override

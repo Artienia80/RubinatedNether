@@ -5,5 +5,5 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
-public record SextantTooltip(List<ItemStack> items) implements TooltipComponent {
+public record SextantTooltip(List<ItemStack> items, SextantData data) implements TooltipComponent {
 }

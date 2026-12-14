@@ -354,6 +354,7 @@ public class RNClientSubscriber {
     @SubscribeEvent
     public static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(VaseEngravingAtlas.INSTANCE);
+        event.registerReloadListener(corundum.rubinated_nether.client.render.SextantWorldNumbers.INSTANCE);
     }
 
     @SubscribeEvent
