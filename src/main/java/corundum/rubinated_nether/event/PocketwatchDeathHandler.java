@@ -139,9 +139,6 @@ public class PocketwatchDeathHandler {
             return;
         }
         SAVING.put(player.getUUID(), next);
-        if (next == PocketwatchSavePayload.TELEPORT_TICK) {
-            teleportToSpawn(player);
-        }
         if (next == PocketwatchSavePayload.BREAK_TICK) {
             RealmPresence.enter(player, player.blockPosition());
         }

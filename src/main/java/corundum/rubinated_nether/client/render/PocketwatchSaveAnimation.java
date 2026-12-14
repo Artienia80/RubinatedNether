@@ -233,11 +233,6 @@ public class PocketwatchSaveAnimation {
             scale *= 1.0F + 0.18F * jolt;
             x += Mth.sin(since * 5.0F) * jolt * height * 0.015F;
 
-            float flash = Math.max(0.0F, 1.0F - since / 2.5F);
-            if (flash > 0.0F) {
-                int alpha = (int) (flash * 140.0F);
-                graphics.fill(0, 0, width, height, (alpha << 24) | 0xFFFFFF);
-            }
         }
 
         if (t > FADE_START) {

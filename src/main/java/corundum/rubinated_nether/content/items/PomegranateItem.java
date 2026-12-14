@@ -26,12 +26,7 @@ public class PomegranateItem extends Item {
 				RNAdvancementAwards.award(player, "pomegranate_a_day", "trigger");
 			}
 
-			float room = Math.max(0.0F, entity.getMaxHealth() - entity.getHealth());
-			float healed = Math.min(HEAL_AMOUNT, room);
-			if (healed > 0.0F) {
-				entity.heal(healed);
-			}
-			ReapingHandler.grantBonusHealth(entity, HEAL_AMOUNT - healed);
+			entity.heal(HEAL_AMOUNT);
 		}
 
 		return super.finishUsingItem(stack, level, entity);

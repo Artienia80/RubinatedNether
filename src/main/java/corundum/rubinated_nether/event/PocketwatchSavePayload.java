@@ -8,7 +8,6 @@ import net.minecraft.resources.ResourceLocation;
 
 public record PocketwatchSavePayload() implements CustomPacketPayload {
     public static final int BREAK_TICK = 35;
-    public static final int TELEPORT_TICK = 20;
     public static final int REALM_TICKS = 115;
 
     public static final PocketwatchSavePayload INSTANCE = new PocketwatchSavePayload();

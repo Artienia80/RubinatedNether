@@ -260,6 +260,7 @@ public class BrazierBlock extends BaseEntityBlock {
 
                     boolean baptisedRune = baptised.getItem() instanceof RuneItem;
                     boolean baptisedOffering = baptised.is(RNItems.RITUAL_OFFERING.get());
+                    boolean baptisedPomegranate = baptised.is(RNItems.RUBINATED_POMEGRANATE.get());
 
                     if (!player.getInventory().add(baptised)) {
                         player.drop(baptised, false);
@@ -273,6 +274,10 @@ public class BrazierBlock extends BaseEntityBlock {
 
                     if (player instanceof ServerPlayer serverPlayer && baptisedOffering) {
                         RNAdvancementAwards.award(serverPlayer, "baptise_rod", "baptised_rod");
+                    }
+
+                    if (player instanceof ServerPlayer serverPlayer && baptisedPomegranate) {
+                        RNAdvancementAwards.award(serverPlayer, "very_red_diet", "trigger");
                     }
 
                     level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.2F);

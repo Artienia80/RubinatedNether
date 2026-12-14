@@ -376,7 +376,7 @@ public final class RubinateRealmRenderer {
 				payload.mode(), blackHold ? 1.0F : HOLD_PROGRESS);
 		if (previous != null && payload.mode() == RubinateRealmPayload.MODE_RITUAL) {
 			if (previous.mode == RubinateRealmPayload.MODE_HOLD) {
-				started.startProgress = previous.fixedProgress;
+				started.startProgress = isReturning(previous) ? HOLD_PROGRESS : previous.fixedProgress;
 			} else if (previous.mode == RubinateRealmPayload.MODE_RITUAL) {
 				started.startProgress = previous.startProgress;
 			}
