@@ -258,17 +258,20 @@ public class BrazierBlock extends BaseEntityBlock {
                         stack.shrink(1);
                     }
 
+                    boolean baptisedRune = baptised.getItem() instanceof RuneItem;
+                    boolean baptisedOffering = baptised.is(RNItems.RITUAL_OFFERING.get());
+
                     if (!player.getInventory().add(baptised)) {
                         player.drop(baptised, false);
                     }
 
                     player.awardStat(RNStats.BAPTISE_ITEM.get());
 
-                    if (player instanceof ServerPlayer serverPlayer && baptised.getItem() instanceof RuneItem) {
+                    if (player instanceof ServerPlayer serverPlayer && baptisedRune) {
                         RNAdvancementAwards.award(serverPlayer, "baptism", "baptised_rune");
                     }
 
-                    if (player instanceof ServerPlayer serverPlayer && baptised.is(RNItems.RITUAL_OFFERING.get())) {
+                    if (player instanceof ServerPlayer serverPlayer && baptisedOffering) {
                         RNAdvancementAwards.award(serverPlayer, "baptise_rod", "baptised_rod");
                     }
 

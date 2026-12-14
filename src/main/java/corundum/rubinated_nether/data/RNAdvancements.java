@@ -89,7 +89,7 @@ public class RNAdvancements extends AdvancementProvider {
 							Component.translatable("advancements.rubinated_nether.rubinated_nether.title"),
 							Component.translatable("advancements.rubinated_nether.rubinated_nether.description"),
 							RubinatedNether.id("textures/block/shrine_stone/shrine_stone_bricks.png"),
-							AdvancementType.TASK, true, false, false)
+							AdvancementType.TASK, true, true, false)
 					.addCriterion("enter_shrine", PlayerTrigger.TriggerInstance.located(LocationPredicate.Builder.inStructure(rubinationShrine)))
 					.save(consumer, RubinatedNether.id("rubinated_nether"), existingFileHelper);
 

@@ -18,7 +18,6 @@
     }
   },
   "display": {
-    "announce_to_chat": false,
     "background": "rubinated_nether:textures/block/shrine_stone/shrine_stone_bricks.png",
     "description": {
       "translate": "advancements.rubinated_nether.rubinated_nether.description"
