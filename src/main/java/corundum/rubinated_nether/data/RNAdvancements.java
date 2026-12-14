@@ -10,6 +10,8 @@ import corundum.rubinated_nether.content.items.MechanicalFuelData;
 import corundum.rubinated_nether.content.items.PocketwatchItem;
 import corundum.rubinated_nether.content.blocks.BronzeStrongboxBlock;
 import corundum.rubinated_nether.content.blocks.GearboxBlock;
+import corundum.rubinated_nether.content.blocks.WaystoneBlock;
+import corundum.rubinated_nether.content.items.SextantData;
 import corundum.rubinated_nether.content.items.Rubination;
 import corundum.rubinated_nether.content.items.RuneCarvingHelper;
 import net.minecraft.advancements.Advancement;
@@ -587,6 +589,80 @@ public class RNAdvancements extends AdvancementProvider {
 									LocationPredicate.Builder.location()
 											.setY(MinMaxBounds.Doubles.atMost(-250314))))
 					.save(consumer, RubinatedNether.id("horizon_not_found"), existingFileHelper);
+
+			ItemStack glintSextantIcon = new ItemStack(RNItems.SEXTANT.get());
+			glintSextantIcon.set(DataComponents.RARITY, RNRarity.RUBINATED_NETHER_RUBY.get());
+			glintSextantIcon.set(RNDataComponents.SEXTANT_DATA.get(), new SextantData(List.of(), 0, true));
+
+			AdvancementHolder longOverdueUpgrade = Advancement.Builder.advancement()
+					.parent(horizonNotFound)
+					.display(RNBlocks.WAYSTONE.get(),
+							Component.translatable("advancements.rubinated_nether.long_overdue_upgrade.title"),
+							Component.translatable("advancements.rubinated_nether.long_overdue_upgrade.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("long_overdue_upgrade",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("long_overdue_upgrade"), existingFileHelper);
+
+			AdvancementHolder bindOneGetFiveFree = Advancement.Builder.advancement()
+					.parent(longOverdueUpgrade)
+					.display(RNItems.SEXTANT.get(),
+							Component.translatable("advancements.rubinated_nether.bind_1_get_5_free.title"),
+							Component.translatable("advancements.rubinated_nether.bind_1_get_5_free.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("bind_1_get_5_free",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("bind_1_get_5_free"), existingFileHelper);
+
+			AdvancementHolder longDistanceMemory = Advancement.Builder.advancement()
+					.parent(bindOneGetFiveFree)
+					.display(WaystoneBlock.rubinatedStack(),
+							Component.translatable("advancements.rubinated_nether.long_distance_memory.title"),
+							Component.translatable("advancements.rubinated_nether.long_distance_memory.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("long_distance_memory",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("long_distance_memory"), existingFileHelper);
+
+			AdvancementHolder areWeThereYet = Advancement.Builder.advancement()
+					.parent(longDistanceMemory)
+					.display(glintSextantIcon,
+							Component.translatable("advancements.rubinated_nether.are_we_there_yet.title"),
+							Component.translatable("advancements.rubinated_nether.are_we_there_yet.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("are_we_there_yet",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("are_we_there_yet"), existingFileHelper);
+
+			AdvancementHolder arduousJourney = Advancement.Builder.advancement()
+					.parent(areWeThereYet)
+					.display(RNBlocks.RUBINATE_ESSENCE.get(),
+							Component.translatable("advancements.rubinated_nether.arduous_journey.title"),
+							Component.translatable("advancements.rubinated_nether.arduous_journey.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("arduous_journey",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("arduous_journey"), existingFileHelper);
 
 			ItemStack chargedWatchIcon = new ItemStack(RNItems.POCKETWATCH.get());
 			chargedWatchIcon.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(1));

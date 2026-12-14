@@ -61,6 +61,15 @@ public final class RNAdvancementProcesses {
 			"repair_pocketwatch"
 	)));
 
+	public static final Process VOYAGE = register(frame("voyage", List.of(
+			"horizon_not_found",
+			"long_overdue_upgrade",
+			"bind_1_get_5_free",
+			"long_distance_memory",
+			"are_we_there_yet",
+			"arduous_journey"
+	)));
+
 	private static Process frame(String name, List<String> members) {
 		return new Process(
 				RubinatedNether.id(name),

@@ -20,6 +20,7 @@ import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.blocks.WaystoneBlock;
 import corundum.rubinated_nether.content.blocks.WaystoneChunkLoader;
 import corundum.rubinated_nether.content.blocks.entities.WaystoneBlockEntity;
+import corundum.rubinated_nether.content.items.SextantData;
 import corundum.rubinated_nether.content.items.SextantItem;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import corundum.rubinated_nether.networking.ConfigSync;
@@ -33,6 +34,7 @@ import corundum.rubinated_nether.networking.RealmSeedPayload;
 import corundum.rubinated_nether.utils.RealmSeed;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import corundum.rubinated_nether.utils.RealmPresence;
+import corundum.rubinated_nether.utils.SextantJourney;
 import corundum.rubinated_nether.networking.RubinateRealmPayload;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmFloat;
@@ -161,7 +163,10 @@ public class RNCommonSubscriber {
         boolean inRealm = event.getLevel().isClientSide ? RealmFloat.isFloating(player) : RealmPresence.isIn(player);
         if (!event.getLevel().isClientSide && player instanceof ServerPlayer serverPlayer) {
             if (inRealm) {
-                RealmPresence.leave(serverPlayer);
+                boolean arrived = SextantJourney.arrives(serverPlayer);
+                if (RealmPresence.leave(serverPlayer) && arrived) {
+                    RNAdvancementAwards.award(serverPlayer, "arduous_journey", "arduous_journey");
+                }
             } else {
                 RealmPresence.enter(serverPlayer, serverPlayer.blockPosition());
             }
@@ -302,7 +307,13 @@ public class RNCommonSubscriber {
                     Player player = ctx.player();
                     ItemStack held = player.getMainHandItem();
                     if (held.getItem() instanceof SextantItem && player.getServer() != null) {
+                        GlobalPos before = SextantItem.dataOf(held).selectedPos().orElse(null);
                         SextantItem.cycle(player.getServer(), held);
+                        SextantData after = SextantItem.dataOf(held);
+                        GlobalPos now = after.selectedPos().orElse(null);
+                        if (after.tracking() && now != null && !now.equals(before) && player instanceof ServerPlayer serverPlayer) {
+                            SextantJourney.onTracking(serverPlayer, now);
+                        }
                     }
                 })
         );

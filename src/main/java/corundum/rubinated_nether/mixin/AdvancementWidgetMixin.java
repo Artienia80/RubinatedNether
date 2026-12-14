@@ -131,6 +131,9 @@ public abstract class AdvancementWidgetMixin {
 		if (isFrame) {
 			width = RNProcessSeams.frameWidth(process, RNProcessSeams.VANILLA_STRIDE);
 		}
+		if (isFrame) {
+			x -= RNProcessSeams.chevronShift(width);
+		}
 		graphics.blitSprite(sprite, x, y, width, height);
 		if (inTab && isFrame && RNProcessSeams.joinsPrevious(process, id, x, y, obtained, RNProcessSeams.VANILLA_STRIDE)) {
 			RNProcessSeams.paintJoint(graphics, x, y, obtained);

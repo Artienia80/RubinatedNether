@@ -113,6 +113,9 @@ public abstract class BetterAdvancementWidgetMixin {
 			// Better Advancements places widgets 32px apart (vanilla: 28), so the frame is drawn 4px wider
 			width = inTab ? RNProcessSeams.frameWidth(process, RNProcessSeams.BETTER_ADVANCEMENTS_STRIDE) : process.frameWidth();
 		}
+		if (isFrame) {
+			x -= RNProcessSeams.chevronShift(width);
+		}
 		graphics.blitSprite(sprite, x, y, width, height);
 		if (inTab && isFrame && RNProcessSeams.joinsPrevious(process, id, x, y, obtained, RNProcessSeams.BETTER_ADVANCEMENTS_STRIDE)) {
 			RNProcessSeams.paintJoint(graphics, x, y, obtained);

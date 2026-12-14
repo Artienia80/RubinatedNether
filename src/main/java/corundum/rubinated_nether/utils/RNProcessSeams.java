@@ -30,6 +30,18 @@ public final class RNProcessSeams {
 	}
 
 	/**
+	 * How far a process frame has to be drawn to the left so the item icon sits in the middle of the chevron.
+	 * The icon is placed for a plain 26px frame (16px item, 5px in), but the chevron is not centred in its 33px
+	 * sprite: its left edge runs from column 1 (top and bottom) to column 4 (the notch), its right edge from
+	 * column 30 to 33 (the point), so its middle is 16.5px in, 3.5px right of the icon's middle at 13px. The
+	 * stretched middle of a wider frame moves the point (but not the notch) by the extra width, so half of
+	 * that is added.
+	 */
+	public static int chevronShift(int frameWidth) {
+		return (int) Math.round(3.5 + (frameWidth - 33) / 2.0);
+	}
+
+	/**
 	 * Records that stage {@code id} was just drawn at screen position (x, y) and returns whether the previous
 	 * stage of the process was drawn directly to its left (same row, one widget away) with the same status.
 	 * Both screens draw a parent before its children, so the previous stage has already been recorded this frame.

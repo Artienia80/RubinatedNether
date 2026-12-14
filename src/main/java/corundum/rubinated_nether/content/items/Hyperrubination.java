@@ -81,6 +81,9 @@ public final class Hyperrubination {
 		if (stack.is(RNTags.Items.GEARBOXES)) {
 			return "craft_pocketwatch";
 		}
+		if (stack.is(Items.LODESTONE)) {
+			return "long_overdue_upgrade";
+		}
 		if (stack.getItem() instanceof StrongboxBlockItem) {
 			return "horizon_not_found";
 		}

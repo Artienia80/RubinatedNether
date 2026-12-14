@@ -4,12 +4,15 @@ import corundum.rubinated_nether.content.RNDataComponents;
 import corundum.rubinated_nether.content.RNRarity;
 import corundum.rubinated_nether.content.blocks.WaystoneBlock;
 import corundum.rubinated_nether.content.blocks.WaystoneChunkLoader;
+import corundum.rubinated_nether.utils.RNAdvancementAwards;
+import corundum.rubinated_nether.utils.SextantJourney;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -112,6 +115,9 @@ public class SextantItem extends BundleItem {
         }
         WaystoneChunkLoader.load(serverLevel, pos);
         apply(serverLevel.getServer(), stack, old, old.bind(target));
+        if (context.getPlayer() instanceof ServerPlayer player) {
+            RNAdvancementAwards.award(player, "bind_1_get_5_free", "bind_1_get_5_free");
+        }
         return InteractionResult.CONSUME;
     }
 
@@ -131,6 +137,10 @@ public class SextantItem extends BundleItem {
             return InteractionResultHolder.consume(stack);
         }
         apply(server, stack, data, data.withTracking(!data.tracking()));
+        SextantData now = dataOf(stack);
+        if (now.tracking() && player instanceof ServerPlayer serverPlayer) {
+            now.selectedPos().ifPresent(pos -> SextantJourney.onTracking(serverPlayer, pos));
+        }
         return InteractionResultHolder.consume(stack);
     }
 

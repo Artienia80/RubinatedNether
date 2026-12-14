@@ -1,0 +1,43 @@
+{
+  "parent": "rubinated_nether:long_overdue_upgrade",
+  "criteria": {
+    "bind_1_get_5_free": {
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "position": {
+                  "y": {
+                    "max": -250314.0
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:location"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.rubinated_nether.bind_1_get_5_free.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "rubinated_nether:sextant"
+    },
+    "title": {
+      "translate": "advancements.rubinated_nether.bind_1_get_5_free.title"
+    }
+  },
+  "requirements": [
+    [
+      "bind_1_get_5_free"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
