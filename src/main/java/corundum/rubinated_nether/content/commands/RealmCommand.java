@@ -2,7 +2,7 @@ package corundum.rubinated_nether.content.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
+import corundum.rubinated_nether.utils.RealmPresence;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -25,7 +25,7 @@ public class RealmCommand {
     private static int run(CommandSourceStack source, Collection<ServerPlayer> players, boolean enter) throws CommandSyntaxException {
         int changed = 0;
         for (ServerPlayer player : players) {
-            boolean done = enter ? RubinationAltarBlockEntity.forceEnter(player) : RubinationAltarBlockEntity.forceExit(player);
+            boolean done = enter ? RealmPresence.enter(player, player.blockPosition()) : RealmPresence.leave(player);
             if (done) {
                 changed++;
             }

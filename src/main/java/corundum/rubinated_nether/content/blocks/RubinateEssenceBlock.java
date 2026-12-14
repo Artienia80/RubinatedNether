@@ -164,7 +164,7 @@ public class RubinateEssenceBlock extends Block implements LiquidBlockContainer,
         }
         Player player = context.getPlayer();
         String refusal = altar.essenceRefusal(player);
-        if (refusal != null && !altar.isOmenRefusal(refusal)) {
+        if (refusal != null) {
             if (player != null && !context.getLevel().isClientSide) {
                 player.displayClientMessage(Component.translatable(refusal), true);
             }

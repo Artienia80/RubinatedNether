@@ -21,13 +21,12 @@ public final class RealmField {
     public static final double LEYLINE_CLEARANCE = 60.0;
     public static final double ANCHOR_CLEARANCE = 64.0;
     public static final double ANCHOR_RAMP = 30.0;
-    private static final long SEED = 0x5DEECE66DL;
 
     private RealmField() {
     }
 
     private static double lattice(int x, int y, int z, int salt) {
-        long h = (x * 0x9E3779B97F4A7C15L) ^ (y * 0xBF58476D1CE4E5B9L) ^ (z * 0xC2B2AE3D27D4EB4FL) ^ (SEED + salt * 0x165667B19E3779F9L);
+        long h = (x * 0x9E3779B97F4A7C15L) ^ (y * 0xBF58476D1CE4E5B9L) ^ (z * 0xC2B2AE3D27D4EB4FL) ^ (RealmSeed.mix() + salt * 0x165667B19E3779F9L);
         h ^= h >>> 32;
         h *= 0xD6E8FEB86659FD93L;
         h ^= h >>> 32;
@@ -56,6 +55,13 @@ public final class RealmField {
     private static final Blob NONE = new Blob(0.0, 0.0, 0.0, -1.0);
     private static final Map<Long, Blob> BLOBS = new ConcurrentHashMap<>();
     private static final int BLOB_CACHE = 20000;
+    private static volatile int generation;
+
+    /** The world seed changed: every blob placed so far is stale. */
+    static void reseed() {
+        generation++;
+        BLOBS.clear();
+    }
 
     // Blobs are generated core-first: each cell may hold one core sphere (radius CORE_MIN..CORE_MAX, heavily
     // biased small) and the blob is a ramp wrapped around it. The core is always full depth, so every blob can expel.
@@ -94,6 +100,7 @@ public final class RealmField {
         int cx = Integer.MIN_VALUE;
         int cy;
         int cz;
+        int gen = -1;
         final Blob[] blobs = new Blob[27];
     }
 
@@ -135,7 +142,8 @@ public final class RealmField {
         int cz = Mth.floor(z / BLOB_CELL);
         double best = 0.0;
         Near near = NEAR.get();
-        if (near.cx != cx || near.cy != cy || near.cz != cz) {
+        int gen = generation;
+        if (near.cx != cx || near.cy != cy || near.cz != cz || near.gen != gen) {
             int n = 0;
             for (int i = -1; i <= 1; i++) {
                 for (int j = -1; j <= 1; j++) {
@@ -147,6 +155,7 @@ public final class RealmField {
             near.cx = cx;
             near.cy = cy;
             near.cz = cz;
+            near.gen = gen;
         }
         for (int n = 0; n < 27; n++) {
             best = Math.max(best, blobDepth(near.blobs[n], wx, wy, wz, shape));

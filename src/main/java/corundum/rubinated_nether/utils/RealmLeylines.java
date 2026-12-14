@@ -44,7 +44,6 @@ public final class RealmLeylines {
     private static final int RADIUS = 3;
     private static final int RADIUS_Y = 2;
     private static final double MAX_EDGE = 2.6 * CELL;
-    private static final long SEED = 0x5DEECE66DL;
     private static final int MAX_TOPOLOGY = 65536;
     private static final int MAX_CACHE = 8192;
     private static final BoundedCache<Long, long[]> TOPOLOGY = new BoundedCache<>(MAX_TOPOLOGY);
@@ -52,6 +51,15 @@ public final class RealmLeylines {
     private static final Edge[] NO_EDGES = new Edge[0];
     private static final BoundedCache<Long, Edge[]> SPURS = new BoundedCache<>(MAX_CACHE);
     private static final BoundedCache<Long, Edge[]> LOCAL = new BoundedCache<>(MAX_CACHE);
+
+    /** The world seed changed: every leyline built so far is stale. */
+    static void reseed() {
+        TOPOLOGY.clear();
+        EDGES.clear();
+        SPURS.clear();
+        LOCAL.clear();
+        lastPrefetch = Long.MIN_VALUE;
+    }
 
     public record Sample(double heat, double away) {
     }
@@ -151,7 +159,7 @@ public final class RealmLeylines {
     }
 
     private static double hash(long a, long b, long c, int salt) {
-        long h = (a * 0x9E3779B97F4A7C15L) ^ (b * 0xC2B2AE3D27D4EB4FL) ^ (c * 0xBF58476D1CE4E5B9L) ^ (SEED + (1000L + salt) * 0x165667B19E3779F9L);
+        long h = (a * 0x9E3779B97F4A7C15L) ^ (b * 0xC2B2AE3D27D4EB4FL) ^ (c * 0xBF58476D1CE4E5B9L) ^ (RealmSeed.mix() + (1000L + salt) * 0x165667B19E3779F9L);
         h ^= h >>> 32;
         h *= 0xD6E8FEB86659FD93L;
         h ^= h >>> 32;

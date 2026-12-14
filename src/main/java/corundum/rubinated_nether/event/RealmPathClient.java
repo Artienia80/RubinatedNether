@@ -8,6 +8,7 @@ import corundum.rubinated_nether.utils.RealmPath;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -44,6 +45,25 @@ public class RealmPathClient {
             }
         }
         return null;
+    }
+
+    /** True while a sextant tracking a waystone in this dimension is in either hand: only then does the player "know the way". */
+    public static boolean isGuided(Player player) {
+        if (player == null) {
+            return false;
+        }
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (!(stack.getItem() instanceof SextantItem)) {
+                continue;
+            }
+            SextantData data = SextantItem.dataOf(stack);
+            Optional<GlobalPos> selected = data.selectedPos();
+            if (data.tracking() && selected.isPresent() && selected.get().dimension() == player.level().dimension()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @SubscribeEvent

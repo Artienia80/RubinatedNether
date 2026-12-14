@@ -6,6 +6,7 @@ import corundum.rubinated_nether.content.RNBlockStateProperties;
 import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.utils.RealmAnchors;
 import corundum.rubinated_nether.content.RNTags;
+import corundum.rubinated_nether.utils.RealmPresence;
 import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.content.RubinousOmen;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
@@ -138,25 +139,19 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 			return InteractionResult.SUCCESS;
 		}
 
+		boolean inRealm = player instanceof ServerPlayer && RealmPresence.isIn(player);
 		if (level.getBlockEntity(pos) instanceof RubinationAltarBlockEntity altar) {
+			if (inRealm && altar.letsOut(player.getItemInHand(hand))) {
+				RealmPresence.leave((ServerPlayer) player);
+				return InteractionResult.CONSUME;
+			}
 			InteractionResult altarResult = useRitualAltar(altar, level, pos, player, hand);
 			if (altarResult != InteractionResult.PASS) {
 				return altarResult;
 			}
 		}
 
-		if (player instanceof ServerPlayer realmPlayer && RubinationAltarBlockEntity.isRealmLocked(realmPlayer)) {
-			if (level.getBlockEntity(pos) instanceof RubinationAltarBlockEntity altar) {
-				boolean empty = altar.getRitualState() == RubinationAltarBlockEntity.RitualState.EMPTY;
-				if (empty && !player.getItemInHand(hand).is(RNTags.Items.REALM_INPUT)) {
-					RubinationAltarBlockEntity.leaveRealm(realmPlayer);
-					return InteractionResult.CONSUME;
-				}
-				InteractionResult realmResult = useRitualAltar(altar, level, pos, player, hand);
-				if (realmResult != InteractionResult.PASS) {
-					return realmResult;
-				}
-			}
+		if (inRealm) {
 			return InteractionResult.CONSUME;
 		}
 
@@ -212,10 +207,6 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 			}
 			String refusal = altar.giveEssence(serverPlayer, held);
 			if (refusal != null) {
-				if (altar.isOmenRefusal(refusal) && !player.getAbilities().instabuild) {
-					held.shrink(1);
-					RubinateEssenceBlock.burst(serverLevel, pos.above());
-				}
 				serverPlayer.displayClientMessage(Component.translatable(refusal), true);
 				return InteractionResult.CONSUME;
 			}

@@ -59,6 +59,10 @@ final class BoundedCache<K, V> {
         return map.size();
     }
 
+    void clear() {
+        map.clear();
+    }
+
     private synchronized void trim() {
         int excess = map.size() - (max - max / 4);
         if (excess <= 0) {

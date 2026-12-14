@@ -29,6 +29,10 @@ import corundum.rubinated_nether.networking.MusicBoxRetargetPayload;
 import corundum.rubinated_nether.networking.MusicBoxStopPayload;
 import corundum.rubinated_nether.networking.RealmAnchorsPayload;
 import corundum.rubinated_nether.networking.RealmFloatPayload;
+import corundum.rubinated_nether.networking.RealmSeedPayload;
+import corundum.rubinated_nether.utils.RealmSeed;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import corundum.rubinated_nether.utils.RealmPresence;
 import corundum.rubinated_nether.networking.RubinateRealmPayload;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmFloat;
@@ -41,7 +45,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.world.InteractionHand;
 import corundum.rubinated_nether.content.RubinousOmen;
-import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -115,7 +118,7 @@ public class RNCommonSubscriber {
 
     @SubscribeEvent
     public static void onRealmBreak(BlockEvent.BreakEvent event) {
-        if (corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity.isRealmLocked(event.getPlayer())) {
+        if (RealmPresence.isIn(event.getPlayer())) {
             event.setCanceled(true);
         }
     }
@@ -123,7 +126,7 @@ public class RNCommonSubscriber {
     @SubscribeEvent
     public static void onRealmPlace(BlockEvent.EntityPlaceEvent event) {
         if (event.getEntity() instanceof net.minecraft.world.entity.player.Player player
-                && corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity.isRealmLocked(player)
+                && RealmPresence.isIn(player)
                 && !event.getPlacedBlock().is(corundum.rubinated_nether.content.RNTags.Blocks.REALM_INPUT)) {
             event.setCanceled(true);
         }
@@ -131,14 +134,14 @@ public class RNCommonSubscriber {
 
     @SubscribeEvent
     public static void onRealmLeftClick(PlayerInteractEvent.LeftClickBlock event) {
-        if (corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity.isRealmLocked(event.getEntity())) {
+        if (RealmPresence.isIn(event.getEntity())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onRealmRightClick(PlayerInteractEvent.RightClickBlock event) {
-        if (corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity.isRealmLocked(event.getEntity())) {
+        if (RealmPresence.isIn(event.getEntity())) {
             if (!event.getItemStack().is(corundum.rubinated_nether.content.RNTags.Items.REALM_INPUT)) {
                 event.setUseItem(TriState.FALSE);
             }
@@ -155,13 +158,12 @@ public class RNCommonSubscriber {
         if (!(event.getLevel().getBlockState(pos).getBlock() instanceof WaystoneBlock)) return;
         GlobalPos waystone = GlobalPos.of(event.getLevel().dimension(), pos);
         if (!SextantItem.isBoundTo(event.getItemStack(), waystone) || player.isSecondaryUseActive()) return;
-        boolean inRealm = event.getLevel().isClientSide ? RealmFloat.isFloating(player) : RubinationAltarBlockEntity.isRealmLocked(player);
-        if (!inRealm && !RubinousOmen.hasOmen(player)) return;
+        boolean inRealm = event.getLevel().isClientSide ? RealmFloat.isFloating(player) : RealmPresence.isIn(player);
         if (!event.getLevel().isClientSide && player instanceof ServerPlayer serverPlayer) {
             if (inRealm) {
-                RubinationAltarBlockEntity.leaveRealm(serverPlayer);
+                RealmPresence.leave(serverPlayer);
             } else {
-                RubinationAltarBlockEntity.forceEnter(serverPlayer);
+                RealmPresence.enter(serverPlayer, serverPlayer.blockPosition());
             }
         }
         event.setCancellationResult(InteractionResult.SUCCESS);
@@ -174,7 +176,7 @@ public class RNCommonSubscriber {
         if (!player.isSecondaryUseActive()) return;
         ItemStack held = event.getItemStack();
         if (held.isEmpty() || held.getItem() instanceof SextantItem) return;
-        if (corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity.isRealmLocked(player)) return;
+        if (RealmPresence.isIn(player)) return;
         Level level = event.getLevel();
         BlockPos pos = event.getPos();
         if (!(level.getBlockState(pos).getBlock() instanceof WaystoneBlock)) return;
@@ -354,6 +356,8 @@ public class RNCommonSubscriber {
                         RealmLeylines.warm(ctx.player().getX(), ctx.player().getY(), ctx.player().getZ());
                     }
                 }));
+        registrar.playToClient(RealmSeedPayload.TYPE, RealmSeedPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> RealmSeed.set(payload.seed())));
         registrar.playToClient(RealmAnchorsPayload.TYPE, RealmAnchorsPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> RealmCompression.setAnchors(payload.positions())));
     }
@@ -369,10 +373,16 @@ public class RNCommonSubscriber {
     }
 
     @SubscribeEvent
+    public static void seedRealm(ServerStartingEvent event) {
+        RealmSeed.set(event.getServer().overworld().getSeed());
+    }
+
+    @SubscribeEvent
     public static void syncConfigOnLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
             PacketDistributor.sendToPlayer(sp, ConfigSync.snapshot());
-            RubinationAltarBlockEntity.resumeRealm(sp);
+            PacketDistributor.sendToPlayer(sp, new RealmSeedPayload(RealmSeed.world()));
+            RealmPresence.resume(sp);
         }
     }
 }

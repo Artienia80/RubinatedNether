@@ -38,6 +38,12 @@ public final class RealmPath {
         version++;
     }
 
+    static void reseed() {
+        clear();
+        costs = null;
+        lastAhead = null;
+    }
+
     private record Ahead(List<double[]> list, double x, double y, double z, double distance, double[] result) {
     }
 

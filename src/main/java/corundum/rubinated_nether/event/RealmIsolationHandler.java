@@ -3,11 +3,11 @@ package corundum.rubinated_nether.event;
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNEffects;
 import corundum.rubinated_nether.content.RNTags;
-import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.networking.RealmFloatPayload;
 import corundum.rubinated_nether.utils.RealmAnchors;
 import corundum.rubinated_nether.utils.RealmField;
 import corundum.rubinated_nether.utils.RealmIsolation;
+import corundum.rubinated_nether.utils.RealmPresence;
 import corundum.rubinated_nether.utils.RubinatedText;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -83,7 +83,6 @@ public class RealmIsolationHandler {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        RubinationAltarBlockEntity.tickHome(player);
         UUID id = player.getUUID();
         Object realm = RealmIsolation.realmOf(player);
         boolean realmed = realm != null;
@@ -106,7 +105,7 @@ public class RealmIsolationHandler {
             return;
         }
         if (player.tickCount % NULL_CHECK_INTERVAL == 0 && breaksInNull(player)) {
-            RubinationAltarBlockEntity.expel(player);
+            RealmPresence.expel(player);
             return;
         }
         RealmAnchors.syncIfChanged(player);
@@ -157,6 +156,7 @@ public class RealmIsolationHandler {
         if (ENTERED.get(player.getUUID()) == player) {
             leave(player, false);
         }
+        RealmPresence.forget(player);
     }
 
     @SubscribeEvent
@@ -164,6 +164,9 @@ public class RealmIsolationHandler {
         UUID id = event.getEntity().getUUID();
         ENTERED.remove(id);
         PREVIOUS_MAYFLY.remove(id);
+        if (event.isWasDeath()) {
+            RealmPresence.clear(event.getEntity());
+        }
     }
 
     private static void syncVisibility(ServerPlayer player, Object from, Object to) {

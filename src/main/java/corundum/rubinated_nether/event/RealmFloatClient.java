@@ -130,7 +130,7 @@ public class RealmFloatClient {
             player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_STEP, SoundSource.PLAYERS, 0.4F, 0.85F + player.getRandom().nextFloat() * 0.3F, false);
             spawnFootprint(player);
         }
-        double factor = RealmCompression.nextFactor(player.getX(), player.getY(), player.getZ());
+        double factor = RealmCompression.nextFactor(player.getX(), player.getY(), player.getZ(), RealmPathClient.isGuided(player));
         boolean steering = forwardInput != 0.0F || strafeInput != 0.0F;
         if (factor <= 1.0 || (!steering && step <= 1.0E-6)) {
             RealmCompression.setEffective(1.0);

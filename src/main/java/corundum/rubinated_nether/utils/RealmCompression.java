@@ -72,11 +72,12 @@ public final class RealmCompression {
         return best == Double.MAX_VALUE ? -1.0 : Math.sqrt(best);
     }
 
-    public static double nextFactor(double x, double y, double z) {
+    /** Space only compresses for someone who knows the way: guided is true while a tracking sextant is held. */
+    public static double nextFactor(double x, double y, double z, boolean guided) {
         RealmProbe.Probe probe = RealmProbe.at(x, y, z, anchors);
         double distance = probe.distance();
         double target = distance < 0.0 ? 1.0 : factorAt(distance);
-        target = 1.0 + (target - 1.0) * leylineScale(probe.heat());
+        target = guided ? 1.0 + (target - 1.0) * leylineScale(probe.heat()) : 1.0;
         if (target > applied) {
             applied = target;
         } else {

@@ -1,7 +1,6 @@
 package corundum.rubinated_nether.utils;
 
 import corundum.rubinated_nether.RubinatedNether;
-import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,10 +26,10 @@ public final class RealmIsolation {
 
     public static Object realmOf(Entity entity) {
         if (entity instanceof Player player) {
-            return RubinationAltarBlockEntity.realmDimensionOf(player);
+            return RealmPresence.dimensionOf(player);
         }
         if (entity instanceof Projectile projectile && projectile.getOwner() instanceof Player owner) {
-            return RubinationAltarBlockEntity.realmDimensionOf(owner);
+            return RealmPresence.dimensionOf(owner);
         }
         return null;
     }
