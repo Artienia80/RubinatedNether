@@ -39,6 +39,7 @@ public final class RNAdvancementProcesses {
 			"stonecutting",
 			"baptism",
 			"offer_ritual_offering",
+			"embodiment_of_scarlet_devil",
 			"rubinate_item"
 	)));
 
@@ -47,7 +48,8 @@ public final class RNAdvancementProcesses {
 			"fighter",
 			"reward",
 			"rubinate_realm",
-			"hyperrubinated_item"
+			"hyperrubinated_item",
+			"everything_must_come_to_an_end"
 	)));
 
 	public static final Process LEGACY = register(frame("legacy", List.of(
@@ -55,6 +57,7 @@ public final class RNAdvancementProcesses {
 			"charge_pocketwatch",
 			"overcharge_pocketwatch",
 			"escape_death",
+			"adrift_in_the_dirac_sea",
 			"repair_pocketwatch"
 	)));
 

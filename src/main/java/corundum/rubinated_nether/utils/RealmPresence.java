@@ -1,5 +1,6 @@
 package corundum.rubinated_nether.utils;
 
+import corundum.rubinated_nether.content.items.PocketwatchItem;
 import corundum.rubinated_nether.event.PocketwatchDeathHandler;
 import corundum.rubinated_nether.networking.RubinateRealmPayload;
 import net.minecraft.core.BlockPos;
@@ -95,6 +96,9 @@ public final class RealmPresence {
     public static void expel(ServerPlayer player) {
         release(player, true);
         PocketwatchDeathHandler.teleportToSpawn(player);
+        if (player.getInventory().contains(PocketwatchItem::isBroken)) {
+            RNAdvancementAwards.award(player, "adrift_in_the_dirac_sea", "adrift_in_the_dirac_sea");
+        }
     }
 
     /** Dying ends it; also used when the player entity is replaced. */

@@ -1,5 +1,5 @@
 {
-  "parent": "rubinated_nether:hyperrubinated_item",
+  "parent": "rubinated_nether:everything_must_come_to_an_end",
   "criteria": {
     "craft_pocketwatch": {
       "conditions": {

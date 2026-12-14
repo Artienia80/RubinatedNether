@@ -455,8 +455,22 @@ public class RNAdvancements extends AdvancementProvider {
 											.setY(MinMaxBounds.Doubles.atMost(-250314))))
 					.save(consumer, RubinatedNether.id("offer_ritual_offering"), existingFileHelper);
 
-			AdvancementHolder rubinateItem = Advancement.Builder.advancement()
+			AdvancementHolder embodimentOfScarletDevil = Advancement.Builder.advancement()
 					.parent(ritualOffering)
+					.display(RNBlocks.RUBINATED_SHRINE_STONE_BRICKS.get(),
+							Component.translatable("advancements.rubinated_nether.embodiment_of_scarlet_devil.title"),
+							Component.translatable("advancements.rubinated_nether.embodiment_of_scarlet_devil.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("impossible",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("embodiment_of_scarlet_devil"), existingFileHelper);
+
+			AdvancementHolder rubinateItem = Advancement.Builder.advancement()
+					.parent(embodimentOfScarletDevil)
 					.display(RNBlocks.RUBINATION_ALTAR.get(),
 							Component.translatable("advancements.rubinated_nether.rubinate_item.title"),
 							Component.translatable("advancements.rubinated_nether.rubinate_item.description"),
@@ -483,9 +497,14 @@ public class RNAdvancements extends AdvancementProvider {
 											.setY(MinMaxBounds.Doubles.atMost(-250314))))
 					.save(consumer, RubinatedNether.id("rubinous_omen"), existingFileHelper);
 
+			ItemStack fighterIcon = naturalGearbox.copy();
+			fighterIcon.set(DataComponents.RARITY, RNRarity.RUBINATED_NETHER_RUBY.get());
+			fighterIcon.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+			fighterIcon.set(RNDataComponents.HYPERRUBINATED.get(), true);
+
 			AdvancementHolder fighter = Advancement.Builder.advancement()
 					.parent(rubinousOmen)
-					.display(Items.NETHERITE_SWORD,
+					.display(fighterIcon,
 							Component.translatable("advancements.rubinated_nether.fighter.title"),
 							Component.translatable("advancements.rubinated_nether.fighter.description"),
 							null,
@@ -541,6 +560,34 @@ public class RNAdvancements extends AdvancementProvider {
 											.setY(MinMaxBounds.Doubles.atMost(-250314))))
 					.save(consumer, RubinatedNether.id("hyperrubinated_item"), existingFileHelper);
 
+			AdvancementHolder everythingMustComeToAnEnd = Advancement.Builder.advancement()
+					.parent(hyperrubinatedItem)
+					.display(RNBlocks.RUBINATION_ALTAR.get(),
+							Component.translatable("advancements.rubinated_nether.everything_must_come_to_an_end.title"),
+							Component.translatable("advancements.rubinated_nether.everything_must_come_to_an_end.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("everything_must_come_to_an_end",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("everything_must_come_to_an_end"), existingFileHelper);
+
+			AdvancementHolder horizonNotFound = Advancement.Builder.advancement()
+					.parent(everythingMustComeToAnEnd)
+					.display(RNItems.SEXTANT.get(),
+							Component.translatable("advancements.rubinated_nether.horizon_not_found.title"),
+							Component.translatable("advancements.rubinated_nether.horizon_not_found.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("horizon_not_found",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("horizon_not_found"), existingFileHelper);
+
 			ItemStack chargedWatchIcon = new ItemStack(RNItems.POCKETWATCH.get());
 			chargedWatchIcon.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(1));
 
@@ -554,7 +601,7 @@ public class RNAdvancements extends AdvancementProvider {
 			brokenWatchIcon.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(PocketwatchItem.BROKEN_MODEL_VALUE));
 
 			AdvancementHolder craftPocketwatch = Advancement.Builder.advancement()
-					.parent(hyperrubinatedItem)
+					.parent(everythingMustComeToAnEnd)
 					.display(RNItems.POCKETWATCH.get(),
 							Component.translatable("advancements.rubinated_nether.craft_pocketwatch.title"),
 							Component.translatable("advancements.rubinated_nether.craft_pocketwatch.description"),
@@ -609,9 +656,23 @@ public class RNAdvancements extends AdvancementProvider {
 											.setY(MinMaxBounds.Doubles.atMost(-250314))))
 					.save(consumer, RubinatedNether.id("escape_death"), existingFileHelper);
 
-			AdvancementHolder repairPocketwatch = Advancement.Builder.advancement()
+			AdvancementHolder adriftInTheDiracSea = Advancement.Builder.advancement()
 					.parent(escapeDeath)
 					.display(brokenWatchIcon,
+							Component.translatable("advancements.rubinated_nether.adrift_in_the_dirac_sea.title"),
+							Component.translatable("advancements.rubinated_nether.adrift_in_the_dirac_sea.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("adrift_in_the_dirac_sea",
+							PlayerTrigger.TriggerInstance.located(
+									LocationPredicate.Builder.location()
+											.setY(MinMaxBounds.Doubles.atMost(-250314))))
+					.save(consumer, RubinatedNether.id("adrift_in_the_dirac_sea"), existingFileHelper);
+
+			AdvancementHolder repairPocketwatch = Advancement.Builder.advancement()
+					.parent(adriftInTheDiracSea)
+					.display(RNItems.POCKETWATCH.get(),
 							Component.translatable("advancements.rubinated_nether.repair_pocketwatch.title"),
 							Component.translatable("advancements.rubinated_nether.repair_pocketwatch.description"),
 							null,

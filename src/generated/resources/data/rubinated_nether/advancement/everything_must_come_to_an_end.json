@@ -1,0 +1,43 @@
+{
+  "parent": "rubinated_nether:hyperrubinated_item",
+  "criteria": {
+    "everything_must_come_to_an_end": {
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "position": {
+                  "y": {
+                    "max": -250314.0
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:location"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.rubinated_nether.everything_must_come_to_an_end.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "rubinated_nether:rubination_altar"
+    },
+    "title": {
+      "translate": "advancements.rubinated_nether.everything_must_come_to_an_end.title"
+    }
+  },
+  "requirements": [
+    [
+      "everything_must_come_to_an_end"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

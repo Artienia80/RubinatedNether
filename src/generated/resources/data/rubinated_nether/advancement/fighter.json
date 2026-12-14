@@ -27,8 +27,16 @@
       "translate": "advancements.rubinated_nether.fighter.description"
     },
     "icon": {
+      "components": {
+        "minecraft:block_state": {
+          "natural": "true"
+        },
+        "minecraft:enchantment_glint_override": true,
+        "minecraft:rarity": "rubinated_nether:ruby",
+        "rubinated_nether:hyperrubinated": true
+      },
       "count": 1,
-      "id": "minecraft:netherite_sword"
+      "id": "rubinated_nether:bronze_gearbox"
     },
     "title": {
       "translate": "advancements.rubinated_nether.fighter.title"

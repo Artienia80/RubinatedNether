@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import corundum.rubinated_nether.content.RNBlockEntities;
 import corundum.rubinated_nether.content.RNBlockStateProperties;
 import corundum.rubinated_nether.content.RNBlocks;
+import corundum.rubinated_nether.utils.RNAdvancementAwards;
 import corundum.rubinated_nether.utils.RealmAnchors;
 import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.utils.RealmPresence;
@@ -142,7 +143,9 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 		boolean inRealm = player instanceof ServerPlayer && RealmPresence.isIn(player);
 		if (level.getBlockEntity(pos) instanceof RubinationAltarBlockEntity altar) {
 			if (inRealm && altar.letsOut(player.getItemInHand(hand))) {
-				RealmPresence.leave((ServerPlayer) player);
+				if (RealmPresence.leave((ServerPlayer) player) && player.getInventory().contains(Hyperrubination::isHyperrubinated)) {
+					RNAdvancementAwards.award((ServerPlayer) player, "everything_must_come_to_an_end", "everything_must_come_to_an_end");
+				}
 				return InteractionResult.CONSUME;
 			}
 			InteractionResult altarResult = useRitualAltar(altar, level, pos, player, hand);

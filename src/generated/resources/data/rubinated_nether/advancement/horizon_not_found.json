@@ -1,0 +1,43 @@
+{
+  "parent": "rubinated_nether:everything_must_come_to_an_end",
+  "criteria": {
+    "horizon_not_found": {
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "position": {
+                  "y": {
+                    "max": -250314.0
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:location"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.rubinated_nether.horizon_not_found.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "rubinated_nether:sextant"
+    },
+    "title": {
+      "translate": "advancements.rubinated_nether.horizon_not_found.title"
+    }
+  },
+  "requirements": [
+    [
+      "horizon_not_found"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

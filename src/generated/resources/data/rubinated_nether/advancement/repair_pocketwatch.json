@@ -1,5 +1,5 @@
 {
-  "parent": "rubinated_nether:escape_death",
+  "parent": "rubinated_nether:adrift_in_the_dirac_sea",
   "criteria": {
     "repair_pocketwatch": {
       "conditions": {
@@ -27,9 +27,6 @@
       "translate": "advancements.rubinated_nether.repair_pocketwatch.description"
     },
     "icon": {
-      "components": {
-        "minecraft:custom_model_data": 16
-      },
       "count": 1,
       "id": "rubinated_nether:pocketwatch"
     },

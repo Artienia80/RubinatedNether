@@ -168,6 +168,10 @@ public class RubinationMenu extends AbstractContainerMenu {
 
         RubinationConverter.RubinateAreaOffering(level, blockPos);
 
+        if (player instanceof ServerPlayer serverPlayer && RubinationConverter.hasEnoughRubinatedBlocks(level, blockPos)) {
+            RNAdvancementAwards.award(serverPlayer, "embodiment_of_scarlet_devil", "impossible");
+        }
+
         return InteractionResult.CONSUME;
     }
 

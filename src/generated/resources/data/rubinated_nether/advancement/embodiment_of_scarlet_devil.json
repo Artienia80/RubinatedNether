@@ -1,0 +1,43 @@
+{
+  "parent": "rubinated_nether:offer_ritual_offering",
+  "criteria": {
+    "impossible": {
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "position": {
+                  "y": {
+                    "max": -250314.0
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:location"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.rubinated_nether.embodiment_of_scarlet_devil.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "rubinated_nether:rubinated_shrine_stone_bricks"
+    },
+    "title": {
+      "translate": "advancements.rubinated_nether.embodiment_of_scarlet_devil.title"
+    }
+  },
+  "requirements": [
+    [
+      "impossible"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
