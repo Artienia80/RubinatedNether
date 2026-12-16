@@ -30,6 +30,8 @@ import corundum.rubinated_nether.networking.MusicBoxRetargetPayload;
 import corundum.rubinated_nether.networking.MusicBoxStopPayload;
 import corundum.rubinated_nether.networking.RealmAnchorsPayload;
 import corundum.rubinated_nether.networking.RealmFloatPayload;
+import corundum.rubinated_nether.networking.RealmClockPayload;
+import corundum.rubinated_nether.utils.RealmClock;
 import corundum.rubinated_nether.networking.RealmSeedPayload;
 import corundum.rubinated_nether.utils.RealmSeed;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
@@ -369,6 +371,8 @@ public class RNCommonSubscriber {
                 }));
         registrar.playToClient(RealmSeedPayload.TYPE, RealmSeedPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> RealmSeed.set(payload.seed())));
+        registrar.playToClient(RealmClockPayload.TYPE, RealmClockPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> RealmClockClient.setOffset(payload.offset())));
         registrar.playToClient(RealmAnchorsPayload.TYPE, RealmAnchorsPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> RealmCompression.setAnchors(payload.positions())));
     }
@@ -393,6 +397,7 @@ public class RNCommonSubscriber {
         if (event.getEntity() instanceof ServerPlayer sp) {
             PacketDistributor.sendToPlayer(sp, ConfigSync.snapshot());
             PacketDistributor.sendToPlayer(sp, new RealmSeedPayload(RealmSeed.world()));
+            PacketDistributor.sendToPlayer(sp, new RealmClockPayload(RealmClock.offset(sp.server.overworld())));
             RealmPresence.resume(sp);
         }
     }

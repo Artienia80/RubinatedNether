@@ -21,9 +21,9 @@ public final class RealmField {
     public static final double RAMP_SCALE = 0.5;
     public static final double SHAPE_WARP = 30.0;
     public static final double NULL_DRIFT = 250.0;
-    public static final double NULL_DRIFT_DAYS = 36.0;
+    public static final double NULL_DRIFT_DAYS = 6.0;
     public static final double NULL_SIZE_DRIFT = 0.2;
-    public static final double SHAPE_DRIFT = 0.12;
+    public static final double SHAPE_DRIFT = 0.5;
     public static final double YIELD_FACTOR = 0.8;
     public static final double YIELD_MAX = 120.0;
     public static final double YIELD_CAP = 320.0;
