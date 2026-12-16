@@ -13,8 +13,12 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReferenceArray;
@@ -26,43 +30,207 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
  * infinite world.
  */
 public final class RealmLeylines {
-    public static final double CELL = 480.0;
-    public static final double CELL_Y = 240.0;
+    public static final double CELL = 640.0;
+    public static final double CELL_Y = 192.0;
     public static final double Y_ORIGIN = -64.0;
-    public static final double MIN_WIDTH = 50.0;
-    public static final double MAX_WIDTH = 250.0;
-    public static final double LOOP_CHANCE = 0.15;
-    public static final double CURVE = 0.14;
-    public static final double CURVE_Y = 0.03;
-    public static final double VERT_STRETCH = 4.0;
-    public static final double Y_SPREAD = 0.3;
+    public static final double BAND_MIN = -64.0;
+    public static final double BAND_MAX = 320.0;
+    public static final double BAND_FADE = 16.0;
+    public static final double BAND_SOFT = 48.0;
+    public static final double BAND_PAD = 30.0;
+    private static final int LAYERS = (int) Math.round((BAND_MAX - BAND_MIN) / CELL_Y);
+    public static final double MIN_WIDTH = 30.0;
+    public static final double MAX_WIDTH = 100.0;
+    public static final double LOOP_CHANCE = 0.08;
+    public static final double CURVE = 0.09;
+    public static final double CURVE_Y = 0.12;
+    public static final double VERT_STRETCH = 2.5;
+    public static final double Y_SPREAD = 1.0;
     public static final double SEGMENT = 40.0;
     public static final double REACH = 200.0;
-    public static final double SPUR_WIDTH = 80.0;
+    public static final double SPUR_WIDTH = 50.0;
     public static final double SPUR_CURVE = 0.08;
+    public static final double ROAM = 1.5;
+    public static final double ROAM_Y = 0.8;
+    public static final double LINK_FADE = 0.25;
+    public static final double LENGTH_FADE = 0.15;
+    public static final double ROUTABLE = 0.5;
+    public static final double SPACING = 800.0;
+    private static final int SPACING_RADIUS = 4;
+    public static final double DRIFT_DAYS = 180.0;
+    public static final double WANDER = 3.0;
+    public static final double MASS_DRIFT = 0.7;
     private static final int BLOCK = 4;
     private static final int RADIUS = 3;
     private static final int RADIUS_Y = 2;
+    private static final int LINK_RADIUS = 5;
+    private static final int LOCAL_RADIUS = 4;
+    private static final double BOUND_CURVE = 0.3;
+    private static final double BOUND_SLACK = 450.0;
+    private static final double[] OCTAVE_PERIOD = {1.0, 3.7, 13.3};
+    private static final double[] OCTAVE_PHASE = {0.0, 0.31, 0.77};
+    private static final double[] OCTAVE_WEIGHT = {0.2, 0.33, 0.47};
     private static final double MAX_EDGE = 2.6 * CELL;
     private static final int MAX_TOPOLOGY = 65536;
     private static final int MAX_CACHE = 8192;
-    private static final BoundedCache<Long, long[]> TOPOLOGY = new BoundedCache<>(MAX_TOPOLOGY);
-    private static final BoundedCache<Long, Edge[]> EDGES = new BoundedCache<>(MAX_CACHE);
     private static final Edge[] NO_EDGES = new Edge[0];
-    private static final BoundedCache<Long, Edge[]> SPURS = new BoundedCache<>(MAX_CACHE);
-    private static final BoundedCache<Long, Edge[]> LOCAL = new BoundedCache<>(MAX_CACHE);
+    private static final int BUILD_AT = (int) (RealmClock.BUCKET / 4);
+    private static final int BUILD_AROUND = 1;
+    private static final long SETTLE = 40L;
 
-    /** The world seed changed: every leyline built so far is stale. */
+    static final class Frame {
+        final long bucket;
+        final RealmField.Placed nulls;
+        private final BoundedCache<Long, double[]> roamed = new BoundedCache<>(MAX_TOPOLOGY);
+        private final BoundedCache<Long, double[]> positions = new BoundedCache<>(MAX_TOPOLOGY);
+        private final BoundedCache<Long, Links> topology = new BoundedCache<>(MAX_TOPOLOGY);
+        private final BoundedCache<Long, Web> edges = new BoundedCache<>(MAX_CACHE);
+        private final BoundedCache<Long, Edge[]> spurs = new BoundedCache<>(MAX_CACHE);
+        private final BoundedCache<Long, Edge[]> local = new BoundedCache<>(MAX_CACHE);
+        private final Set<Long> used = ConcurrentHashMap.newKeySet();
+        private final Set<long[]> anchorsUsed = ConcurrentHashMap.newKeySet();
+        private volatile boolean ready;
+        private final long born = RealmClock.ticks();
+
+        private Frame(long bucket) {
+            this.bucket = bucket;
+            this.nulls = new RealmField.Placed(bucket);
+        }
+    }
+
+    private static final Object FRAME_LOCK = new Object();
+    private static final ThreadLocal<Frame> PINNED = new ThreadLocal<>();
+    private static final ExecutorService BUILDER = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "Realm Leyline Builder");
+        thread.setDaemon(true);
+        thread.setPriority(Thread.NORM_PRIORITY - 2);
+        return thread;
+    });
+    private static volatile Frame current;
+    private static volatile Frame next;
+    private static volatile double[] focus;
+
+    static Frame frame() {
+        Frame pinned = PINNED.get();
+        if (pinned != null) {
+            return pinned;
+        }
+        Frame held = current;
+        long want = RealmClock.raw();
+        if (held != null && held.bucket == want) {
+            Frame queued = next;
+            if ((queued == null || queued.bucket != want + 1) && Math.floorMod(RealmClock.ticks(), RealmClock.BUCKET) >= BUILD_AT && Math.abs(RealmClock.ticks() - held.born) >= SETTLE) {
+                schedule(want + 1);
+            }
+            return held;
+        }
+        return advance(want);
+    }
+
+    private static Frame advance(long want) {
+        synchronized (FRAME_LOCK) {
+            Frame held = current;
+            if (held == null) {
+                held = new Frame(want);
+                current = held;
+                return held;
+            }
+            if (held.bucket == want) {
+                return held;
+            }
+            Frame queued = next;
+            if (queued != null && queued.bucket == want && queued.ready) {
+                current = queued;
+                next = null;
+                lastPrefetch = Long.MIN_VALUE;
+                return queued;
+            }
+            if (queued == null || queued.bucket != want && queued.ready) {
+                schedule(want);
+            }
+            return held;
+        }
+    }
+
+    private static void schedule(long bucket) {
+        synchronized (FRAME_LOCK) {
+            Frame from = current;
+            Frame queued = next;
+            if (from == null || queued != null && (queued.bucket == bucket || !queued.ready)) {
+                return;
+            }
+            Frame target = new Frame(bucket);
+            next = target;
+            BUILDER.execute(() -> build(from, target));
+        }
+    }
+
+    private static void build(Frame from, Frame target) {
+        if (next != target) {
+            return;
+        }
+        PINNED.set(target);
+        try {
+            for (long[] anchors : from.anchorsUsed) {
+                spurIndex(anchors);
+            }
+            for (long cell : from.used) {
+                localEdges(cell);
+            }
+            double[] at = focus;
+            if (at != null) {
+                for (int i = -BUILD_AROUND; i <= BUILD_AROUND; i++) {
+                    for (int k = -BUILD_AROUND; k <= BUILD_AROUND; k++) {
+                        for (int j = 0; j < LAYERS; j++) {
+                            localEdges(key(cellX(at[0]) + i, j, cellZ(at[2]) + k));
+                        }
+                    }
+                }
+                RealmField.nullDepth(at[0], at[1], at[2]);
+            }
+        } finally {
+            PINNED.remove();
+            target.ready = true;
+        }
+    }
+
+    private static <T> T pinned(Supplier<T> work) {
+        if (PINNED.get() != null) {
+            return work.get();
+        }
+        PINNED.set(frame());
+        try {
+            return work.get();
+        } finally {
+            PINNED.remove();
+        }
+    }
+
     static void reseed() {
-        TOPOLOGY.clear();
-        EDGES.clear();
-        SPURS.clear();
-        LOCAL.clear();
+        synchronized (FRAME_LOCK) {
+            current = null;
+            next = null;
+            focus = null;
+        }
+        for (int i = 0; i < SPUR_INDEXES.length(); i++) {
+            SPUR_INDEXES.set(i, null);
+        }
+        synchronized (SPUR_LOCK) {
+            building = null;
+        }
         lastPrefetch = Long.MIN_VALUE;
     }
 
     public record Sample(double heat, double away) {
     }
+
+    private record Links(long[] cells, float[] strength) {
+    }
+
+    private record Web(Links links, Edge[] edges) {
+    }
+
+    private static final Links NO_LINKS = new Links(new long[0], new float[0]);
 
     @FunctionalInterface
     public interface Field {
@@ -198,6 +366,27 @@ public final class RealmLeylines {
         return (int) Math.floor(z / CELL);
     }
 
+    private static boolean inBand(int layer) {
+        return layer >= 0 && layer < LAYERS;
+    }
+
+    public static double outsideBand(double y) {
+        double d = y > BAND_MAX ? y - BAND_MAX : BAND_MIN - y;
+        return d <= 0.0 ? 0.0 : smooth(d / BAND_FADE);
+    }
+
+    private static double fold(double y) {
+        double hi = BAND_MAX - BAND_PAD - BAND_SOFT;
+        double lo = BAND_MIN + BAND_PAD + BAND_SOFT;
+        if (y > hi) {
+            return hi + BAND_SOFT * Math.sin((y - hi) / BAND_SOFT);
+        }
+        if (y < lo) {
+            return lo - BAND_SOFT * Math.sin((lo - y) / BAND_SOFT);
+        }
+        return y;
+    }
+
     private static double nodeX(long cell) {
         return (keyX(cell) + 0.12 + 0.76 * hash(keyX(cell), keyY(cell), keyZ(cell), 1)) * CELL;
     }
@@ -224,98 +413,185 @@ public final class RealmLeylines {
         return keyZ(a) < keyZ(b);
     }
 
-    private static long[] topology(long cell) {
-        long[] cached = TOPOLOGY.get(cell);
+    private static double smooth(double v) {
+        double c = Math.min(1.0, Math.max(0.0, v));
+        return c * c * (3.0 - 2.0 * c);
+    }
+
+    private static double roam(long cell, double t, int salt) {
+        double sum = 0.0;
+        for (int o = 0; o < OCTAVE_PERIOD.length; o++) {
+            sum += OCTAVE_WEIGHT[o] * RealmDrift.signed(t / OCTAVE_PERIOD[o] + OCTAVE_PHASE[o], keyX(cell), keyY(cell), keyZ(cell), salt + o);
+        }
+        return sum;
+    }
+
+    private static double[] roamed(long cell) {
+        double[] cached = frame().roamed.get(cell);
+        if (cached != null) {
+            return cached;
+        }
+        double t = RealmClock.days(frame().bucket) / DRIFT_DAYS;
+        double[] p = {
+                nodeX(cell) + ROAM * CELL * roam(cell, t, 200),
+                nodeY(cell) + ROAM_Y * CELL_Y * roam(cell, t, 210),
+                nodeZ(cell) + ROAM * CELL * roam(cell, t, 220)
+        };
+        frame().roamed.put(cell, p);
+        return p;
+    }
+
+    private static double[] position(long cell) {
+        double[] cached = frame().positions.get(cell);
+        if (cached != null) {
+            return cached;
+        }
+        double[] self = roamed(cell);
+        double pushX = 0.0;
+        double pushZ = 0.0;
+        for (int i = -SPACING_RADIUS; i <= SPACING_RADIUS; i++) {
+            for (int j = -1; j <= 1; j++) {
+                for (int k = -SPACING_RADIUS; k <= SPACING_RADIUS; k++) {
+                    if (i == 0 && j == 0 && k == 0) {
+                        continue;
+                    }
+                    if (!inBand(keyY(cell) + j)) {
+                        continue;
+                    }
+                    double[] other = roamed(key(keyX(cell) + i, keyY(cell) + j, keyZ(cell) + k));
+                    double dx = self[0] - other[0];
+                    double dy = (self[1] - other[1]) * VERT_STRETCH;
+                    double dz = self[2] - other[2];
+                    double d2 = dx * dx + dy * dy + dz * dz;
+                    if (d2 >= SPACING * SPACING || d2 < 1.0) {
+                        continue;
+                    }
+                    double d = Math.sqrt(d2);
+                    double f = 0.5 * (SPACING - d) / d;
+                    pushX += dx * f;
+                    pushZ += dz * f;
+                }
+            }
+        }
+        double[] p = {self[0] + pushX, self[1], self[2] + pushZ};
+        frame().positions.put(cell, p);
+        return p;
+    }
+
+    private static Links topology(long cell) {
+        Links cached = frame().topology.get(cell);
         if (cached != null) {
             return cached;
         }
         int cx = keyX(cell);
         int cy = keyY(cell);
         int cz = keyZ(cell);
-        int side = RADIUS * 2 + 1;
-        int sideY = RADIUS_Y * 2 + 1;
-        int total = side * sideY * side;
-        long[] cells = new long[total];
-        double[] px = new double[total];
-        double[] py = new double[total];
-        double[] pz = new double[total];
+        if (!inBand(cy)) {
+            frame().topology.put(cell, NO_LINKS);
+            return NO_LINKS;
+        }
+        double[] self = position(cell);
+        double selfY = self[1] * VERT_STRETCH;
+        double maxEdge2 = MAX_EDGE * MAX_EDGE;
+        int limit = (LINK_RADIUS * 2 + 1) * (LINK_RADIUS * 2 + 1) * (RADIUS_Y * 2 + 1);
+        long[] cells = new long[limit];
+        double[] px = new double[limit];
+        double[] py = new double[limit];
+        double[] pz = new double[limit];
+        double[] d2 = new double[limit];
         int n = 0;
-        for (int i = 0; i < side; i++) {
-            for (int j = 0; j < sideY; j++) {
-                for (int k = 0; k < side; k++) {
-                    long c = key(cx + i - RADIUS, cy + j - RADIUS_Y, cz + k - RADIUS);
+        for (int i = -LINK_RADIUS; i <= LINK_RADIUS; i++) {
+            for (int j = -RADIUS_Y; j <= RADIUS_Y; j++) {
+                for (int k = -LINK_RADIUS; k <= LINK_RADIUS; k++) {
+                    if (i == 0 && j == 0 && k == 0) {
+                        continue;
+                    }
+                    if (!inBand(cy + j)) {
+                        continue;
+                    }
+                    long c = key(cx + i, cy + j, cz + k);
+                    double[] p = position(c);
+                    double dx = p[0] - self[0];
+                    double dy = p[1] * VERT_STRETCH - selfY;
+                    double dz = p[2] - self[2];
+                    double dist2 = dx * dx + dy * dy + dz * dz;
+                    if (dist2 >= maxEdge2 || dist2 < 1.0) {
+                        continue;
+                    }
                     cells[n] = c;
-                    px[n] = nodeX(c);
-                    py[n] = nodeY(c) * VERT_STRETCH;
-                    pz[n] = nodeZ(c);
+                    px[n] = p[0];
+                    py[n] = p[1] * VERT_STRETCH;
+                    pz[n] = p[2];
+                    d2[n] = dist2;
                     n++;
                 }
             }
         }
-        int self = (total - 1) / 2;
-        double maxEdge2 = MAX_EDGE * MAX_EDGE;
-        List<Long> out = new ArrayList<>();
-        for (int c = 0; c < total; c++) {
-            if (c == self) {
-                continue;
-            }
-            double dx = px[c] - px[self];
-            double dy = py[c] - py[self];
-            double dz = pz[c] - pz[self];
-            double d2 = dx * dx + dy * dy + dz * dz;
-            if (d2 > maxEdge2) {
-                continue;
-            }
-            double mx = (px[self] + px[c]) * 0.5;
-            double my = (py[self] + py[c]) * 0.5;
-            double mz = (pz[self] + pz[c]) * 0.5;
-            double radius2 = d2 * 0.25;
-            boolean gabriel = true;
-            boolean rng = true;
-            for (int r = 0; r < total; r++) {
-                if (r == self || r == c) {
+        long[] out = new long[n];
+        float[] strength = new float[n];
+        int found = 0;
+        double floor = 1.0 - LINK_FADE;
+        for (int c = 0; c < n; c++) {
+            double mx = (self[0] + px[c]) * 0.5;
+            double my = (selfY + py[c]) * 0.5;
+            double mz = (self[2] + pz[c]) * 0.5;
+            double radius2 = d2[c] * 0.25;
+            double loop = before(cell, cells[c]) ? pairHash(cell, cells[c], 3) : pairHash(cells[c], cell, 3);
+            boolean looped = loop < LOOP_CHANCE;
+            double lune = Double.MAX_VALUE;
+            double ball = Double.MAX_VALUE;
+            for (int r = 0; r < n; r++) {
+                if (r == c) {
                     continue;
                 }
-                double gx = px[r] - mx;
-                double gy = py[r] - my;
-                double gz = pz[r] - mz;
-                if (gx * gx + gy * gy + gz * gz < radius2) {
-                    gabriel = false;
+                double bx = px[r] - px[c];
+                double by = py[r] - py[c];
+                double bz = pz[r] - pz[c];
+                lune = Math.min(lune, Math.max(d2[r], bx * bx + by * by + bz * bz) / d2[c]);
+                if (looped) {
+                    double gx = px[r] - mx;
+                    double gy = py[r] - my;
+                    double gz = pz[r] - mz;
+                    ball = Math.min(ball, (gx * gx + gy * gy + gz * gz) / radius2);
+                }
+                if (lune <= floor * floor && (!looped || ball <= floor * floor)) {
                     break;
                 }
-                if (rng) {
-                    double ax = px[r] - px[self];
-                    double ay = py[r] - py[self];
-                    double az = pz[r] - pz[self];
-                    double bx = px[r] - px[c];
-                    double by = py[r] - py[c];
-                    double bz = pz[r] - pz[c];
-                    if (Math.max(ax * ax + ay * ay + az * az, bx * bx + by * by + bz * bz) < d2) {
-                        rng = false;
-                    }
-                }
             }
-            if (!gabriel) {
-                continue;
+            double s = smooth((Math.sqrt(lune) - floor) / LINK_FADE);
+            if (looped) {
+                s = Math.max(s, smooth((Math.sqrt(ball) - floor) / LINK_FADE));
             }
-            double loop = before(cell, cells[c]) ? pairHash(cell, cells[c], 3) : pairHash(cells[c], cell, 3);
-            if (rng || loop < LOOP_CHANCE) {
-                out.add(cells[c]);
+            s *= smooth((MAX_EDGE - Math.sqrt(d2[c])) / (LENGTH_FADE * MAX_EDGE));
+            if (s > 0.01) {
+                out[found] = cells[c];
+                strength[found] = (float) s;
+                found++;
             }
         }
-        long[] result = new long[out.size()];
-        for (int i = 0; i < result.length; i++) {
-            result[i] = out.get(i);
-        }
-        TOPOLOGY.put(cell, result);
+        Links result = new Links(java.util.Arrays.copyOf(out, found), java.util.Arrays.copyOf(strength, found));
+        frame().topology.put(cell, result);
         return result;
+    }
+
+    private static double degree(long cell) {
+        double sum = 0.0;
+        for (float s : topology(cell).strength()) {
+            sum += s;
+        }
+        return sum;
+    }
+
+    private static double driftMass(long cell, double t) {
+        double swing = 1.0 + MASS_DRIFT * RealmDrift.signed(t + 5.0, keyX(cell), keyY(cell), keyZ(cell), 14);
+        return Math.min(1.0, Math.max(0.0, mass(cell) * swing));
     }
 
     private static double mass(long cell) {
         double u1 = Math.max(hash(keyX(cell), keyY(cell), keyZ(cell), 5), 1.0E-6);
         double u2 = hash(keyX(cell), keyY(cell), keyZ(cell), 6);
         double gauss = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
-        double v = Math.exp(0.45 * gauss) * (0.6 + topology(cell).length);
+        double v = Math.exp(0.45 * gauss) * (0.6 + degree(cell));
         return Math.min(1.0, Math.max(0.0, (v - 1.2) / 5.8));
     }
 
@@ -362,23 +638,26 @@ public final class RealmLeylines {
         return new double[][] {xs, ys, zs};
     }
 
-    private static Edge buildEdge(long a, long b) {
-        double pax = nodeX(a);
-        double pay = nodeY(a);
-        double paz = nodeZ(a);
-        double pbx = nodeX(b);
-        double pby = nodeY(b);
-        double pbz = nodeZ(b);
+    private static Edge buildEdge(long a, long b, double days, double strength) {
+        double drift = days / DRIFT_DAYS;
+        double[] from = position(a);
+        double[] to = position(b);
+        double pax = from[0];
+        double pay = from[1];
+        double paz = from[2];
+        double pbx = to[0];
+        double pby = to[1];
+        double pbz = to[2];
         double length = Math.sqrt((pbx - pax) * (pbx - pax) + (pby - pay) * (pby - pay) + (pbz - paz) * (pbz - paz));
         int n = Math.max(4, (int) Math.rint(length / SEGMENT));
         double[] phaseA = new double[4];
         double[] phaseB = new double[4];
         for (int k = 1; k <= 3; k++) {
-            phaseA[k] = 2.0 * Math.PI * pairHash(a, b, 10 + k);
-            phaseB[k] = 2.0 * Math.PI * pairHash(a, b, 50 + k);
+            phaseA[k] = 2.0 * Math.PI * pairHash(a, b, 10 + k) + WANDER * RealmDrift.signed(drift, a, b, 0L, 100 + k);
+            phaseB[k] = 2.0 * Math.PI * pairHash(a, b, 50 + k) + WANDER * RealmDrift.signed(drift, a, b, 0L, 150 + k);
         }
-        double ma = mass(a);
-        double mb = mass(b);
+        double ma = driftMass(a, drift);
+        double mb = driftMass(b, drift);
         double mid = MIN_WIDTH + (MAX_WIDTH - MIN_WIDTH) * 0.5 * (ma + mb) * (0.35 + 0.45 * pairHash(a, b, 20));
         double wa = MIN_WIDTH + (MAX_WIDTH - MIN_WIDTH) * ma;
         double wb = MIN_WIDTH + (MAX_WIDTH - MIN_WIDTH) * mb;
@@ -389,21 +668,40 @@ public final class RealmLeylines {
             double width = 0.5 * (wa * (1.0 - t) + wb * t) + 0.5 * mid;
             half[i] = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, width)) * 0.5;
         }
+        RealmField.yieldLeylines(path[0], path[1], path[2], half);
+        for (int i = 0; i <= n; i++) {
+            path[1][i] = fold(path[1][i]);
+        }
+        if (strength < 1.0) {
+            for (int i = 0; i <= n; i++) {
+                half[i] *= smooth(2.0 * strength - Math.sin(Math.PI * i / n));
+            }
+        }
         return new Edge(path[0], path[1], path[2], half);
     }
 
-    private static Edge[] edgesOf(long cell) {
-        Edge[] cached = EDGES.get(cell);
+    private static Web webOf(long cell) {
+        double days = RealmClock.days(frame().bucket);
+        Web cached = frame().edges.get(cell);
         if (cached != null) {
             return cached;
         }
-        long[] links = topology(cell);
-        Edge[] edges = links.length == 0 ? NO_EDGES : new Edge[links.length];
-        for (int i = 0; i < links.length; i++) {
-            edges[i] = before(cell, links[i]) ? buildEdge(cell, links[i]) : buildEdge(links[i], cell);
+        Links links = topology(cell);
+        Web web = new Web(links, links.cells().length == 0 ? NO_EDGES : new Edge[links.cells().length]);
+        frame().edges.put(cell, web);
+        return web;
+    }
+
+    private static Edge edge(long cell, Web web, int i) {
+        Edge built = web.edges()[i];
+        if (built == null) {
+            long other = web.links().cells()[i];
+            double strength = web.links().strength()[i];
+            double days = RealmClock.days(frame().bucket);
+            built = before(cell, other) ? buildEdge(cell, other, days, strength) : buildEdge(other, cell, days, strength);
+            web.edges()[i] = built;
         }
-        EDGES.put(cell, edges);
-        return edges;
+        return built;
     }
 
     /** heat: 1 on a filament's centre line, 0 at its edge. away: signed distance outside its edge (negative inside). */
@@ -411,10 +709,13 @@ public final class RealmLeylines {
         double x;
         double y;
         double z;
+        double cap;
+        long epoch;
         Sample sample;
     }
 
     private static final ThreadLocal<Last> LAST = ThreadLocal.withInitial(Last::new);
+    private static final ThreadLocal<Last> LAST_NEAR = ThreadLocal.withInitial(Last::new);
 
     public static void warm(double x, double y, double z) {
         CompletableFuture.runAsync(() -> sample(x, y, z), Util.backgroundExecutor());
@@ -429,6 +730,7 @@ public final class RealmLeylines {
      * seconds of ticks); it is capped at two cells.
      */
     public static void prefetch(double x, double y, double z, double aheadX, double aheadY, double aheadZ) {
+        focus = new double[] {x, y, z};
         double len = Math.sqrt(aheadX * aheadX + aheadY * aheadY * (CELL / CELL_Y) * (CELL / CELL_Y) + aheadZ * aheadZ);
         if (len < 1.0) {
             return;
@@ -442,40 +744,93 @@ public final class RealmLeylines {
             return;
         }
         lastPrefetch = far;
-        CompletableFuture.runAsync(() -> {
+        CompletableFuture.runAsync(() -> pinned(() -> {
             try {
                 for (int i = 1; i <= 3; i++) {
                     double t = i / 3.0;
-                    localEdges(key(cellX(x + (fx - x) * t), cellY(y + (fy - y) * t), cellZ(z + (fz - z) * t)));
+                    long cell = key(cellX(x + (fx - x) * t), cellY(y + (fy - y) * t), cellZ(z + (fz - z) * t));
+                    frame().used.add(cell);
+                    localEdges(cell);
                 }
             } finally {
                 PREFETCHING.set(false);
             }
-        }, Util.backgroundExecutor());
+            return null;
+        }), Util.backgroundExecutor());
     }
 
     public static Sample sample(double x, double y, double z) {
         Last last = LAST.get();
+        Frame frame = frame();
+        long now = frame.bucket;
         Sample held = last.sample;
-        if (held != null && last.x == x && last.y == y && last.z == z) {
+        if (held != null && last.epoch == now && last.x == x && last.y == y && last.z == z) {
             return held;
         }
         double[] acc = {0.0, 1.0E9};
-        for (Edge e : localEdges(key(cellX(x), cellY(y), cellZ(z)))) {
+        long cell = key(cellX(x), cellY(y), cellZ(z));
+        if (PINNED.get() == null) {
+            frame.used.add(cell);
+        }
+        for (Edge e : pinned(() -> localEdges(cell))) {
             accumulate(e, x, y, z, acc);
         }
         Sample fresh = new Sample(acc[0], acc[1]);
         last.x = x;
         last.y = y;
         last.z = z;
+        last.epoch = now;
         last.sample = fresh;
         return fresh;
+    }
+
+    public static Sample sampleNear(double x, double y, double z, double cap) {
+        Last last = LAST_NEAR.get();
+        Frame frame = frame();
+        long now = frame.bucket;
+        Sample held = last.sample;
+        if (held != null && last.epoch == now && last.cap == cap && last.x == x && last.y == y && last.z == z) {
+            return held;
+        }
+        double[] acc = {0.0, cap};
+        long cell = key(cellX(x), cellY(y), cellZ(z));
+        if (PINNED.get() == null) {
+            frame.used.add(cell);
+        }
+        for (Edge e : pinned(() -> localEdges(cell))) {
+            accumulate(e, x, y, z, acc);
+        }
+        Sample fresh = new Sample(acc[0], acc[1]);
+        last.x = x;
+        last.y = y;
+        last.z = z;
+        last.cap = cap;
+        last.epoch = now;
+        last.sample = fresh;
+        return fresh;
+    }
+
+    public static Sample spurSampleNear(double x, double y, double z, long[] anchors, double cap) {
+        double[] acc = {0.0, cap};
+        if (anchors != null && anchors.length > 0) {
+            if (PINNED.get() == null) {
+                frame().anchorsUsed.add(anchors);
+            }
+            SpurIndex index = pinned(() -> spurIndex(anchors));
+            for (int i : index.near(x, y, z)) {
+                accumulate(index.edges[i], x, y, z, acc);
+            }
+        }
+        return new Sample(acc[0], acc[1]);
     }
 
     public static Sample spurSample(double x, double y, double z, long[] anchors) {
         double[] acc = {0.0, 1.0E9};
         if (anchors != null && anchors.length > 0) {
-            SpurIndex index = spurIndex(anchors);
+            if (PINNED.get() == null) {
+                frame().anchorsUsed.add(anchors);
+            }
+            SpurIndex index = pinned(() -> spurIndex(anchors));
             for (int i : index.near(x, y, z)) {
                 accumulate(index.edges[i], x, y, z, acc);
             }
@@ -485,17 +840,19 @@ public final class RealmLeylines {
 
     private static final double SPUR_GRID = 256.0;
     private static final int SPUR_GRID_MAX_CELLS = 4096;
-    private static final AtomicReferenceArray<SpurIndex> SPUR_INDEXES = new AtomicReferenceArray<>(4);
+    private static final AtomicReferenceArray<SpurIndex> SPUR_INDEXES = new AtomicReferenceArray<>(8);
     private static final AtomicInteger SPUR_NEXT = new AtomicInteger();
 
     private static final class SpurIndex {
         final long[] anchors;
+        final long epoch;
         final Edge[] edges;
         final Map<Long, int[]> grid;
         final int[] wide;
 
         SpurIndex(long[] anchors) {
             this.anchors = anchors;
+            this.epoch = frame().bucket;
             List<Edge> all = new ArrayList<>();
             for (long anchor : anchors) {
                 for (Edge e : spurOf(anchor)) {
@@ -558,16 +915,17 @@ public final class RealmLeylines {
         return ((long) (cx & 0x1FFFFF) << 42) | ((long) (cy & 0x1FFFFF) << 21) | (cz & 0x1FFFFF);
     }
 
-    private record Building(long[] anchors, CompletableFuture<SpurIndex> future) {
+    private record Building(long[] anchors, long epoch, CompletableFuture<SpurIndex> future) {
     }
 
     private static final Object SPUR_LOCK = new Object();
     private static Building building;
 
     private static SpurIndex cachedSpurIndex(long[] anchors) {
+        long now = frame().bucket;
         for (int i = 0; i < SPUR_INDEXES.length(); i++) {
             SpurIndex cached = SPUR_INDEXES.get(i);
-            if (cached != null && cached.anchors == anchors) {
+            if (cached != null && cached.anchors == anchors && cached.epoch == now) {
                 return cached;
             }
         }
@@ -590,11 +948,12 @@ public final class RealmLeylines {
             if (cached != null) {
                 return cached;
             }
-            if (building != null && building.anchors() == anchors) {
+            long now = frame().bucket;
+            if (building != null && building.anchors() == anchors && building.epoch() == now) {
                 future = building.future();
             } else {
                 future = new CompletableFuture<>();
-                building = new Building(anchors, future);
+                building = new Building(anchors, now, future);
                 mine = true;
             }
         }
@@ -622,7 +981,18 @@ public final class RealmLeylines {
         if (anchors == null || anchors.length == 0) {
             return;
         }
-        CompletableFuture.runAsync(() -> spurIndex(anchors), Util.backgroundExecutor());
+        CompletableFuture.runAsync(() -> pinned(() -> spurIndex(anchors)), Util.backgroundExecutor());
+        Frame queued = next;
+        if (queued != null) {
+            BUILDER.execute(() -> {
+                PINNED.set(queued);
+                try {
+                    spurIndex(anchors);
+                } finally {
+                    PINNED.remove();
+                }
+            });
+        }
     }
 
     public static Sample sample(double x, double y, double z, long[] anchors) {
@@ -668,7 +1038,7 @@ public final class RealmLeylines {
                 double h = e.half[s] * (1.0 - t) + e.half[s + 1] * t;
                 double reach = Math.max(h, acc[1] + h);
                 double d2 = ex * ex + ey * ey + ez * ez;
-                if (d2 >= reach * reach) {
+                if (h < 1.0 || d2 >= reach * reach) {
                     continue;
                 }
                 double d = Math.sqrt(d2);
@@ -679,7 +1049,7 @@ public final class RealmLeylines {
     }
 
     private static Edge[] localEdges(long cell) {
-        Edge[] cached = LOCAL.get(cell);
+        Edge[] cached = frame().local.get(cell);
         if (cached != null) {
             return cached;
         }
@@ -693,17 +1063,25 @@ public final class RealmLeylines {
         double loZ = cz * CELL - REACH;
         double hiZ = (cz + 1) * CELL + REACH;
         List<Edge> out = new ArrayList<>();
-        for (int i = -RADIUS; i <= RADIUS; i++) {
+        for (int i = -LOCAL_RADIUS; i <= LOCAL_RADIUS; i++) {
             for (int j = -RADIUS_Y; j <= RADIUS_Y; j++) {
-                for (int k = -RADIUS; k <= RADIUS; k++) {
+                for (int k = -LOCAL_RADIUS; k <= LOCAL_RADIUS; k++) {
                     long other = key(cx + i, cy + j, cz + k);
-                    long[] links = topology(other);
-                    Edge[] edges = edgesOf(other);
-                    for (int n = 0; n < edges.length; n++) {
+                    Web web = webOf(other);
+                    long[] links = web.links().cells();
+                    for (int n = 0; n < links.length; n++) {
                         if (!before(other, links[n])) {
                             continue;
                         }
-                        Edge e = edges[n];
+                        double[] p = position(other);
+                        double[] q = position(links[n]);
+                        double margin = BOUND_CURVE * Math.sqrt((q[0] - p[0]) * (q[0] - p[0]) + (q[1] - p[1]) * (q[1] - p[1]) + (q[2] - p[2]) * (q[2] - p[2])) + BOUND_SLACK;
+                        if (Math.max(p[0], q[0]) + margin < loX || Math.min(p[0], q[0]) - margin > hiX
+                                || Math.max(p[1], q[1]) + margin < loY || Math.min(p[1], q[1]) - margin > hiY
+                                || Math.max(p[2], q[2]) + margin < loZ || Math.min(p[2], q[2]) - margin > hiZ) {
+                            continue;
+                        }
+                        Edge e = edge(other, web, n);
                         if (e.maxX < loX || e.minX > hiX || e.maxY < loY || e.minY > hiY || e.maxZ < loZ || e.minZ > hiZ) {
                             continue;
                         }
@@ -713,53 +1091,83 @@ public final class RealmLeylines {
             }
         }
         Edge[] result = out.toArray(new Edge[0]);
-        LOCAL.put(cell, result);
+        frame().local.put(cell, result);
         return result;
     }
 
     private static Edge[] spurOf(long anchor) {
-        Edge[] cached = SPURS.get(anchor);
+        Edge[] cached = frame().spurs.get(anchor);
         if (cached != null) {
             return cached;
         }
         Edge[] built = buildSpur(anchor);
-        SPURS.put(anchor, built);
+        frame().spurs.put(anchor, built);
         return built;
     }
 
-    private record Attach(long cell, int index, int segment, double t, double x, double y, double z, double away) {
+    private record Attach(long cell, long other, Edge edge, int segment, double t, double x, double y, double z, double away) {
+    }
+
+    private record Candidate(long cell, Web web, int index, double bound, int order) {
+    }
+
+    private static double gap(double v, double a, double b, double margin) {
+        return Math.max(0.0, Math.max(Math.min(a, b) - margin - v, v - Math.max(a, b) - margin));
     }
 
     private static Attach nearestAttach(double ax, double ay, double az) {
         int cx = cellX(ax);
         int cy = cellY(ay);
         int cz = cellZ(az);
-        Attach best = null;
-        for (int i = -RADIUS; i <= RADIUS; i++) {
+        List<Candidate> candidates = new ArrayList<>();
+        for (int i = -LOCAL_RADIUS; i <= LOCAL_RADIUS; i++) {
             for (int j = -RADIUS_Y; j <= RADIUS_Y; j++) {
-                for (int m = -RADIUS; m <= RADIUS; m++) {
+                for (int m = -LOCAL_RADIUS; m <= LOCAL_RADIUS; m++) {
                     long cell = key(cx + i, cy + j, cz + m);
-                    Edge[] edges = edgesOf(cell);
-                    for (int k = 0; k < edges.length; k++) {
-                        Edge e = edges[k];
-                        for (int s = 0; s < e.x.length - 1; s++) {
-                            double sx = e.x[s + 1] - e.x[s];
-                            double sy = e.y[s + 1] - e.y[s];
-                            double sz = e.z[s + 1] - e.z[s];
-                            double len2 = sx * sx + sy * sy + sz * sz;
-                            double t = len2 <= 0.0 ? 0.0 : Math.min(1.0, Math.max(0.0, ((ax - e.x[s]) * sx + (ay - e.y[s]) * sy + (az - e.z[s]) * sz) / len2));
-                            double px = e.x[s] + t * sx;
-                            double py = e.y[s] + t * sy;
-                            double pz = e.z[s] + t * sz;
-                            double dx = ax - px;
-                            double dy = ay - py;
-                            double dz = az - pz;
-                            double away = Math.sqrt(dx * dx + dy * dy + dz * dz) - (e.half[s] * (1.0 - t) + e.half[s + 1] * t);
-                            if (best == null || away < best.away()) {
-                                best = new Attach(cell, k, s, t, px, py, pz, away);
-                            }
+                    Web web = webOf(cell);
+                    for (int k = 0; k < web.edges().length; k++) {
+                        if (web.links().strength()[k] <= ROUTABLE) {
+                            continue;
                         }
+                        double[] p = position(cell);
+                        double[] q = position(web.links().cells()[k]);
+                        double margin = BOUND_CURVE * Math.sqrt((q[0] - p[0]) * (q[0] - p[0]) + (q[1] - p[1]) * (q[1] - p[1]) + (q[2] - p[2]) * (q[2] - p[2])) + BOUND_SLACK;
+                        double gx = gap(ax, p[0], q[0], margin);
+                        double gy = gap(ay, p[1], q[1], margin);
+                        double gz = gap(az, p[2], q[2], margin);
+                        double bound = Math.sqrt(gx * gx + gy * gy + gz * gz) - MAX_WIDTH * 0.5;
+                        candidates.add(new Candidate(cell, web, k, bound, candidates.size()));
                     }
+                }
+            }
+        }
+        candidates.sort(Comparator.comparingDouble(Candidate::bound));
+        Attach best = null;
+        int bestOrder = Integer.MAX_VALUE;
+        for (Candidate candidate : candidates) {
+            if (best != null && candidate.bound() > best.away()) {
+                break;
+            }
+            long cell = candidate.cell();
+            Web web = candidate.web();
+            int k = candidate.index();
+            Edge e = edge(cell, web, k);
+            for (int s = 0; s < e.x.length - 1; s++) {
+                double sx = e.x[s + 1] - e.x[s];
+                double sy = e.y[s + 1] - e.y[s];
+                double sz = e.z[s + 1] - e.z[s];
+                double len2 = sx * sx + sy * sy + sz * sz;
+                double t = len2 <= 0.0 ? 0.0 : Math.min(1.0, Math.max(0.0, ((ax - e.x[s]) * sx + (ay - e.y[s]) * sy + (az - e.z[s]) * sz) / len2));
+                double px = e.x[s] + t * sx;
+                double py = e.y[s] + t * sy;
+                double pz = e.z[s] + t * sz;
+                double dx = ax - px;
+                double dy = ay - py;
+                double dz = az - pz;
+                double away = Math.sqrt(dx * dx + dy * dy + dz * dz) - (e.half[s] * (1.0 - t) + e.half[s + 1] * t);
+                if (best == null || away < best.away() || away == best.away() && candidate.order() < bestOrder) {
+                    best = new Attach(cell, web.links().cells()[k], e, s, t, px, py, pz, away);
+                    bestOrder = candidate.order();
                 }
             }
         }
@@ -804,8 +1212,7 @@ public final class RealmLeylines {
 
     private static final Comparator<Item> BY_COST = Comparator.comparingDouble(Item::cost);
 
-    private static int edgeIndex(long cell, long other) {
-        long[] links = topology(cell);
+    private static int edgeIndex(long[] links, long other) {
         for (int i = 0; i < links.length; i++) {
             if (links[i] == other) {
                 return i;
@@ -815,8 +1222,7 @@ public final class RealmLeylines {
     }
 
     private static long[] ends(Attach a) {
-        long other = topology(a.cell())[a.index()];
-        return before(a.cell(), other) ? new long[] {a.cell(), other} : new long[] {other, a.cell()};
+        return before(a.cell(), a.other()) ? new long[] {a.cell(), a.other()} : new long[] {a.other(), a.cell()};
     }
 
     private static double[] point(Edge e, int s) {
@@ -832,7 +1238,7 @@ public final class RealmLeylines {
     }
 
     private static List<double[]> towardStart(Attach a) {
-        Edge e = edgesOf(a.cell())[a.index()];
+        Edge e = a.edge();
         List<double[]> out = new ArrayList<>();
         out.add(new double[] {a.x(), a.y(), a.z()});
         for (int s = a.segment(); s >= 0; s--) {
@@ -842,7 +1248,7 @@ public final class RealmLeylines {
     }
 
     private static List<double[]> towardEnd(Attach a) {
-        Edge e = edgesOf(a.cell())[a.index()];
+        Edge e = a.edge();
         List<double[]> out = new ArrayList<>();
         out.add(new double[] {a.x(), a.y(), a.z()});
         for (int s = a.segment() + 1; s < e.x.length; s++) {
@@ -852,7 +1258,7 @@ public final class RealmLeylines {
     }
 
     private static List<double[]> between(Attach from, Attach to) {
-        Edge e = edgesOf(from.cell())[from.index()];
+        Edge e = from.edge();
         double posFrom = from.segment() + from.t();
         double posTo = to.segment() + to.t();
         long[] a = ends(from);
@@ -892,11 +1298,12 @@ public final class RealmLeylines {
     }
 
     private static List<double[]> nodeToNode(long from, long to) {
-        int index = edgeIndex(from, to);
+        Web web = webOf(from);
+        int index = edgeIndex(web.links().cells(), to);
         if (index < 0) {
             return null;
         }
-        List<double[]> out = pointsOf(edgesOf(from)[index]);
+        List<double[]> out = pointsOf(edge(from, web, index));
         if (!before(from, to)) {
             Collections.reverse(out);
         }
@@ -1162,20 +1569,27 @@ public final class RealmLeylines {
         private final Field speed;
         private final BoundedCache<Long, double[]> cells = new BoundedCache<>(MAX_CACHE);
 
+        private long built = Long.MIN_VALUE;
+
         public EdgeCosts(Field speed) {
             this.speed = speed;
         }
 
-        double of(long node, int index, Edge[] edges) {
+        double of(long node, int index, Web web) {
+            long now = frame().bucket;
+            if (now != built) {
+                cells.clear();
+                built = now;
+            }
             double[] row = cells.get(node);
-            if (row == null) {
-                row = new double[edges.length];
+            if (row == null || row.length != web.edges().length) {
+                row = new double[web.edges().length];
                 java.util.Arrays.fill(row, Double.NaN);
                 cells.put(node, row);
             }
             double c = row[index];
             if (Double.isNaN(c)) {
-                c = cost(pointsOf(edges[index]), speed);
+                c = cost(pointsOf(edge(node, web, index)), speed);
                 row[index] = c;
             }
             return c;
@@ -1195,6 +1609,10 @@ public final class RealmLeylines {
     }
 
     public static List<double[]> route(double sx, double sy, double sz, double tx, double ty, double tz, long targetAnchor, Field speed, Field nullAt, BooleanSupplier cancelled, EdgeCosts costs) {
+        return pinned(() -> routeIn(sx, sy, sz, tx, ty, tz, targetAnchor, speed, nullAt, cancelled, costs));
+    }
+
+    private static List<double[]> routeIn(double sx, double sy, double sz, double tx, double ty, double tz, long targetAnchor, Field speed, Field nullAt, BooleanSupplier cancelled, EdgeCosts costs) {
         EdgeCosts edgeCosts = costs != null ? costs : new EdgeCosts(speed);
         List<double[]> head = approach(sx, sy, sz, nullAt, cancelled);
         check(cancelled);
@@ -1250,9 +1668,12 @@ public final class RealmLeylines {
             if (done.contains(targetEnds[0]) && done.contains(targetEnds[1])) {
                 break;
             }
-            long[] links = topology(node);
-            Edge[] edges = edgesOf(node);
+            Web web = webOf(node);
+            long[] links = web.links().cells();
             for (int i = 0; i < links.length; i++) {
+                if (web.links().strength()[i] <= ROUTABLE) {
+                    continue;
+                }
                 int ox = keyX(links[i]);
                 int oy = keyY(links[i]);
                 int oz = keyZ(links[i]);
@@ -1263,7 +1684,7 @@ public final class RealmLeylines {
                 if (done.contains(next)) {
                     continue;
                 }
-                double c = top.cost() + edgeCosts.of(node, i, edges);
+                double c = top.cost() + edgeCosts.of(node, i, web);
                 Double known = dist.get(next);
                 if (known == null || c < known) {
                     dist.put(next, c);

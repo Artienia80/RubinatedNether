@@ -2,6 +2,9 @@ package corundum.rubinated_nether.utils;
 
 import net.minecraft.util.Mth;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -17,7 +20,16 @@ public final class RealmField {
     public static final double RAMP_BASE = 36.0;
     public static final double RAMP_SCALE = 0.5;
     public static final double SHAPE_WARP = 30.0;
-    private static final int PLACE_TRIES = 3;
+    public static final double NULL_DRIFT = 250.0;
+    public static final double NULL_DRIFT_DAYS = 36.0;
+    public static final double NULL_SIZE_DRIFT = 0.2;
+    public static final double SHAPE_DRIFT = 0.12;
+    public static final double YIELD_FACTOR = 0.8;
+    public static final double YIELD_MAX = 120.0;
+    public static final double YIELD_CAP = 320.0;
+    private static final double YIELD_MARGIN = 440.0;
+    private static final double GATHER_CELL = 1040.0;
+    private static final double DRIFT_SPAN = Math.max(NULL_DRIFT, NULL_DRIFT * NULL_FLATTEN * 0.5);
     public static final double LEYLINE_CLEARANCE = 60.0;
     public static final double ANCHOR_CLEARANCE = 64.0;
     public static final double ANCHOR_RAMP = 30.0;
@@ -49,7 +61,7 @@ public final class RealmField {
         return Mth.lerp(fy, low, high);
     }
 
-    private record Blob(double x, double y, double z, double core) {
+    record Blob(double x, double y, double z, double core) {
     }
 
     private static final Blob NONE = new Blob(0.0, 0.0, 0.0, -1.0);
@@ -63,24 +75,16 @@ public final class RealmField {
         BLOBS.clear();
     }
 
-    // Blobs are generated core-first: each cell may hold one core sphere (radius CORE_MIN..CORE_MAX, heavily
-    // biased small) and the blob is a ramp wrapped around it. The core is always full depth, so every blob can expel.
-    // A core is only placed where it clears the leyline filaments; otherwise the cell makes no blob at all.
     private static Blob placeBlob(int cx, int cy, int cz) {
         if (lattice(cx, cy, cz, 10) >= BLOB_CHANCE) {
             return NONE;
         }
         double u = lattice(cx, cy, cz, 11);
         double core = CORE_MIN + (CORE_MAX - CORE_MIN) * u * u * u;
-        for (int k = 0; k < PLACE_TRIES; k++) {
-            double px = (cx + 0.1 + 0.8 * lattice(cx, cy, cz, 12 + 3 * k)) * BLOB_CELL;
-            double py = (cy + 0.1 + 0.8 * lattice(cx, cy, cz, 13 + 3 * k)) * BLOB_CELL;
-            double pz = (cz + 0.1 + 0.8 * lattice(cx, cy, cz, 14 + 3 * k)) * BLOB_CELL;
-            if (RealmLeylines.away(px, py / NULL_FLATTEN, pz) >= core + SHAPE_WARP) {
-                return new Blob(px, py, pz, core);
-            }
-        }
-        return NONE;
+        double px = (cx + 0.1 + 0.8 * lattice(cx, cy, cz, 12)) * BLOB_CELL;
+        double py = (cy + 0.1 + 0.8 * lattice(cx, cy, cz, 13)) * BLOB_CELL;
+        double pz = (cz + 0.1 + 0.8 * lattice(cx, cy, cz, 14)) * BLOB_CELL;
+        return new Blob(px, py, pz, core);
     }
 
     private static Blob blobAt(int cx, int cy, int cz) {
@@ -96,15 +100,140 @@ public final class RealmField {
         return blob;
     }
 
+    static final class Placed {
+        final long bucket;
+        final Map<Long, Blob> blobs = new ConcurrentHashMap<>();
+        final Map<Long, Blob[]> gathered = new ConcurrentHashMap<>();
+
+        Placed(long bucket) {
+            this.bucket = bucket;
+        }
+    }
+
+    private static Blob drifted(int cx, int cy, int cz, long bucket) {
+        Blob home = blobAt(cx, cy, cz);
+        if (home.core < 0.0) {
+            return home;
+        }
+        double k = RealmClock.days(bucket) / NULL_DRIFT_DAYS;
+        double dx = NULL_DRIFT * RealmDrift.signed(k, cx, cy, cz, 31);
+        double dy = NULL_DRIFT * 0.5 * NULL_FLATTEN * RealmDrift.signed(k, cx, cy, cz, 32);
+        double dz = NULL_DRIFT * RealmDrift.signed(k, cx, cy, cz, 33);
+        double size = 1.0 + NULL_SIZE_DRIFT * RealmDrift.signed(k + 7.0, cx, cy, cz, 34);
+        return new Blob(home.x + dx, home.y + dy, home.z + dz, home.core * size);
+    }
+
+    private static Blob blobNow(int cx, int cy, int cz, long bucket) {
+        return blobIn(RealmLeylines.frame().nulls, cx, cy, cz, bucket);
+    }
+
+    private static Blob blobIn(Placed current, int cx, int cy, int cz, long bucket) {
+        if (current.bucket != bucket) {
+            return drifted(cx, cy, cz, bucket);
+        }
+        long key = ((long) (cx & 0x1FFFFF) << 42) | ((long) (cy & 0x1FFFFF) << 21) | (cz & 0x1FFFFF);
+        Blob held = current.blobs.get(key);
+        return held != null ? held : current.blobs.computeIfAbsent(key, k -> drifted(cx, cy, cz, bucket));
+    }
+
+    private static final int NEAR_SLOTS = 256;
+    private static final double WARP_MAX = SHAPE_WARP * Math.sqrt(3.0) + 1.0E-3;
+
+    private static final class Cell {
+        final Blob[] blobs;
+        final double[] gate;
+
+        Cell(Blob[] blobs, double[] gate) {
+            this.blobs = blobs;
+            this.gate = gate;
+        }
+    }
+
+    private static final Cell EMPTY = new Cell(new Blob[0], new double[0]);
+
     private static final class Near {
-        int cx = Integer.MIN_VALUE;
-        int cy;
-        int cz;
         int gen = -1;
-        final Blob[] blobs = new Blob[27];
+        long bucket = Long.MIN_VALUE;
+        long lastKey = Long.MIN_VALUE;
+        Cell last;
+        final long[] keys = new long[NEAR_SLOTS];
+        final Cell[] cells = new Cell[NEAR_SLOTS];
+
+        Near() {
+            Arrays.fill(keys, Long.MIN_VALUE);
+        }
+
+        void reset(int gen, long bucket) {
+            Arrays.fill(keys, Long.MIN_VALUE);
+            Arrays.fill(cells, null);
+            lastKey = Long.MIN_VALUE;
+            last = null;
+            this.gen = gen;
+            this.bucket = bucket;
+        }
     }
 
     private static final ThreadLocal<Near> NEAR = ThreadLocal.withInitial(Near::new);
+
+    private static Cell buildCell(int cx, int cy, int cz, long bucket) {
+        Placed placed = RealmLeylines.frame().nulls;
+        double loX = cx * BLOB_CELL;
+        double loY = cy * BLOB_CELL;
+        double loZ = cz * BLOB_CELL;
+        Blob[] found = new Blob[343];
+        double[] gates = new double[343];
+        int n = 0;
+        for (int i = -3; i <= 3; i++) {
+            for (int j = -3; j <= 3; j++) {
+                for (int k = -3; k <= 3; k++) {
+                    Blob blob = blobIn(placed, cx + i, cy + j, cz + k, bucket);
+                    if (blob.core < 0.0) {
+                        continue;
+                    }
+                    double ramp = (RAMP_BASE + RAMP_SCALE * blob.core) * 1.3;
+                    double reach = blob.core + ramp + SHAPE_WARP + 8.0;
+                    double ex = Math.max(Math.max(loX - blob.x, 0.0), blob.x - (loX + BLOB_CELL));
+                    double ey = Math.max(Math.max(loY - blob.y, 0.0), blob.y - (loY + BLOB_CELL));
+                    double ez = Math.max(Math.max(loZ - blob.z, 0.0), blob.z - (loZ + BLOB_CELL));
+                    if (ex * ex + ey * ey + ez * ez <= reach * reach) {
+                        double cut = (blob.core + ramp) * 1.0000001 + WARP_MAX;
+                        found[n] = blob;
+                        gates[n] = cut * cut;
+                        n++;
+                    }
+                }
+            }
+        }
+        if (n == 0) {
+            return EMPTY;
+        }
+        return new Cell(Arrays.copyOf(found, n), Arrays.copyOf(gates, n));
+    }
+
+    private static Cell cellFor(int cx, int cy, int cz) {
+        Near near = NEAR.get();
+        int gen = generation;
+        long bucket = RealmClock.bucket();
+        if (near.gen != gen || near.bucket != bucket) {
+            near.reset(gen, bucket);
+        }
+        long key = cellKey(cx, cy, cz);
+        if (key == near.lastKey) {
+            return near.last;
+        }
+        int slot = (int) ((key * 0x9E3779B97F4A7C15L) >>> 56);
+        Cell cell;
+        if (near.keys[slot] == key) {
+            cell = near.cells[slot];
+        } else {
+            cell = buildCell(cx, cy, cz, bucket);
+            near.keys[slot] = key;
+            near.cells[slot] = cell;
+        }
+        near.lastKey = key;
+        near.last = cell;
+        return cell;
+    }
 
     private static double blobDepth(Blob blob, double wx, double wy, double wz, double shape) {
         if (blob.core < 0.0) {
@@ -127,44 +256,170 @@ public final class RealmField {
     }
 
     public static double nullDepth(double x, double y, double z) {
-        return nullBase(x, y, z, null);
+        return nullBase(x, y, z);
     }
 
-    private static double nullBase(double x, double y, double z, RealmLeylines.Sample edge) {
+    private static double nullBase(double x, double y, double z) {
         double vy = y * NULL_FLATTEN;
-        double ws = 1.0 / 120.0;
-        double wx = x + (noise(x * ws + 31.4, vy * ws + 5.3, z * ws - 17.2, 3) - 0.5) * 2.0 * SHAPE_WARP;
-        double wy = vy + (noise(x * ws + 7.7, vy * ws - 23.9, z * ws + 11.1, 5) - 0.5) * 2.0 * SHAPE_WARP;
-        double wz = z + (noise(x * ws - 9.1, vy * ws + 41.3, z * ws + 52.6, 4) - 0.5) * 2.0 * SHAPE_WARP;
-        double shape = noise(wx / 70.0, wy / 70.0, wz / 70.0, 2);
-        int cx = Mth.floor(x / BLOB_CELL);
-        int cy = Mth.floor(vy / BLOB_CELL);
-        int cz = Mth.floor(z / BLOB_CELL);
+        Cell cell = cellFor(Mth.floor(x / BLOB_CELL), Mth.floor(vy / BLOB_CELL), Mth.floor(z / BLOB_CELL));
+        Blob[] blobs = cell.blobs;
+        double[] gate = cell.gate;
+        int count = blobs.length;
         double best = 0.0;
-        Near near = NEAR.get();
-        int gen = generation;
-        if (near.cx != cx || near.cy != cy || near.cz != cz || near.gen != gen) {
-            int n = 0;
-            for (int i = -1; i <= 1; i++) {
-                for (int j = -1; j <= 1; j++) {
-                    for (int k = -1; k <= 1; k++) {
-                        near.blobs[n++] = blobAt(cx + i, cy + j, cz + k);
-                    }
+        int first = -1;
+        for (int n = 0; n < count; n++) {
+            Blob blob = blobs[n];
+            double dx = x - blob.x;
+            double dy = vy - blob.y;
+            double dz = z - blob.z;
+            if (dx * dx + dy * dy + dz * dz <= gate[n]) {
+                first = n;
+                break;
+            }
+        }
+        if (first >= 0) {
+            double ws = 1.0 / 120.0;
+            double ts = RealmClock.ticks() / (double) RealmClock.DAY * SHAPE_DRIFT;
+            double wx = x + (noise(x * ws + 31.4, vy * ws + 5.3 + ts, z * ws - 17.2, 3) - 0.5) * 2.0 * SHAPE_WARP;
+            double wy = vy + (noise(x * ws + 7.7, vy * ws - 23.9 + ts, z * ws + 11.1, 5) - 0.5) * 2.0 * SHAPE_WARP;
+            double wz = z + (noise(x * ws - 9.1, vy * ws + 41.3 + ts, z * ws + 52.6, 4) - 0.5) * 2.0 * SHAPE_WARP;
+            double shape = noise(wx / 70.0, wy / 70.0 + ts, wz / 70.0, 2);
+            for (int n = first; n < count; n++) {
+                Blob blob = blobs[n];
+                double dx = x - blob.x;
+                double dy = vy - blob.y;
+                double dz = z - blob.z;
+                if (dx * dx + dy * dy + dz * dz <= gate[n]) {
+                    best = Math.max(best, blobDepth(blob, wx, wy, wz, shape));
                 }
             }
-            near.cx = cx;
-            near.cy = cy;
-            near.cz = cz;
-            near.gen = gen;
         }
-        for (int n = 0; n < 27; n++) {
-            best = Math.max(best, blobDepth(near.blobs[n], wx, wy, wz, shape));
-        }
+        best = Math.max(best, RealmLeylines.outsideBand(y));
         if (best <= 0.0 || best >= 1.0) {
             return best;
         }
-        double away = edge == null ? RealmLeylines.away(x, y, z) : edge.away();
-        return best * smooth(Mth.clamp(away / LEYLINE_CLEARANCE, 0.0, 1.0));
+        return best * smooth(Mth.clamp(RealmLeylines.sampleNear(x, y, z, LEYLINE_CLEARANCE).away() / LEYLINE_CLEARANCE, 0.0, 1.0));
+    }
+
+    private static long cellKey(int x, int y, int z) {
+        return ((long) (x & 0x1FFFFF) << 42) | ((long) (y & 0x1FFFFF) << 21) | (z & 0x1FFFFF);
+    }
+
+    private static Blob[] gatherCompute(int sx, int sy, int sz, long bucket) {
+        double span = YIELD_MARGIN + DRIFT_SPAN;
+        double loX = sx * GATHER_CELL;
+        double loY = sy * GATHER_CELL;
+        double loZ = sz * GATHER_CELL;
+        List<Blob> out = new ArrayList<>();
+        for (int cx = Mth.floor((loX - span) / BLOB_CELL); cx <= Mth.floor((loX + GATHER_CELL + span) / BLOB_CELL); cx++) {
+            for (int cy = Mth.floor((loY - span) / BLOB_CELL); cy <= Mth.floor((loY + GATHER_CELL + span) / BLOB_CELL); cy++) {
+                for (int cz = Mth.floor((loZ - span) / BLOB_CELL); cz <= Mth.floor((loZ + GATHER_CELL + span) / BLOB_CELL); cz++) {
+                    Blob blob = blobNow(cx, cy, cz, bucket);
+                    if (blob.core < 0.0) {
+                        continue;
+                    }
+                    double rc = yieldClearance(blob, RealmLeylines.MAX_WIDTH * 0.5);
+                    double ri = rc + Math.min(YIELD_FACTOR * rc, YIELD_MAX);
+                    double ex = Math.max(Math.max(loX - blob.x, 0.0), blob.x - (loX + GATHER_CELL));
+                    double ey = Math.max(Math.max(loY - blob.y, 0.0), blob.y - (loY + GATHER_CELL));
+                    double ez = Math.max(Math.max(loZ - blob.z, 0.0), blob.z - (loZ + GATHER_CELL));
+                    if (ex * ex + ey * ey + ez * ez < ri * ri) {
+                        out.add(blob);
+                    }
+                }
+            }
+        }
+        return out.toArray(new Blob[0]);
+    }
+
+    private static Blob[] gather(int sx, int sy, int sz, long bucket) {
+        Placed current = RealmLeylines.frame().nulls;
+        if (current.bucket != bucket) {
+            return gatherCompute(sx, sy, sz, bucket);
+        }
+        return current.gathered.computeIfAbsent(cellKey(sx, sy, sz), k -> gatherCompute(sx, sy, sz, bucket));
+    }
+
+    static void yieldLeylines(double[] xs, double[] ys, double[] zs, double[] half) {
+        long bucket = RealmClock.bucket();
+        double loX = Double.MAX_VALUE;
+        double hiX = -Double.MAX_VALUE;
+        double loY = Double.MAX_VALUE;
+        double hiY = -Double.MAX_VALUE;
+        double loZ = Double.MAX_VALUE;
+        double hiZ = -Double.MAX_VALUE;
+        for (int i = 0; i < xs.length; i++) {
+            loX = Math.min(loX, xs[i]);
+            hiX = Math.max(hiX, xs[i]);
+            loY = Math.min(loY, ys[i] * NULL_FLATTEN);
+            hiY = Math.max(hiY, ys[i] * NULL_FLATTEN);
+            loZ = Math.min(loZ, zs[i]);
+            hiZ = Math.max(hiZ, zs[i]);
+        }
+        long cachedKey = Long.MIN_VALUE;
+        Blob[] list = null;
+        for (int i = 0; i < xs.length; i++) {
+            double x = xs[i];
+            double vy = ys[i] * NULL_FLATTEN;
+            double z = zs[i];
+            int sx = Mth.floor(x / GATHER_CELL);
+            int sy = Mth.floor(vy / GATHER_CELL);
+            int sz = Mth.floor(z / GATHER_CELL);
+            long key = cellKey(sx, sy, sz);
+            if (list == null || key != cachedKey) {
+                List<Blob> kept = new ArrayList<>();
+                for (Blob blob : gather(sx, sy, sz, bucket)) {
+                    double rc = yieldClearance(blob, RealmLeylines.MAX_WIDTH * 0.5);
+                    double ri = rc + Math.min(YIELD_FACTOR * rc, YIELD_MAX);
+                    double ex = Math.max(Math.max(loX - blob.x, 0.0), blob.x - hiX);
+                    double ey = Math.max(Math.max(loY - blob.y, 0.0), blob.y - hiY);
+                    double ez = Math.max(Math.max(loZ - blob.z, 0.0), blob.z - hiZ);
+                    if (ex * ex + ey * ey + ez * ez < ri * ri) {
+                        kept.add(blob);
+                    }
+                }
+                list = kept.toArray(new Blob[0]);
+                cachedKey = key;
+            }
+            double mx = 0.0;
+            double my = 0.0;
+            double mz = 0.0;
+            for (Blob blob : list) {
+                double rc = yieldClearance(blob, half[i]);
+                double ri = rc + Math.min(YIELD_FACTOR * rc, YIELD_MAX);
+                double ex = x - blob.x;
+                double ey = vy - blob.y;
+                double ez = z - blob.z;
+                double d2 = ex * ex + ey * ey + ez * ez;
+                if (d2 >= ri * ri) {
+                    continue;
+                }
+                double d = Math.sqrt(d2);
+                double pushed = rc + (ri - rc) * smooth(d / ri);
+                if (d < 1.0E-6) {
+                    mx += pushed;
+                } else {
+                    double f = (pushed - d) / d;
+                    mx += ex * f;
+                    my += ey * f;
+                    mz += ez * f;
+                }
+            }
+            double moved = Math.sqrt(mx * mx + my * my + mz * mz);
+            if (moved > YIELD_CAP) {
+                double f = YIELD_CAP / moved;
+                mx *= f;
+                my *= f;
+                mz *= f;
+            }
+            xs[i] = x + mx;
+            ys[i] = (vy + my) / NULL_FLATTEN;
+            zs[i] = z + mz;
+        }
+    }
+
+    private static double yieldClearance(Blob blob, double halfWidth) {
+        return blob.core + (RAMP_BASE + RAMP_SCALE * blob.core) * 0.95 + halfWidth * 0.5 + 6.0;
     }
 
     public static double nullDepth(double x, double y, double z, long[] anchors) {
@@ -184,7 +439,7 @@ public final class RealmField {
         if (base <= 0.0 || anchors == null || anchors.length == 0) {
             return base;
         }
-        double away = RealmLeylines.spurSample(x, y, z, anchors).away();
+        double away = RealmLeylines.spurSampleNear(x, y, z, anchors, LEYLINE_CLEARANCE).away();
         return base * smooth(Mth.clamp(away / LEYLINE_CLEARANCE, 0.0, 1.0));
     }
 
@@ -211,12 +466,12 @@ public final class RealmField {
     }
 
     private static double valueFrom(RealmProbe.Probe probe, double x, double y, double z) {
-        double nullDepth = clearSpursWith(nullBase(x, y, z, probe.edge()), probe.spur());
+        double nullDepth = clearSpursWith(nullBase(x, y, z), probe.spur());
         return (probe.heat() - nullDepth) * anchorMask(probe.distance());
     }
 
     public static double depth(double x, double y, double z, long[] anchors) {
-        return Math.max(0.0, -value(x, y, z, anchors));
+        return depthFrom(nullBase(x, y, z), x, y, z, anchors);
     }
 
     public static double coreDepth(double x, double y, double z, long[] anchors) {
@@ -226,10 +481,44 @@ public final class RealmField {
             return 0.0;
         }
         deepest = Math.min(deepest, depth(x + BREAK_MARGIN, y, z, anchors));
+        if (deepest <= 0.0) {
+            return 0.0;
+        }
         deepest = Math.min(deepest, depth(x - BREAK_MARGIN, y, z, anchors));
+        if (deepest <= 0.0) {
+            return 0.0;
+        }
         deepest = Math.min(deepest, depth(x, y, z + BREAK_MARGIN, anchors));
+        if (deepest <= 0.0) {
+            return 0.0;
+        }
         deepest = Math.min(deepest, depth(x, y, z - BREAK_MARGIN, anchors));
+        if (deepest <= 0.0) {
+            return 0.0;
+        }
         deepest = Math.min(deepest, depth(x, y + BREAK_MARGIN_Y, z, anchors));
+        if (deepest <= 0.0) {
+            return 0.0;
+        }
         return Math.min(deepest, depth(x, y - BREAK_MARGIN_Y, z, anchors));
+    }
+
+    public static boolean breaks(double x, double y, double z, long[] anchors) {
+        if (nullBase(x, y, z) < BREAK_DEPTH
+                || nullBase(x + BREAK_MARGIN, y, z) < BREAK_DEPTH
+                || nullBase(x - BREAK_MARGIN, y, z) < BREAK_DEPTH
+                || nullBase(x, y, z + BREAK_MARGIN) < BREAK_DEPTH
+                || nullBase(x, y, z - BREAK_MARGIN) < BREAK_DEPTH
+                || nullBase(x, y + BREAK_MARGIN_Y, z) < BREAK_DEPTH
+                || nullBase(x, y - BREAK_MARGIN_Y, z) < BREAK_DEPTH) {
+            return false;
+        }
+        return depth(x, y, z, anchors) >= BREAK_DEPTH
+                && depth(x + BREAK_MARGIN, y, z, anchors) >= BREAK_DEPTH
+                && depth(x - BREAK_MARGIN, y, z, anchors) >= BREAK_DEPTH
+                && depth(x, y, z + BREAK_MARGIN, anchors) >= BREAK_DEPTH
+                && depth(x, y, z - BREAK_MARGIN, anchors) >= BREAK_DEPTH
+                && depth(x, y + BREAK_MARGIN_Y, z, anchors) >= BREAK_DEPTH
+                && depth(x, y - BREAK_MARGIN_Y, z, anchors) >= BREAK_DEPTH;
     }
 }

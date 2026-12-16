@@ -118,7 +118,7 @@ public final class RealmPath {
 
     private static double speedAt(long[] anchors, double px, double py, double pz) {
         double distance = RealmCompression.nearestDistance(anchors, px, py, pz);
-        return distance < 0.0 ? 1.0 : RealmCompression.factorAt(distance);
+        return RealmCompression.factorFor(distance);
     }
 
     private static RealmLeylines.EdgeCosts costsFor(long[] anchors) {

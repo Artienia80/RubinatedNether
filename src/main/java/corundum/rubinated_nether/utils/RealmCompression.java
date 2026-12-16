@@ -46,6 +46,10 @@ public final class RealmCompression {
         return 1.0 + (MAX_FACTOR - 1.0) * t;
     }
 
+    public static double factorFor(double distance) {
+        return distance < 0.0 ? MAX_FACTOR : factorAt(distance);
+    }
+
     public static double leylineHeat(double x, double y, double z, long[] anchors) {
         return RealmLeylines.heat(x, y, z, anchors);
     }
@@ -76,7 +80,7 @@ public final class RealmCompression {
     public static double nextFactor(double x, double y, double z, boolean guided) {
         RealmProbe.Probe probe = RealmProbe.at(x, y, z, anchors);
         double distance = probe.distance();
-        double target = distance < 0.0 ? 1.0 : factorAt(distance);
+        double target = factorFor(distance);
         target = guided ? 1.0 + (target - 1.0) * leylineScale(probe.heat()) : 1.0;
         if (target > applied) {
             applied = target;

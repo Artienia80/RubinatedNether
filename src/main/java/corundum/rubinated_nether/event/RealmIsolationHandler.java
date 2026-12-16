@@ -130,7 +130,7 @@ public class RealmIsolationHandler {
         if (RealmField.nullDepth(x, y, z) < RealmField.BREAK_DEPTH) {
             return false;
         }
-        return RealmField.coreDepth(x, y, z, RealmAnchors.positions(player.serverLevel())) >= RealmField.BREAK_DEPTH;
+        return RealmField.breaks(x, y, z, RealmAnchors.positions(player.serverLevel()));
     }
 
     @SubscribeEvent

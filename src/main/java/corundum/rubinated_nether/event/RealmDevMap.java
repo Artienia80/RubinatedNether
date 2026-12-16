@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.event;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import corundum.rubinated_nether.utils.RealmClock;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmField;
 import corundum.rubinated_nether.utils.RealmFloat;
@@ -55,6 +56,7 @@ public class RealmDevMap {
     private static int cellX = Integer.MIN_VALUE;
     private static int cellZ;
     private static int cellY;
+    private static long cellBucket = Long.MIN_VALUE;
     private static long[] cellAnchors;
     private static MapId overridden;
     private static double lastX = Double.NaN;
@@ -126,7 +128,9 @@ public class RealmDevMap {
         int cy = Mth.floor(player.getY() / CELL_SIZE);
         long[] anchors = RealmCompression.anchors();
         boolean rebuilt = false;
-        if (cx != cellX || cz != cellZ || cy != cellY || anchors != cellAnchors) {
+        long bucket = RealmClock.bucket();
+        if (cx != cellX || cz != cellZ || cy != cellY || anchors != cellAnchors || bucket != cellBucket) {
+            cellBucket = bucket;
             cellX = cx;
             cellZ = cz;
             cellY = cy;
@@ -336,7 +340,7 @@ public class RealmDevMap {
     }
 
     private static double speedAt(double x, double y, double z, double anchor, long[] anchors) {
-        double factor = anchor < 0.0 ? 1.0 : RealmCompression.factorAt(anchor);
+        double factor = RealmCompression.factorFor(anchor);
         return 1.0 + (factor - 1.0) * RealmCompression.leylineScale(RealmCompression.leylineHeat(x, y, z, anchors));
     }
 
