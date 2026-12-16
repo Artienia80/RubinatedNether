@@ -5,6 +5,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import corundum.rubinated_nether.utils.RealmAnchors;
+import corundum.rubinated_nether.utils.RealmClock;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmField;
 import net.minecraft.ChatFormatting;
@@ -46,6 +47,9 @@ public class RealmFieldCommand {
         double depth = RealmField.nullDepth(x, y, z, anchors);
         double value = RealmField.value(x, y, z, anchors);
         source.sendSuccess(() -> Component.literal(String.format("heat %.3f, null %.3f, field %.3f", heat, depth, value)), false);
+        long wanted = RealmClock.raw();
+        long shown = RealmClock.bucket();
+        source.sendSuccess(() -> Component.literal("drift step: clock " + wanted + ", built " + shown + ", behind " + (wanted - shown)), false);
         return Mth.floor(value * 100.0);
     }
 

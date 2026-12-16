@@ -139,10 +139,15 @@ public final class RealmLeylines {
                 return held;
             }
             Frame queued = next;
-            if (queued != null && queued.bucket == want && queued.ready) {
+            // With ticks sped up a build can outlast its bucket. Publish it anyway while it is still ahead of what is
+            // shown, then chase the clock; throwing it away would leave the field frozen for as long as the clock runs fast.
+            if (queued != null && queued.ready && (queued.bucket == want || queued.bucket > held.bucket && queued.bucket < want)) {
                 current = queued;
                 next = null;
                 lastPrefetch = Long.MIN_VALUE;
+                if (queued.bucket != want) {
+                    schedule(want);
+                }
                 return queued;
             }
             if (queued == null || queued.bucket != want && queued.ready) {

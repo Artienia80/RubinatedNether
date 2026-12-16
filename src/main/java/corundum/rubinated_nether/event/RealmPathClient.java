@@ -3,6 +3,7 @@ package corundum.rubinated_nether.event;
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.items.SextantData;
 import corundum.rubinated_nether.content.items.SextantItem;
+import corundum.rubinated_nether.utils.RealmClock;
 import corundum.rubinated_nether.utils.RealmFloat;
 import corundum.rubinated_nether.utils.RealmPath;
 import net.minecraft.client.Minecraft;
@@ -23,6 +24,7 @@ public class RealmPathClient {
     private static final double OFF_PATH = 64.0;
     private static final int RETRY_TICKS = 40;
     private static long lastCompute;
+    private static long lastBucket;
 
     /** The waystone a tracking sextant in either hand points at in this dimension, or null: a sextant elsewhere in the inventory guides nothing. */
     public static BlockPos trackedTarget(Player player) {
@@ -73,13 +75,14 @@ public class RealmPathClient {
             return;
         }
         double[] ahead = RealmPath.ahead(player.getX(), player.getY(), player.getZ(), 0.0);
-        if (ahead != null && ahead[3] > OFF_PATH) {
+        if (RealmClock.bucket() != lastBucket && !RealmPath.busy() || ahead != null && ahead[3] > OFF_PATH) {
             compute(player, target, now);
         }
     }
 
     private static void compute(Player player, BlockPos target, long now) {
         lastCompute = now;
+        lastBucket = RealmClock.bucket();
         RealmPath.compute(player.getX(), player.getY(), player.getZ(), target);
     }
 }

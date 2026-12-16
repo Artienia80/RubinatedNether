@@ -12,6 +12,7 @@ public final class RealmPath {
     private static volatile List<double[]> points;
     private static volatile int version;
     private static volatile BlockPos target;
+    private static volatile int finished;
 
     private RealmPath() {
     }
@@ -26,6 +27,11 @@ public final class RealmPath {
 
     public static BlockPos target() {
         return target;
+    }
+
+    /** True while the latest route request is still being worked out. */
+    public static boolean busy() {
+        return target != null && finished != REQUEST.get();
     }
 
     public static void clear() {
@@ -140,10 +146,13 @@ public final class RealmPath {
         double ty = target.getY() + 0.5;
         double tz = target.getZ() + 0.5;
         RealmLeylines.EdgeCosts edgeCosts = costsFor(anchors);
-        CompletableFuture.supplyAsync(() -> RealmLeylines.route(x, y, z, tx, ty, tz, anchor, (px, py, pz) -> speedAt(anchors, px, py, pz), (px, py, pz) -> RealmField.nullDepth(px, py, pz, anchors), () -> REQUEST.get() != request, edgeCosts), Util.backgroundExecutor()).thenAccept(result -> {
+        CompletableFuture.supplyAsync(() -> RealmLeylines.route(x, y, z, tx, ty, tz, anchor, (px, py, pz) -> speedAt(anchors, px, py, pz), (px, py, pz) -> RealmField.nullDepth(px, py, pz, anchors), () -> REQUEST.get() != request, edgeCosts), Util.backgroundExecutor()).whenComplete((result, failure) -> {
             if (REQUEST.get() == request) {
-                points = List.copyOf(result);
-                version++;
+                if (failure == null) {
+                    points = List.copyOf(result);
+                    version++;
+                }
+                finished = request;
             }
         });
     }

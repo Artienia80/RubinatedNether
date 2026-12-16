@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.client.render;
 
 import com.mojang.blaze3d.platform.GlStateManager;
+import corundum.rubinated_nether.utils.RealmClock;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.networking.RubinateRealmPayload;
 import corundum.rubinated_nether.utils.RealmField;
@@ -46,10 +47,11 @@ public final class RealmNullSky {
     private static ByteBuffer pixels;
     private static int solid;
     private static long[] lastAnchors;
+    private static long lastBucket;
     private static CompletableFuture<Fill> pending;
     private static long[] pendingAnchors;
 
-    private record Fill(long[] anchors, int[] holdX, int[] holdY, int[] holdZ, byte[] atlas, int solid) {
+    private record Fill(long[] anchors, long bucket, int[] holdX, int[] holdY, int[] holdZ, byte[] atlas, int solid) {
     }
 
     static {
@@ -168,10 +170,12 @@ public final class RealmNullSky {
             if (fill != null && fill.anchors() == anchors) {
                 install(fill);
                 lastAnchors = anchors;
+                lastBucket = fill.bucket();
                 upload(id);
             }
         }
-        if (anchors != lastAnchors) {
+        // The zones drift with time, so a new bucket makes the whole field stale even if the camera never moves.
+        if (anchors != lastAnchors || RealmClock.bucket() != lastBucket) {
             if (pending == null || pendingAnchors != anchors) {
                 startFill(anchors, camera);
             }
@@ -224,6 +228,7 @@ public final class RealmNullSky {
     }
 
     private static Fill compute(long[] anchors, int centerX, int centerY, int centerZ) {
+        long bucket = RealmClock.bucket();
         int[] hx = holds(NX, centerX);
         int[] hy = holds(NY, centerY);
         int[] hz = holds(NZ, centerZ);
@@ -242,7 +247,7 @@ public final class RealmNullSky {
                 }
             }
         }
-        return new Fill(anchors, hx, hy, hz, atlas, solidCount);
+        return new Fill(anchors, bucket, hx, hy, hz, atlas, solidCount);
     }
 
     private static void install(Fill fill) {
