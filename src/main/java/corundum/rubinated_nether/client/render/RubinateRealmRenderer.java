@@ -335,7 +335,8 @@ public final class RubinateRealmRenderer {
 				}
 				continue;
 			}
-			if (!existing.altar.equals(payload.altar()) || !existing.dimension.equals(payload.dimension())) continue;
+			if (!existing.dimension.equals(payload.dimension())) continue;
+			if (!existing.altar.equals(payload.altar()) && existing.mode != RubinateRealmPayload.MODE_HOLD) continue;
 			removal.remove();
 			previous = existing;
 			if (payload.isCancel() && existing.mode == RubinateRealmPayload.MODE_RITUAL && level != null
