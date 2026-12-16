@@ -5,6 +5,7 @@ import corundum.rubinated_nether.utils.RealmClock;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.networking.RubinateRealmPayload;
 import corundum.rubinated_nether.utils.RealmField;
+import corundum.rubinated_nether.utils.RealmLeylines;
 import corundum.rubinated_nether.utils.RealmFloat;
 import corundum.rubinated_nether.utils.RealmNull;
 import net.minecraft.Util;
@@ -31,6 +32,7 @@ public final class RealmNullSky {
     private static final int ROWS = NY / COLS;
     private static final int WIDTH = COLS * PAD;
     private static final int HEIGHT = ROWS * PAD;
+    private static final int CHANNELS = 2;
     private static final int[] holdX = new int[NX];
     private static final int[] holdY = new int[NY];
     private static final int[] holdZ = new int[NZ];
@@ -125,7 +127,7 @@ public final class RealmNullSky {
     private static int textureId() {
         if (texture == -1) {
             texture = GlStateManager._genTexture();
-            pixels = MemoryUtil.memCalloc(WIDTH * HEIGHT);
+            pixels = MemoryUtil.memCalloc(WIDTH * HEIGHT * CHANNELS);
             solid = 0;
             resetHolds();
             lastAnchors = null;
@@ -135,7 +137,7 @@ public final class RealmNullSky {
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_R8, WIDTH, HEIGHT, 0, GL11.GL_RED, GL11.GL_UNSIGNED_BYTE, pixels);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RG8, WIDTH, HEIGHT, 0, GL30.GL_RG, GL11.GL_UNSIGNED_BYTE, pixels);
         }
         return texture;
     }
@@ -207,7 +209,7 @@ public final class RealmNullSky {
     private static void upload(int id) {
         GlStateManager._bindTexture(id);
         unpackTight();
-        GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, WIDTH, HEIGHT, GL11.GL_RED, GL11.GL_UNSIGNED_BYTE, pixels);
+        GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, WIDTH, HEIGHT, GL30.GL_RG, GL11.GL_UNSIGNED_BYTE, pixels);
     }
 
     private static void startFill(long[] anchors, Vec3 camera) {
@@ -232,7 +234,7 @@ public final class RealmNullSky {
         int[] hx = holds(NX, centerX);
         int[] hy = holds(NY, centerY);
         int[] hz = holds(NZ, centerZ);
-        byte[] atlas = new byte[WIDTH * HEIGHT];
+        byte[] atlas = new byte[WIDTH * HEIGHT * CHANNELS];
         int solidCount = 0;
         for (int sy = 0; sy < NY; sy++) {
             double y = (hy[sy] + 0.5) * CELL;
@@ -269,40 +271,50 @@ public final class RealmNullSky {
         int wrapColumn = sx == 0 ? NX + 1 : sx == NX - 1 ? 0 : -1;
         int row = sz == 0 ? 1 : sz == NZ - 1 ? NZ : sz + 1;
         int wrapRow = sz == 0 ? NZ + 1 : sz == NZ - 1 ? 0 : -1;
-        byte b = (byte) value;
-        atlas[(originZ + row) * WIDTH + originX + column] = b;
+        byte n = (byte) value;
+        byte h = (byte) (value >> 8);
+        put(atlas, (originZ + row) * WIDTH + originX + column, n, h);
         if (wrapColumn >= 0) {
-            atlas[(originZ + row) * WIDTH + originX + wrapColumn] = b;
+            put(atlas, (originZ + row) * WIDTH + originX + wrapColumn, n, h);
         }
         if (wrapRow >= 0) {
-            atlas[(originZ + wrapRow) * WIDTH + originX + column] = b;
+            put(atlas, (originZ + wrapRow) * WIDTH + originX + column, n, h);
             if (wrapColumn >= 0) {
-                atlas[(originZ + wrapRow) * WIDTH + originX + wrapColumn] = b;
+                put(atlas, (originZ + wrapRow) * WIDTH + originX + wrapColumn, n, h);
             }
         }
+    }
+
+    private static void put(byte[] atlas, int texel, byte n, byte h) {
+        atlas[texel * CHANNELS] = n;
+        atlas[texel * CHANNELS + 1] = h;
     }
 
     private static void store(int sx, int sy, int sz, int value) {
         int originX = (sy % COLS) * PAD;
         int originZ = (sy / COLS) * PAD;
         int centerIndex = (originZ + 1 + sz) * WIDTH + originX + 1 + sx;
-        int before = pixels.get(centerIndex) & 0xFF;
+        int before = (pixels.get(centerIndex * CHANNELS) & 0xFF) | ((pixels.get(centerIndex * CHANNELS + 1) & 0xFF) << 8);
         solid += (value > 0 ? 1 : 0) - (before > 0 ? 1 : 0);
         int[] columns = sx == 0 ? new int[] {1, NX + 1} : sx == NX - 1 ? new int[] {NX, 0} : new int[] {sx + 1};
         int[] rows = sz == 0 ? new int[] {1, NZ + 1} : sz == NZ - 1 ? new int[] {NZ, 0} : new int[] {sz + 1};
         for (int row : rows) {
             for (int column : columns) {
-                pixels.put((originZ + row) * WIDTH + originX + column, (byte) value);
+                int texel = (originZ + row) * WIDTH + originX + column;
+                pixels.put(texel * CHANNELS, (byte) value);
+                pixels.put(texel * CHANNELS + 1, (byte) (value >> 8));
             }
         }
     }
 
     private static int sample(double x, double y, double z, long[] anchors) {
+        int nullValue = 0;
         double base = RealmField.nullDepth(x, y, z);
-        if (base <= 0.0) {
-            return 0;
+        if (base > 0.0) {
+            double depth = RealmField.depthFrom(base, x, y, z, anchors);
+            nullValue = (int) Math.round(Mth.clamp(depth, 0.0, 1.0) * 255.0);
         }
-        double depth = RealmField.depthFrom(base, x, y, z, anchors);
-        return (int) Math.round(Mth.clamp(depth, 0.0, 1.0) * 255.0);
+        int heatValue = (int) Math.round(Mth.clamp(RealmLeylines.heat(x, y, z, anchors), 0.0, 1.0) * 255.0);
+        return nullValue | (heatValue << 8);
     }
 }

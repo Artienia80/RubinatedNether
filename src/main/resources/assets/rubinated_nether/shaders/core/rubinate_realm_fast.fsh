@@ -95,6 +95,7 @@ void main() {
     PIX = 2.0 * BaseTan / ScreenSize.y;
     vec3 d = normalize(mat3(InvViewMat) * ray);
     setNullDepth(max(NullFieldOn > 0.0 ? nullDepthAlong(NullField, NullCamera, d) * NullFieldOn : 0.0, nullSelf(NullDepth)));
+    setLeyline(NullFieldOn > 0.0 ? leylineAlong(NullField, NullCamera, d) * NullFieldOn : 0.0);
     setReveal(Reveal);
 
     vec3 color = rubinatedBackground(d);
@@ -113,6 +114,7 @@ void main() {
     if (Pass > 0.5) {
         outDepth = before;
     }
+    color = leylineLift(color);
     color *= nullVoidK();
     if (Broken >= 8.0) {
         color = vec3(0.0);

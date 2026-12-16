@@ -102,6 +102,47 @@ float nullDepthAlong(sampler2D field, vec3 camera, vec3 d) {
     return deepest;
 }
 
+const float LEY_REACH = 360.0;
+const int LEY_STEPS = 48;
+float LEYH = 0.0;
+
+float leySlice(sampler2D field, int slot, vec2 xz) {
+    vec2 origin = vec2(float(slot % NULL_COLS) * NULL_PAD, float(slot / NULL_COLS) * NULL_PAD);
+    return textureLod(field, (origin + 1.0 + xz) / NULL_ATLAS, 0.0).g;
+}
+
+float leyCell(sampler2D field, vec3 p) {
+    vec2 xz = vec2(mod(p.x, NULL_NX), mod(p.z, NULL_NZ));
+    float uy = p.y - 0.5;
+    float base = floor(uy);
+    int k0 = int(mod(base, float(NULL_NY)));
+    int k1 = (k0 + 1) % NULL_NY;
+    return mix(leySlice(field, k0, xz), leySlice(field, k1, xz), uy - base);
+}
+
+// Strongest leyline heat met along the ray, so looking into a tube from outside glows and standing half inside lights half the view.
+float leylineAlong(sampler2D field, vec3 camera, vec3 d) {
+    float stride = LEY_REACH / float(LEY_STEPS);
+    float hottest = 0.0;
+    for (int i = 0; i < LEY_STEPS; i++) {
+        float s = (float(i) + 0.5) * stride;
+        if (abs(d.y) * s >= 224.0) {
+            break;
+        }
+        float weight = (1.0 - smoothstep(176.0, 224.0, abs(d.y) * s)) * (1.0 - smoothstep(0.7 * LEY_REACH, LEY_REACH, s));
+        hottest = max(hottest, leyCell(field, camera + d * (s / NULL_CELL)) * weight);
+    }
+    return hottest;
+}
+
+void setLeyline(float v) {
+    LEYH = clamp(v, 0.0, 1.0);
+}
+
+vec3 leylineLift(vec3 color) {
+    return color * (1.0 + 1.2 * LEYH) + BASE * 0.6 * LEYH;
+}
+
 // Own-position depth only forces a global fade once the player is nearly in the core;
 // before that the per-direction ray depth decides, so the world side keeps its dots.
 float nullSelf(float own) {
