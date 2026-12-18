@@ -102,9 +102,14 @@ float nullDepthAlong(sampler2D field, vec3 camera, vec3 d) {
     return deepest;
 }
 
-const float LEY_REACH = 360.0;
-const int LEY_STEPS = 48;
-float LEYH = 0.0;
+const float LEY_NEAR = 320.0;
+const float LEY_REACH = 1100.0;
+const float LEY_DIM_FROM = 300.0;
+const float LEY_FAR_CELL = 48.0;
+const int LEY_NEAR_STEPS = 40;
+const int LEY_FAR_STEPS = 32;
+float LEY_FRONT = 0.0;
+float LEY_BEHIND = 0.0;
 
 float leySlice(sampler2D field, int slot, vec2 xz) {
     vec2 origin = vec2(float(slot % NULL_COLS) * NULL_PAD, float(slot / NULL_COLS) * NULL_PAD);
@@ -120,27 +125,45 @@ float leyCell(sampler2D field, vec3 p) {
     return mix(leySlice(field, k0, xz), leySlice(field, k1, xz), uy - base);
 }
 
-// Strongest leyline heat met along the ray, so looking into a tube from outside glows and standing half inside lights half the view.
-float leylineAlong(sampler2D field, vec3 camera, vec3 d) {
-    float stride = LEY_REACH / float(LEY_STEPS);
-    float hottest = 0.0;
-    for (int i = 0; i < LEY_STEPS; i++) {
+float leyFarCell(sampler2D field, vec3 p) {
+    return nullCell(field, p);
+}
+
+float leyFade(float s) {
+    return 1.0 - clamp((s - LEY_DIM_FROM) / (LEY_REACH - LEY_DIM_FROM), 0.0, 1.0);
+}
+
+void traceLeylines(sampler2D field, vec3 camera, sampler2D farField, vec3 farCamera, vec3 d, float on) {
+    LEY_FRONT = 0.0;
+    LEY_BEHIND = 0.0;
+    if (on <= 0.0) {
+        return;
+    }
+    float cover = 0.0;
+    float stride = LEY_NEAR / float(LEY_NEAR_STEPS);
+    for (int i = 0; i < LEY_NEAR_STEPS; i++) {
         float s = (float(i) + 0.5) * stride;
         if (abs(d.y) * s >= 224.0) {
             break;
         }
-        float weight = (1.0 - smoothstep(176.0, 224.0, abs(d.y) * s)) * (1.0 - smoothstep(0.7 * LEY_REACH, LEY_REACH, s));
-        hottest = max(hottest, leyCell(field, camera + d * (s / NULL_CELL)) * weight);
+        vec3 p = camera + d * (s / NULL_CELL);
+        cover = max(cover, smoothstep(0.1, 0.6, nullCell(field, p)));
+        float h = leyCell(field, p) * leyFade(s);
+        LEY_FRONT = max(LEY_FRONT, h * (1.0 - cover));
+        LEY_BEHIND = max(LEY_BEHIND, h * cover);
     }
-    return hottest;
-}
-
-void setLeyline(float v) {
-    LEYH = clamp(v, 0.0, 1.0);
-}
-
-vec3 leylineLift(vec3 color) {
-    return color * (1.0 + 1.2 * LEYH) + BASE * 0.6 * LEYH;
+    stride = (LEY_REACH - LEY_NEAR) / float(LEY_FAR_STEPS);
+    for (int i = 0; i < LEY_FAR_STEPS; i++) {
+        float s = LEY_NEAR + (float(i) + 0.5) * stride;
+        if (abs(d.y) * s >= 640.0) {
+            break;
+        }
+        float h = leyFarCell(farField, farCamera + d * (s / LEY_FAR_CELL)) * leyFade(s);
+        LEY_FRONT = max(LEY_FRONT, h * (1.0 - cover));
+        LEY_BEHIND = max(LEY_BEHIND, h * cover);
+    }
+    LEY_FRONT *= on;
+    LEY_BEHIND *= on;
 }
 
 // Own-position depth only forces a global fade once the player is nearly in the core;
@@ -185,6 +208,50 @@ float nullHazeK() {
 
 float nullVoidK() {
     return NK_VOID;
+}
+
+const int LEY_TUBES = 32;
+const float LEY_BEND = 1.0;
+
+vec3 leylineBend(sampler2D tubes, vec3 d) {
+    float best = 1.0;
+    vec3 away = vec3(0.0);
+    float size = 0.0;
+    for (int i = 0; i < LEY_TUBES; i++) {
+        vec4 a = texelFetch(tubes, ivec2(i, 0), 0);
+        if (a.w <= 0.0) {
+            break;
+        }
+        vec4 b = texelFetch(tubes, ivec2(i, 1), 0);
+        vec3 axis = b.xyz - a.xyz;
+        float along = dot(axis, d);
+        float t = clamp((along * dot(a.xyz, d) - dot(a.xyz, axis)) / max(dot(axis, axis) - along * along, 1.0e-3), 0.0, 1.0);
+        vec3 q = a.xyz + axis * t;
+        float depth = dot(q, d);
+        float radius = mix(a.w, b.w, t);
+        if (depth <= radius) {
+            continue;
+        }
+        vec3 perp = d * depth - q;
+        float x = length(perp) / radius;
+        if (x < best) {
+            best = x;
+            away = perp / max(length(perp), 1.0e-4);
+            size = min(radius / depth, 0.5) * smoothstep(1.0, 2.0, length(q) / radius);
+        }
+    }
+    float x = min(best, 0.98);
+    float push = best < 1.0 ? (asin(x) - x) * size * LEY_BEND : 0.0;
+    return normalize(d + away * push);
+}
+
+vec3 leylineThings(vec3 color) {
+    vec3 bg = BASE * 0.475 * RV_BG;
+    return bg + (color - bg) * (1.0 + 2.5 * max(LEY_FRONT, LEY_BEHIND));
+}
+
+vec3 leylineGlow(vec3 color) {
+    return color + BASE * LEY_FRONT * (0.5 + 0.6 * (1.0 - nullVoidK()));
 }
 
 float PIX;

@@ -98,9 +98,11 @@ public final class RealmNullSky {
         }
         shader.safeGetUniform("NullFieldOn").set(solid > 0 && (floating || lingering) ? fade : 0.0F);
         shader.setSampler("NullField", id);
+        RealmLeyFarSky.apply(shader, floating, floating || lingering);
     }
 
     public static void release() {
+        RealmLeyFarSky.release();
         if (texture != -1) {
             GlStateManager._deleteTexture(texture);
             texture = -1;

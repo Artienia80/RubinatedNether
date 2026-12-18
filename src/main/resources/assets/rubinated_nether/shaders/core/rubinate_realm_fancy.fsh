@@ -16,7 +16,10 @@ uniform vec4 Reveal;
 uniform float NullDepth;
 uniform float NullFieldOn;
 uniform sampler2D NullField;
+uniform sampler2D LeyField;
+uniform sampler2D LeyTubes;
 uniform vec3 NullCamera;
+uniform vec3 LeyCamera;
 uniform float ExtraLite;
 uniform float BaseTan;
 uniform vec4 Guide;
@@ -92,7 +95,10 @@ void main() {
     vec4 rayClip = InvProjMat * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
     vec3 d = normalize((InvViewMat * vec4(normalize(rayClip.xyz / rayClip.w), 0.0)).xyz);
     setNullDepth(max(NullFieldOn > 0.0 ? nullDepthAlong(NullField, NullCamera, d) * NullFieldOn : 0.0, nullSelf(NullDepth)));
-    setLeyline(NullFieldOn > 0.0 ? leylineAlong(NullField, NullCamera, d) * NullFieldOn : 0.0);
+    traceLeylines(NullField, NullCamera, LeyField, LeyCamera, d, NullFieldOn);
+    if (NullFieldOn > 0.0 && LEY_FRONT >= LEY_BEHIND) {
+        d = leylineBend(LeyTubes, d);
+    }
     setReveal(Reveal);
     PIX = 2.0 * BaseTan / ScreenSize.y;
 
@@ -114,8 +120,9 @@ void main() {
     if (Pass > 0.5) {
         outDepth = before;
     }
-    color = leylineLift(color);
+    color = leylineThings(color);
     color *= nullVoidK();
+    color = leylineGlow(color);
     if (Broken >= 8.0) {
         color = vec3(0.0);
     }
