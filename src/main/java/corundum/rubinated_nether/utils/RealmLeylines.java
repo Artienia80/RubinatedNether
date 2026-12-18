@@ -1009,43 +1009,6 @@ public final class RealmLeylines {
         return new Sample(Math.max(base.heat(), spur.heat()), Math.min(base.away(), spur.away()));
     }
 
-    public static float[] tubes(double x, double y, double z, long[] anchors, int max) {
-        return pinned(() -> {
-            List<float[]> found = new ArrayList<>();
-            gather(found, localEdges(key(cellX(x), cellY(y), cellZ(z))), x, y, z);
-            if (anchors != null && anchors.length > 0) {
-                SpurIndex index = spurIndex(anchors);
-                for (int i : index.near(x, y, z)) {
-                    gather(found, new Edge[] {index.edges[i]}, x, y, z);
-                }
-            }
-            found.sort(Comparator.comparingDouble(f -> f[8]));
-            float[] out = new float[max * 8];
-            for (int i = 0; i < Math.min(max, found.size()); i++) {
-                System.arraycopy(found.get(i), 0, out, i * 4, 4);
-                System.arraycopy(found.get(i), 4, out, (max + i) * 4, 4);
-            }
-            return out;
-        });
-    }
-
-    private static void gather(List<float[]> found, Edge[] edges, double x, double y, double z) {
-        for (Edge e : edges) {
-            for (int s = 0; s + 1 < e.x.length; s++) {
-                if (e.half[s] < 1.0 || e.half[s + 1] < 1.0) {
-                    continue;
-                }
-                double mx = (e.x[s] + e.x[s + 1]) * 0.5 - x;
-                double my = (e.y[s] + e.y[s + 1]) * 0.5 - y;
-                double mz = (e.z[s] + e.z[s + 1]) * 0.5 - z;
-                found.add(new float[] {
-                        (float) (e.x[s] - x), (float) (e.y[s] - y), (float) (e.z[s] - z), (float) e.half[s],
-                        (float) (e.x[s + 1] - x), (float) (e.y[s + 1] - y), (float) (e.z[s + 1] - z), (float) e.half[s + 1],
-                        (float) Math.sqrt(mx * mx + my * my + mz * mz)});
-            }
-        }
-    }
-
     public static double heat(double x, double y, double z, long[] anchors) {
         return sample(x, y, z, anchors).heat();
     }

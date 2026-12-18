@@ -210,41 +210,6 @@ float nullVoidK() {
     return NK_VOID;
 }
 
-const int LEY_TUBES = 32;
-const float LEY_BEND = 1.0;
-
-vec3 leylineBend(sampler2D tubes, vec3 d) {
-    float best = 1.0;
-    vec3 away = vec3(0.0);
-    float size = 0.0;
-    for (int i = 0; i < LEY_TUBES; i++) {
-        vec4 a = texelFetch(tubes, ivec2(i, 0), 0);
-        if (a.w <= 0.0) {
-            break;
-        }
-        vec4 b = texelFetch(tubes, ivec2(i, 1), 0);
-        vec3 axis = b.xyz - a.xyz;
-        float along = dot(axis, d);
-        float t = clamp((along * dot(a.xyz, d) - dot(a.xyz, axis)) / max(dot(axis, axis) - along * along, 1.0e-3), 0.0, 1.0);
-        vec3 q = a.xyz + axis * t;
-        float depth = dot(q, d);
-        float radius = mix(a.w, b.w, t);
-        if (depth <= radius) {
-            continue;
-        }
-        vec3 perp = d * depth - q;
-        float x = length(perp) / radius;
-        if (x < best) {
-            best = x;
-            away = perp / max(length(perp), 1.0e-4);
-            size = min(radius / depth, 0.5) * smoothstep(1.0, 2.0, length(q) / radius);
-        }
-    }
-    float x = min(best, 0.98);
-    float push = best < 1.0 ? (asin(x) - x) * size * LEY_BEND : 0.0;
-    return normalize(d + away * push);
-}
-
 vec3 leylineThings(vec3 color) {
     vec3 bg = BASE * 0.475 * RV_BG;
     return bg + (color - bg) * (1.0 + 2.5 * max(LEY_FRONT, LEY_BEHIND));

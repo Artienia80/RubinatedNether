@@ -17,7 +17,6 @@ uniform float NullDepth;
 uniform float NullFieldOn;
 uniform sampler2D NullField;
 uniform sampler2D LeyField;
-uniform sampler2D LeyTubes;
 uniform vec3 NullCamera;
 uniform vec3 LeyCamera;
 uniform float BaseTan;
@@ -99,9 +98,6 @@ void main() {
     vec3 d = normalize(mat3(InvViewMat) * ray);
     setNullDepth(max(NullFieldOn > 0.0 ? nullDepthAlong(NullField, NullCamera, d) * NullFieldOn : 0.0, nullSelf(NullDepth)));
     traceLeylines(NullField, NullCamera, LeyField, LeyCamera, d, NullFieldOn);
-    if (NullFieldOn > 0.0 && LEY_FRONT >= LEY_BEHIND) {
-        d = leylineBend(LeyTubes, d);
-    }
     setReveal(Reveal);
 
     vec3 color = rubinatedBackground(d);
