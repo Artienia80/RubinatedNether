@@ -84,6 +84,12 @@ public final class RealmMiniMap {
 		boolean layers;
 		DynamicTexture texture;
 		ResourceLocation id;
+		DynamicTexture frontTexture;
+		ResourceLocation frontId;
+		boolean shown;
+		int shownOx;
+		int shownOz;
+		int shownCell = 1;
 		long key = Long.MIN_VALUE;
 		long paintKey = Long.MIN_VALUE;
 
@@ -114,11 +120,11 @@ public final class RealmMiniMap {
 	private static final int NULL_RASTER_SPACING = 24;
 	private static final float NULL_CLEARANCE = 60.0F;
 	private static final float[] LAYER_PEAK = {BG[0] + LEY_TINT[0] * (GLOW_BASE + GLOW_LEY), BG[1] + LEY_TINT[1] * (GLOW_BASE + GLOW_LEY), BG[2] + LEY_TINT[2] * (GLOW_BASE + GLOW_LEY)};
-	private static final float[] LAYER_UP_TARGET = {1.00F, 0.46F, 0.42F};
+	private static final float[] LAYER_UP_TARGET = {0.30F, 0.62F, 1.00F};
 	private static final float[] LAYER_DOWN_TARGET = {0.45F, 0.02F, 0.08F};
-	private static final float LAYER_UP_MIX = 0.8F;
+	private static final float LAYER_UP_MIX = 0.92F;
 	private static final float LAYER_DOWN_MIX = 0.85F;
-	private static final float LAYER_LIFT = 0.2F;
+	private static final float LAYER_LIFT = 0.1F;
 	private static final float LAYER_DARKEN = 0.7F;
 	private static final float LAYER_OPACITY = 1.0F;
 	private static final long PARTIAL_PAINT_NANOS = 120_000_000L;
@@ -234,6 +240,30 @@ public final class RealmMiniMap {
 		v.texture.setFilter(v.world, false);
 		v.id = ResourceLocation.fromNamespaceAndPath("rubinated_nether", v.name);
 		Minecraft.getInstance().getTextureManager().register(v.id, v.texture);
+		if (v.world) {
+			v.frontTexture = new DynamicTexture(v.res, v.res, false);
+			v.frontTexture.setFilter(true, false);
+			v.frontId = ResourceLocation.fromNamespaceAndPath("rubinated_nether", v.name + "_front");
+			Minecraft.getInstance().getTextureManager().register(v.frontId, v.frontTexture);
+		} else {
+			v.frontTexture = v.texture;
+			v.frontId = v.id;
+		}
+	}
+
+	// the world map is painted into the back texture and only swapped in once the build for that spot is complete, so
+	// dragging keeps showing the last finished picture instead of a half built one
+	private static void swap(View v, int originX, int originZ, int cell) {
+		DynamicTexture t = v.frontTexture;
+		ResourceLocation i = v.frontId;
+		v.frontTexture = v.texture;
+		v.frontId = v.id;
+		v.texture = t;
+		v.id = i;
+		v.shownOx = originX;
+		v.shownOz = originZ;
+		v.shownCell = cell;
+		v.shown = true;
 	}
 
 	private static float rnd(int h) {
@@ -348,7 +378,7 @@ public final class RealmMiniMap {
 
 	private static float[] shade(float[] base, float gap, boolean above) {
 		float u = Math.min(1.0F, Math.abs(gap) / (float) RealmLeylines.Raster.LAYER_RANGE);
-		float k = 1.0F - (1.0F - u) * (1.0F - u) * (1.0F - u);
+		float k = above ? smoothstep(0.0F, 0.10F, u) : 1.0F - (1.0F - u) * (1.0F - u) * (1.0F - u);
 		float[] target = above ? LAYER_UP_TARGET : LAYER_DOWN_TARGET;
 		float mix = k * (above ? LAYER_UP_MIX : LAYER_DOWN_MIX);
 		float tone = above ? 1.0F + k * LAYER_LIFT : 1.0F - LAYER_DARKEN * k;
@@ -741,26 +771,44 @@ public final class RealmMiniMap {
 		long time = Minecraft.getInstance().level == null ? 0L : Minecraft.getInstance().level.getGameTime();
 		long paintNext = (((next * 31L + (time >> v.paintShift)) * 31L + (long) Math.floor(playerY * 4.0)) * 31L + (long) (reveal * 64.0F)) * 31L + (long) (v.meanW * 32.0F);
 		long now = System.nanoTime();
-		if (paintNext != v.paintKey || (v.dirty && (v.complete || now - v.lastPaint > PARTIAL_PAINT_NANOS))) {
-			v.paintKey = paintNext;
-			v.dirty = false;
-			v.lastPaint = now;
-			paint(v, originX, originZ, cell, playerY, time);
+		if (v.world) {
+			// only a finished build is ever shown; the very first picture may be partial so the map is not blank
+			boolean first = !v.shown && v.dirty && now - v.lastPaint > PARTIAL_PAINT_NANOS;
+			if ((v.complete && (v.dirty || paintNext != v.paintKey)) || first) {
+				v.paintKey = paintNext;
+				v.dirty = false;
+				v.lastPaint = now;
+				paint(v, originX, originZ, cell, playerY, time);
+				swap(v, originX, originZ, cell);
+			}
+		} else {
+			if (paintNext != v.paintKey || (v.dirty && (v.complete || now - v.lastPaint > PARTIAL_PAINT_NANOS))) {
+				v.paintKey = paintNext;
+				v.dirty = false;
+				v.lastPaint = now;
+				paint(v, originX, originZ, cell, playerY, time);
+			}
+			v.shownOx = originX;
+			v.shownOz = originZ;
+			v.shownCell = cell;
+			v.shown = true;
 		}
-		float size = (float) (v.res * cell);
-		float x0 = originX - xFloored;
-		float z0 = originZ - zFloored;
-		RenderSystem.disableCull();
-		RenderSystem.setShader(GameRenderer::getPositionTexShader);
-		RenderSystem.setShaderTexture(0, v.id);
-		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-		BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-		vtx(buffer, pose, x0, z0).setUv(0.0F, 0.0F);
-		vtx(buffer, pose, x0, z0 + size).setUv(0.0F, 1.0F);
-		vtx(buffer, pose, x0 + size, z0 + size).setUv(1.0F, 1.0F);
-		vtx(buffer, pose, x0 + size, z0).setUv(1.0F, 0.0F);
-		BufferUploader.drawWithShader(buffer.buildOrThrow());
-		RenderSystem.enableCull();
+		if (v.shown) {
+			float size = (float) (v.res * v.shownCell);
+			float x0 = v.shownOx - xFloored;
+			float z0 = v.shownOz - zFloored;
+			RenderSystem.disableCull();
+			RenderSystem.setShader(GameRenderer::getPositionTexShader);
+			RenderSystem.setShaderTexture(0, v.frontId);
+			RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+			BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+			vtx(buffer, pose, x0, z0).setUv(0.0F, 0.0F);
+			vtx(buffer, pose, x0, z0 + size).setUv(0.0F, 1.0F);
+			vtx(buffer, pose, x0 + size, z0 + size).setUv(1.0F, 1.0F);
+			vtx(buffer, pose, x0 + size, z0).setUv(1.0F, 0.0F);
+			BufferUploader.drawWithShader(buffer.buildOrThrow());
+			RenderSystem.enableCull();
+		}
 		if (v.world) {
 			int level = (int) Math.floor(kf);
 			long dotKey = next * 31L + level;

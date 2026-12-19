@@ -9,8 +9,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Every minimap element (entity radar, waypoints, tracked players, third party elements) is drawn through this
- * handler, so skipping it in the realm removes all of them at once. The in-world handler (waypoint labels in the 3D
- * view) extends this class and calls super.render, so it is skipped here on purpose: this is about the maps only.
+ * handler, so skipping it in the realm removes all of them at once. The in-world handler (waypoint labels, navigation
+ * target and the latest death marker in the 3D view) extends this class and calls super.render, so it is covered too.
  */
 @Pseudo
 @Mixin(targets = "xaero.hud.minimap.element.render.MinimapElementRendererHandler", remap = false)
@@ -18,7 +18,7 @@ public class XaeroMinimapElementHandlerMixin {
 
 	@Inject(method = "render", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
 	private void rubinated_nether$noRealmElements(CallbackInfo ci) {
-		if (RealmMiniMap.active() && !((Object) this).getClass().getName().endsWith("MinimapElementWorldRendererHandler")) {
+		if (RealmMiniMap.active()) {
 			ci.cancel();
 		}
 	}
