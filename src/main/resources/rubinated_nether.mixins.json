@@ -43,6 +43,7 @@
     "GuiMixin",
     "ChunkBorderRendererMixin",
     "XaeroMinimapFBORendererMixin",
-    "XaeroInfoDisplayCompilerMixin"
+    "XaeroInfoDisplayCompilerMixin",
+    "XaeroGuiMapMixin"
   ]
 }
