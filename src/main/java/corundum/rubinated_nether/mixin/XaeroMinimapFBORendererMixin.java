@@ -20,4 +20,11 @@ public class XaeroMinimapFBORendererMixin {
 			RealmMiniMap.drawRunes(renderPos.y, xFloored, zFloored, radiusBlocks, halfMaxVisibleLength / radiusBlocks);
 		}
 	}
+
+	@Inject(method = "renderMainEntityDot", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
+	private void rubinated_nether$noRealmDot(CallbackInfo ci) {
+		if (RealmMiniMap.active()) {
+			ci.cancel();
+		}
+	}
 }

@@ -25,4 +25,11 @@ public class XaeroGuiMapMixin {
 		double pixelsPerBlock = Minecraft.getInstance().getWindow().getWidth() / Math.max(width, 1.0E-6);
 		RealmMiniMap.drawWorldMap(matrix, flooredCameraX, flooredCameraZ, span / 2.0, pixelsPerBlock);
 	}
+
+	@Inject(method = "drawArrowOnMap", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
+	private void rubinated_nether$noRealmArrow(CallbackInfo ci) {
+		if (RealmMiniMap.active()) {
+			ci.cancel();
+		}
+	}
 }

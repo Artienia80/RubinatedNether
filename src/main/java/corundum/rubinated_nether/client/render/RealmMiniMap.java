@@ -24,12 +24,12 @@ import org.joml.Matrix4f;
 import java.util.List;
 
 public final class RealmMiniMap {
-	private static final float[] BG = {0.0665F, 0.0095F, 0.019F};
+	private static final float[] BG = {0.03325F, 0.00475F, 0.0095F};
 	private static final float[][] COLORS = {
 			{0.95F, 0.10F, 0.14F}, {1.00F, 0.18F, 0.12F}, {0.85F, 0.08F, 0.18F}, {0.65F, 0.05F, 0.10F},
 			{1.00F, 0.25F, 0.15F}, {0.90F, 0.12F, 0.22F}, {0.75F, 0.07F, 0.20F}, {1.00F, 0.14F, 0.18F}
 	};
-	private static final float GLOW_BASE = 0.10F;
+	private static final float GLOW_BASE = 0.05F;
 	private static final float COLUMN_BOOST = 2.0F;
 	private static final float FADE_PERIOD = 20.0F;
 	private static final float[] LEY_TINT = {1.0F, 0.42F, 0.30F};
@@ -67,6 +67,8 @@ public final class RealmMiniMap {
 		int[] dotH = new int[0];
 		float[] dotLey = new float[0];
 		float[] dotNd = new float[0];
+		float[] dotGap = new float[0];
+		float[] dotLw = new float[0];
 		final float[] fieldLey;
 		final float[] fieldNd;
 		double gridOx;
@@ -103,7 +105,7 @@ public final class RealmMiniMap {
 	}
 
 	private static final java.util.HashMap<GridKey, float[]> GRID = new java.util.HashMap<>();
-	private static final int DOT_CAP = 60000;
+	private static final int DOT_CAP = 200000;
 	private static final float DOT_MIN_PIXELS = 5.0F;
 	private static final float DOT_DRAW_PIXELS = 3.0F;
 	private static final float DOT_BLOCKS = 4.0F;
@@ -111,12 +113,14 @@ public final class RealmMiniMap {
 	private static final long RASTER_BUDGET_NANOS = 5_000_000L;
 	private static final int NULL_RASTER_SPACING = 24;
 	private static final float NULL_CLEARANCE = 60.0F;
-	private static final float[] LAYER_UP_MID = {1.00F, 0.60F, 0.12F};
-	private static final float[] LAYER_UP_FAR = {1.00F, 0.92F, 0.30F};
-	private static final float[] LAYER_DOWN_MID = {0.92F, 0.18F, 0.55F};
-	private static final float[] LAYER_DOWN_FAR = {0.42F, 0.05F, 0.45F};
-	private static final float LAYER_GAIN = 0.5F;
-	private static final float LAYER_MID_AT = 0.35F;
+	private static final float[] LAYER_PEAK = {BG[0] + LEY_TINT[0] * (GLOW_BASE + GLOW_LEY), BG[1] + LEY_TINT[1] * (GLOW_BASE + GLOW_LEY), BG[2] + LEY_TINT[2] * (GLOW_BASE + GLOW_LEY)};
+	private static final float[] LAYER_UP_TARGET = {1.00F, 0.46F, 0.42F};
+	private static final float[] LAYER_DOWN_TARGET = {0.45F, 0.02F, 0.08F};
+	private static final float LAYER_UP_MIX = 0.8F;
+	private static final float LAYER_DOWN_MIX = 0.85F;
+	private static final float LAYER_LIFT = 0.2F;
+	private static final float LAYER_DARKEN = 0.7F;
+	private static final float LAYER_OPACITY = 1.0F;
 	private static final long PARTIAL_PAINT_NANOS = 120_000_000L;
 	private static int gridAnchors;
 	private static long gridStamp;
@@ -333,6 +337,28 @@ public final class RealmMiniMap {
 		v.fieldStale = false;
 	}
 
+	private static float[] glowColor(float ley) {
+		float glow = GLOW_BASE + GLOW_LEY * ley;
+		return new float[] {
+				BG[0] + (COLORS[1][0] + (LEY_TINT[0] - COLORS[1][0]) * ley) * glow,
+				BG[1] + (COLORS[1][1] + (LEY_TINT[1] - COLORS[1][1]) * ley) * glow,
+				BG[2] + (COLORS[1][2] + (LEY_TINT[2] - COLORS[1][2]) * ley) * glow
+		};
+	}
+
+	private static float[] shade(float[] base, float gap, boolean above) {
+		float u = Math.min(1.0F, Math.abs(gap) / (float) RealmLeylines.Raster.LAYER_RANGE);
+		float k = 1.0F - (1.0F - u) * (1.0F - u) * (1.0F - u);
+		float[] target = above ? LAYER_UP_TARGET : LAYER_DOWN_TARGET;
+		float mix = k * (above ? LAYER_UP_MIX : LAYER_DOWN_MIX);
+		float tone = above ? 1.0F + k * LAYER_LIFT : 1.0F - LAYER_DARKEN * k;
+		float[] out = new float[3];
+		for (int i = 0; i < 3; i++) {
+			out[i] = Math.min(1.0F, lerp(mix, base[i], target[i]) * tone);
+		}
+		return out;
+	}
+
 	private static int pack(float r, float g, float b) {
 		int ri = Math.min(255, (int) (Math.max(0.0F, r) * 255.0F));
 		int gi = Math.min(255, (int) (Math.max(0.0F, g) * 255.0F));
@@ -443,30 +469,42 @@ public final class RealmMiniMap {
 				float r = BG[0] + (COLORS[1][0] + (LEY_TINT[0] - COLORS[1][0]) * ley) * glow;
 				float g = BG[1] + (COLORS[1][1] + (LEY_TINT[1] - COLORS[1][1]) * ley) * glow;
 				float b = BG[2] + (COLORS[1][2] + (LEY_TINT[2] - COLORS[1][2]) * ley) * glow;
+				float keep = 1.0F - smoothstep(0.05F, 0.35F, ley);
+				float ar = 0.0F;
+				float ag = 0.0F;
+				float ab = 0.0F;
+				float lw = 0.0F;
+				float lgap = 0.0F;
+				boolean labove = true;
 				if (v.layers) {
-					float lw = v.raster.layerW[n];
-					if (lw > 0.0F) {
-						float d = v.raster.layerD[n];
-						float t = Math.min(1.0F, Math.abs(d) / (float) RealmLeylines.Raster.LAYER_RANGE);
-						float[] mid = d >= 0.0F ? LAYER_UP_MID : LAYER_DOWN_MID;
-						float[] far = d >= 0.0F ? LAYER_UP_FAR : LAYER_DOWN_FAR;
-						float k1 = smoothstep(0.0F, LAYER_MID_AT, t);
-						float k2 = smoothstep(LAYER_MID_AT, 1.0F, t);
-						float w = lw * LAYER_GAIN * reveal * kglow * (1.0F - Math.min(1.0F, ley));
-						float lr = lerp(k1, LEY_TINT[0], mid[0]);
-						float lg = lerp(k1, LEY_TINT[1], mid[1]);
-						float lb = lerp(k1, LEY_TINT[2], mid[2]);
-						r += lerp(k2, lr, far[0]) * w;
-						g += lerp(k2, lg, far[1]) * w;
-						b += lerp(k2, lb, far[2]) * w;
+					float up = v.raster.upW[n];
+					if (up > 0.02F) {
+						lw = up;
+						lgap = v.raster.upD[n];
+					} else {
+						lw = v.raster.downW[n];
+						lgap = v.raster.downD[n];
+						labove = false;
 					}
+					lw *= LAYER_OPACITY * reveal * RealmLeylines.Raster.layerFade(lgap);
 				}
-				float chance = (DOT_BASE + DOT_LEY * ley) * kdot * COLUMN_BOOST;
+				boolean exempt = lw > 0.0F && labove;
+				if (exempt) {
+					kdot = 1.0F;
+				}
+				float dl = Math.max(ley, lw);
+				float chance = (DOT_BASE + DOT_LEY * dl) * kdot * COLUMN_BOOST;
 				if (v.world) {
-					float mean = chance * 0.272F * (1.0F + 0.5F * ley) * v.meanW;
-					r += DOT_MEAN[0] * mean;
-					g += DOT_MEAN[1] * mean;
-					b += DOT_MEAN[2] * mean;
+					float mean = chance * 0.272F * (1.0F + 0.5F * dl) * v.meanW;
+					float[] mc = DOT_MEAN;
+					float mw = lw * keep;
+					if (mw > 0.0F) {
+						float[] sc = shade(DOT_MEAN, lgap, labove);
+						mc = new float[] {lerp(mw, DOT_MEAN[0], sc[0]), lerp(mw, DOT_MEAN[1], sc[1]), lerp(mw, DOT_MEAN[2], sc[2])};
+					}
+					ar = mc[0] * mean;
+					ag = mc[1] * mean;
+					ab = mc[2] * mean;
 				} else {
 					int h = hash(Math.floorDiv(cx, cell), 0, Math.floorDiv(cz, cell), 7);
 					if (rnd(h) < chance) {
@@ -475,13 +513,45 @@ public final class RealmMiniMap {
 							float[] dc = COLORS[(h >>> 24) & 7];
 							float twinkle = 0.75F + 0.25F * (float) Math.sin(clock + rnd(h >>> 11) * 6.2831855F);
 							float dv = (0.45F + 0.55F * rnd(h >>> 5)) * (1.0F + 0.5F * ley) * twinkle * fade;
-							r += dc[0] * dv;
-							g += dc[1] * dv;
-							b += dc[2] * dv;
+							ar = dc[0] * dv;
+							ag = dc[1] * dv;
+							ab = dc[2] * dv;
 						}
 					}
 				}
-				image.setPixelRGBA(i, j, pack(r * kvoid, g * kvoid, b * kvoid));
+				r *= kvoid;
+				g *= kvoid;
+				b *= kvoid;
+				if (v.layers) {
+					float ur = (BG[0] + COLORS[1][0] * GLOW_BASE * kglow) * kvoid;
+					float ug = (BG[1] + COLORS[1][1] * GLOW_BASE * kglow) * kvoid;
+					float ub = (BG[2] + COLORS[1][2] * GLOW_BASE * kglow) * kvoid;
+					float ld = v.raster.downW[n] * LAYER_OPACITY * reveal * RealmLeylines.Raster.layerFade(v.raster.downD[n]);
+					if (ld > 0.0F) {
+						float[] c = shade(LAYER_PEAK, v.raster.downD[n], false);
+						float ad = ld * kvoid;
+						ur = lerp(ad, ur, c[0]);
+						ug = lerp(ad, ug, c[1]);
+						ub = lerp(ad, ub, c[2]);
+					}
+					float ap = smoothstep(0.0F, 0.2F, ley) * smoothstep(-0.05F, 0.1F, ley - ld);
+					r = lerp(ap, ur, r);
+					g = lerp(ap, ug, g);
+					b = lerp(ap, ub, b);
+					float lu = v.raster.upW[n] * LAYER_OPACITY * reveal * RealmLeylines.Raster.layerFade(v.raster.upD[n]);
+					if (lu > 0.0F) {
+						float[] c = shade(LAYER_PEAK, v.raster.upD[n], true);
+						float au = lu * smoothstep(-0.05F, 0.1F, lu - ley);
+						r = lerp(au, r, c[0]);
+						g = lerp(au, g, c[1]);
+						b = lerp(au, b, c[2]);
+					}
+				}
+				float kdots = exempt ? 1.0F : kvoid;
+				r += ar * kdots;
+				g += ag * kdots;
+				b += ab * kdots;
+				image.setPixelRGBA(i, j, pack(r, g, b));
 			}
 		}
 		v.texture.upload();
@@ -507,6 +577,8 @@ public final class RealmMiniMap {
 			v.dotH = new int[DOT_CAP];
 			v.dotLey = new float[DOT_CAP];
 			v.dotNd = new float[DOT_CAP];
+			v.dotGap = new float[DOT_CAP];
+			v.dotLw = new float[DOT_CAP];
 		}
 		for (int cz = cz0; cz <= cz1 && count < DOT_CAP; cz += stride) {
 			for (int cx = cx0; cx <= cx1 && count < DOT_CAP; cx += stride) {
@@ -519,7 +591,27 @@ public final class RealmMiniMap {
 				int tz = Math.min(v.res - 1, Math.max(0, (cz * 4 + 2 - originZ) / cell));
 				int n = tz * v.res + tx;
 				float ley = v.fieldLey[n];
+				float dlw = 0.0F;
+				float dgap = 0.0F;
+				if (v.layers) {
+					float up = v.raster.upW[n];
+					if (up > 0.02F) {
+						dlw = up;
+						dgap = v.raster.upD[n] + 0.001F;
+						dlw *= RealmLeylines.Raster.layerFade(v.raster.upD[n]);
+					} else {
+						dlw = v.raster.downW[n];
+						dgap = -(v.raster.downD[n] + 0.001F);
+						dlw *= RealmLeylines.Raster.layerFade(v.raster.downD[n]);
+					}
+					dlw *= LAYER_OPACITY;
+				}
+				float keepLey = 1.0F - smoothstep(0.05F, 0.35F, ley);
+				ley = Math.max(ley, dlw);
 				float nd = v.fieldNd[n] * v.detail;
+				if (dgap > 0.0F && dlw > 0.0F) {
+					nd = 0.0F;
+				}
 				float most = Math.max(dotChance(ley, nd, 0.0F), Math.max(dotChance(ley, nd, 0.5F), dotChance(ley, nd, 1.0F)));
 				if (roll >= most) {
 					continue;
@@ -529,6 +621,8 @@ public final class RealmMiniMap {
 				v.dotH[count] = h;
 				v.dotLey[count] = ley;
 				v.dotNd[count] = nd;
+				v.dotGap[count] = dgap;
+				v.dotLw[count] = dlw * keepLey;
 				count++;
 			}
 		}
@@ -573,6 +667,11 @@ public final class RealmMiniMap {
 				continue;
 			}
 			float[] dc = COLORS[(h >>> 24) & 7];
+			float dw = v.dotLw[k];
+			if (dw > 0.0F) {
+				float[] sc = shade(dc, v.dotGap[k], v.dotGap[k] >= 0.0F);
+				dc = new float[] {lerp(dw, dc[0], sc[0]), lerp(dw, dc[1], sc[1]), lerp(dw, dc[2], sc[2])};
+			}
 			float r = Math.min(1.0F, dc[0] * dv);
 			float g = Math.min(1.0F, dc[1] * dv);
 			float b = Math.min(1.0F, dc[2] * dv);

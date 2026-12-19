@@ -1045,13 +1045,22 @@ public final class RealmLeylines {
     public static final class Raster {
         public static final float AWAY_CAP = 64.0F;
         public static final double LAYER_RANGE = 160.0;
+
+        public static final float LAYER_MIN_ALPHA = 0.05F;
+
+        public static float layerFade(float gap) {
+            float u = Math.min(1.0F, Math.abs(gap) / (float) LAYER_RANGE);
+            return LAYER_MIN_ALPHA + (1.0F - LAYER_MIN_ALPHA) * (1.0F - u * u * (3.0F - 2.0F * u));
+        }
         private static final int MARGIN_CELLS = 4;
         public final int res;
         public final float[] heat;
         public final float[] away;
         public final float[] nulls;
-        public final float[] layerW;
-        public final float[] layerD;
+        public final float[] upW;
+        public final float[] upD;
+        public final float[] downW;
+        public final float[] downD;
         private boolean layers;
         private double originX;
         private double originZ;
@@ -1071,8 +1080,10 @@ public final class RealmLeylines {
             this.heat = new float[res * res];
             this.away = new float[res * res];
             this.nulls = new float[res * res];
-            this.layerW = new float[res * res];
-            this.layerD = new float[res * res];
+            this.upW = new float[res * res];
+            this.upD = new float[res * res];
+            this.downW = new float[res * res];
+            this.downD = new float[res * res];
         }
 
         public boolean finished() {
@@ -1091,8 +1102,10 @@ public final class RealmLeylines {
             java.util.Arrays.fill(heat, 0.0F);
             java.util.Arrays.fill(away, AWAY_CAP);
             java.util.Arrays.fill(nulls, 0.0F);
-            java.util.Arrays.fill(layerW, 0.0F);
-            java.util.Arrays.fill(layerD, 0.0F);
+            java.util.Arrays.fill(upW, 0.0F);
+            java.util.Arrays.fill(upD, 0.0F);
+            java.util.Arrays.fill(downW, 0.0F);
+            java.util.Arrays.fill(downD, 0.0F);
             double span = res * cell;
             int cx0 = cellX(originX) - MARGIN_CELLS;
             int cx1 = cellX(originX + span) + MARGIN_CELLS;
@@ -1238,12 +1251,18 @@ public final class RealmLeylines {
                         if (gap >= LAYER_RANGE) {
                             continue;
                         }
-                        double fade = 1.0 - gap / LAYER_RANGE;
-                        float w = (float) ((1.0 - flat / wide) * fade * fade);
+                        double reachT = gap / LAYER_RANGE;
+                        float w = (float) RealmCompression.leylineScale(1.0 - flat / wide);
+                        float score = w * layerFade((float) gap);
                         int n = j * res + i;
-                        if (w > layerW[n]) {
-                            layerW[n] = w;
-                            layerD[n] = (float) (offset >= 0.0 ? gap : -gap);
+                        if (offset >= 0.0) {
+                            if (score > upW[n] * layerFade(upD[n])) {
+                                upW[n] = w;
+                                upD[n] = (float) gap;
+                            }
+                        } else if (score > downW[n] * layerFade(downD[n])) {
+                            downW[n] = w;
+                            downD[n] = (float) gap;
                         }
                     }
                 }
