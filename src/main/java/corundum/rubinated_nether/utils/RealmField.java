@@ -344,7 +344,12 @@ public final class RealmField {
                         double dz = originZ + (j + 0.5) * cell - blob.z;
                         for (int i = i0; i <= i1; i++) {
                             double dx = originX + (i + 0.5) * cell - blob.x;
-                            double dist = Math.sqrt(dx * dx + dz * dz + ddy * ddy);
+                            double dist2 = dx * dx + dz * dz + ddy * ddy;
+                            double cut = blob.core + ramp;
+                            if (dist2 >= cut * cut) {
+                                continue;
+                            }
+                            double dist = Math.sqrt(dist2);
                             double depth;
                             if (dist <= blob.core) {
                                 depth = 1.0;

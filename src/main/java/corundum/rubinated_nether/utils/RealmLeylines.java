@@ -1074,6 +1074,20 @@ public final class RealmLeylines {
         private boolean spursDone;
         private int nullCursor;
         private boolean finished = true;
+        private double geoX = Double.NaN;
+        private double geoZ = Double.NaN;
+        private double geoCell = Double.NaN;
+        private long[] geoAnchors;
+        private long geoBucket = Long.MIN_VALUE;
+        private boolean candComplete;
+        private boolean replaying;
+        private int replayAt;
+        private int candCount;
+        private long[] candCell = new long[256];
+        private Web[] candWeb = new Web[256];
+        private int[] candLink = new int[256];
+        private double[] candLo = new double[256];
+        private double[] candHi = new double[256];
 
         public Raster(int res) {
             this.res = res;
@@ -1106,6 +1120,25 @@ public final class RealmLeylines {
             java.util.Arrays.fill(upD, 0.0F);
             java.util.Arrays.fill(downW, 0.0F);
             java.util.Arrays.fill(downD, 0.0F);
+            long bucket = frame().bucket;
+            if (candComplete && geoX == originX && geoZ == originZ && geoCell == cell && geoAnchors == anchors && geoBucket == bucket) {
+                replaying = true;
+                replayAt = 0;
+                order = new long[0];
+                next = 0;
+                spursDone = false;
+                nullCursor = 0;
+                finished = false;
+                return;
+            }
+            replaying = false;
+            candComplete = false;
+            candCount = 0;
+            geoX = originX;
+            geoZ = originZ;
+            geoCell = cell;
+            geoAnchors = anchors;
+            geoBucket = bucket;
             double span = res * cell;
             int cx0 = cellX(originX) - MARGIN_CELLS;
             int cx1 = cellX(originX + span) + MARGIN_CELLS;
@@ -1146,11 +1179,21 @@ public final class RealmLeylines {
                 return true;
             }
             Boolean done = pinned(() -> {
-                while (next < order.length) {
-                    gatherCell(order[next++]);
-                    if (System.nanoTime() > deadline) {
-                        return Boolean.FALSE;
+                if (replaying) {
+                    while (replayAt < candCount) {
+                        replayCandidate(replayAt++);
+                        if ((replayAt & 63) == 0 && System.nanoTime() > deadline) {
+                            return Boolean.FALSE;
+                        }
                     }
+                } else {
+                    while (next < order.length) {
+                        gatherCell(order[next++]);
+                        if (System.nanoTime() > deadline) {
+                            return Boolean.FALSE;
+                        }
+                    }
+                    candComplete = true;
                 }
                 if (!spursDone) {
                     if (anchors != null && anchors.length > 0) {
@@ -1189,12 +1232,42 @@ public final class RealmLeylines {
                 double[] q = position(links[n]);
                 double margin = BOUND_CURVE * Math.sqrt((q[0] - p[0]) * (q[0] - p[0]) + (q[1] - p[1]) * (q[1] - p[1]) + (q[2] - p[2]) * (q[2] - p[2])) + BOUND_SLACK + pad;
                 if (Math.max(p[0], q[0]) + margin < originX || Math.min(p[0], q[0]) - margin > originX + span
-                        || Math.max(p[2], q[2]) + margin < originZ || Math.min(p[2], q[2]) - margin > originZ + span
-                        || Math.max(p[1], q[1]) + margin < y - yReach || Math.min(p[1], q[1]) - margin > y + yReach) {
+                        || Math.max(p[2], q[2]) + margin < originZ || Math.min(p[2], q[2]) - margin > originZ + span) {
+                    continue;
+                }
+                double lo = Math.min(p[1], q[1]) - margin;
+                double hi = Math.max(p[1], q[1]) + margin;
+                remember(cell, web, n, lo, hi);
+                if (hi < y - yReach || lo > y + yReach) {
                     continue;
                 }
                 splat(edge(cell, web, n));
             }
+        }
+
+        private void remember(long cell, Web web, int n, double lo, double hi) {
+            if (candCount == candCell.length) {
+                int size = candCount * 2;
+                candCell = java.util.Arrays.copyOf(candCell, size);
+                candWeb = java.util.Arrays.copyOf(candWeb, size);
+                candLink = java.util.Arrays.copyOf(candLink, size);
+                candLo = java.util.Arrays.copyOf(candLo, size);
+                candHi = java.util.Arrays.copyOf(candHi, size);
+            }
+            candCell[candCount] = cell;
+            candWeb[candCount] = web;
+            candLink[candCount] = n;
+            candLo[candCount] = lo;
+            candHi[candCount] = hi;
+            candCount++;
+        }
+
+        private void replayCandidate(int i) {
+            double yReach = layers ? LAYER_RANGE : 0.0;
+            if (candHi[i] < y - yReach || candLo[i] > y + yReach) {
+                return;
+            }
+            splat(edge(candCell[i], candWeb[i], candLink[i]));
         }
 
         private void splat(Edge e) {

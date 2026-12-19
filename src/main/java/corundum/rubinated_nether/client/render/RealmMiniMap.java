@@ -10,7 +10,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import corundum.rubinated_nether.content.items.SextantItem;
-import corundum.rubinated_nether.utils.RNConfig;
+import corundum.rubinated_nether.utils.RealmClock;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmField;
 import corundum.rubinated_nether.utils.RealmLeylines;
@@ -32,7 +32,7 @@ public final class RealmMiniMap {
 	private static final float GLOW_BASE = 0.05F;
 	private static final float COLUMN_BOOST = 2.0F;
 	private static final float FADE_PERIOD = 20.0F;
-	private static final float[] LEY_TINT = {1.0F, 0.42F, 0.30F};
+	private static final float[] LEY_TINT = {1.0F, 0.10F, 0.08F};
 	private static final float REVEAL_SECONDS = 1.2F;
 	private static float reveal;
 	private static long revealStamp;
@@ -115,21 +115,23 @@ public final class RealmMiniMap {
 	private static final float DOT_MIN_PIXELS = 5.0F;
 	private static final float DOT_DRAW_PIXELS = 3.0F;
 	private static final float DOT_BLOCKS = 4.0F;
-	private static final long BUILD_BUDGET_NANOS = 6_000_000L;
-	private static final long RASTER_BUDGET_NANOS = 5_000_000L;
+	private static final long BUILD_BUDGET_NANOS = 10_000_000L;
+	private static final long RASTER_BUDGET_NANOS = 12_000_000L;
 	private static final int NULL_RASTER_SPACING = 24;
 	private static final float NULL_CLEARANCE = 60.0F;
 	private static final float[] LAYER_PEAK = {BG[0] + LEY_TINT[0] * (GLOW_BASE + GLOW_LEY), BG[1] + LEY_TINT[1] * (GLOW_BASE + GLOW_LEY), BG[2] + LEY_TINT[2] * (GLOW_BASE + GLOW_LEY)};
-	private static final float[] LAYER_UP_TARGET = {0.30F, 0.62F, 1.00F};
-	private static final float[] LAYER_DOWN_TARGET = {0.45F, 0.02F, 0.08F};
+	private static final float[] LAYER_UP_TARGET = {1.00F, 0.80F, 0.92F};
+	private static final float[] LAYER_DOWN_TARGET = {0.62F, 0.03F, 0.34F};
 	private static final float LAYER_UP_MIX = 0.92F;
-	private static final float LAYER_DOWN_MIX = 0.85F;
-	private static final float LAYER_LIFT = 0.1F;
-	private static final float LAYER_DARKEN = 0.7F;
+	private static final float LAYER_DOWN_MIX = 0.95F;
+	private static final float LAYER_LIFT = 0.0F;
+	private static final float LAYER_DARKEN = 0.3F;
 	private static final float LAYER_OPACITY = 1.0F;
+	private static final float LAYER_UP_OPACITY = 0.32F;
 	private static final long PARTIAL_PAINT_NANOS = 120_000_000L;
 	private static int gridAnchors;
 	private static long gridStamp;
+	private static long gridBucket = Long.MIN_VALUE;
 
 	private static final View MINI = new View("realm_minimap", 128, 49, false, 2);
 	private static final View WORLD = new View("realm_worldmap", 512, 137, true, 20);
@@ -417,10 +419,12 @@ public final class RealmMiniMap {
 		}
 		long time = Minecraft.getInstance().level == null ? 0L : Minecraft.getInstance().level.getGameTime();
 		int anchorId = System.identityHashCode(anchors);
-		if (anchorId != gridAnchors || GRID.size() > 200000 || Math.abs(time - gridStamp) > 12000L) {
+		long bucket = RealmClock.bucket();
+		if (anchorId != gridAnchors || bucket != gridBucket || GRID.size() > 200000 || Math.abs(time - gridStamp) > 12000L) {
 			GRID.clear();
 			v.rasterKey = Long.MIN_VALUE;
 			gridAnchors = anchorId;
+			gridBucket = bucket;
 			gridStamp = time;
 		}
 		v.nullRaster = v.spacing >= NULL_RASTER_SPACING;
@@ -516,7 +520,7 @@ public final class RealmMiniMap {
 						lgap = v.raster.downD[n];
 						labove = false;
 					}
-					lw *= LAYER_OPACITY * reveal * RealmLeylines.Raster.layerFade(lgap);
+					lw *= (labove ? LAYER_UP_OPACITY : LAYER_OPACITY) * reveal * RealmLeylines.Raster.layerFade(lgap);
 				}
 				boolean exempt = lw > 0.0F && labove;
 				if (exempt) {
@@ -568,7 +572,7 @@ public final class RealmMiniMap {
 					r = lerp(ap, ur, r);
 					g = lerp(ap, ug, g);
 					b = lerp(ap, ub, b);
-					float lu = v.raster.upW[n] * LAYER_OPACITY * reveal * RealmLeylines.Raster.layerFade(v.raster.upD[n]);
+					float lu = v.raster.upW[n] * LAYER_UP_OPACITY * reveal * RealmLeylines.Raster.layerFade(v.raster.upD[n]);
 					if (lu > 0.0F) {
 						float[] c = shade(LAYER_PEAK, v.raster.upD[n], true);
 						float au = lu * smoothstep(-0.05F, 0.1F, lu - ley);
@@ -628,13 +632,12 @@ public final class RealmMiniMap {
 					if (up > 0.02F) {
 						dlw = up;
 						dgap = v.raster.upD[n] + 0.001F;
-						dlw *= RealmLeylines.Raster.layerFade(v.raster.upD[n]);
+						dlw *= RealmLeylines.Raster.layerFade(v.raster.upD[n]) * LAYER_UP_OPACITY;
 					} else {
 						dlw = v.raster.downW[n];
 						dgap = -(v.raster.downD[n] + 0.001F);
-						dlw *= RealmLeylines.Raster.layerFade(v.raster.downD[n]);
+						dlw *= RealmLeylines.Raster.layerFade(v.raster.downD[n]) * LAYER_OPACITY;
 					}
-					dlw *= LAYER_OPACITY;
 				}
 				float keepLey = 1.0F - smoothstep(0.05F, 0.35F, ley);
 				ley = Math.max(ley, dlw);
@@ -721,7 +724,7 @@ public final class RealmMiniMap {
 	}
 
 	public static void draw(double playerY, int xFloored, int zFloored, double radiusBlocks) {
-		draw(MINI, null, playerY, xFloored, zFloored, radiusBlocks, 1.0);
+		draw(MINI, null, playerY, xFloored, zFloored, radiusBlocks, 1.0, false);
 	}
 
 	public static void drawWorldMap(Matrix4f pose, int centerX, int centerZ, double halfSpanBlocks, double pixelsPerBlock) {
@@ -731,11 +734,13 @@ public final class RealmMiniMap {
 		}
 		double radius = halfSpanBlocks * 1.05 + 2.0;
 		double zoom = pixelsPerBlock / Math.max(1.0, Minecraft.getInstance().getWindow().getGuiScale());
-		draw(WORLD, pose, player.getY(), centerX, centerZ, radius, pixelsPerBlock);
-		drawRunes(pose, player.getY(), centerX, centerZ, radius, zoom);
+		boolean cave = RealmMapCave.active();
+		double level = cave ? RealmMapCave.level(player.getY()) : player.getY();
+		draw(WORLD, pose, level, centerX, centerZ, radius, pixelsPerBlock, cave);
+		drawRunes(pose, level, centerX, centerZ, radius, zoom);
 	}
 
-	private static void draw(View v, Matrix4f pose, double playerY, int xFloored, int zFloored, double radiusBlocks, double ppb) {
+	private static void draw(View v, Matrix4f pose, double playerY, int xFloored, int zFloored, double radiusBlocks, double ppb, boolean cave) {
 		updateReveal();
 		ensure(v);
 		int cell;
@@ -761,8 +766,8 @@ public final class RealmMiniMap {
 		int originZ = Math.floorDiv(zFloored - (int) Math.ceil(radiusBlocks), align) * align;
 		int y = (int) Math.floor(playerY);
 		long next = ((long) originX * 31L + originZ) * 31L + cell;
-		v.layers = v.world && RNConfig.realmMapLayers;
-		next = ((next * 31L + y) * 31L + System.identityHashCode(RealmCompression.anchors())) * 31L + (v.layers ? 1L : 0L);
+		v.layers = v.world && cave;
+		next = (((next * 31L + y) * 31L + System.identityHashCode(RealmCompression.anchors())) * 31L + (v.layers ? 1L : 0L)) * 31L + RealmClock.bucket();
 		if (next != v.key || !v.complete) {
 			v.key = next;
 			v.complete = build(v, originX, originZ, cell, y);

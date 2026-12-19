@@ -1077,8 +1077,6 @@
   "rubinated_nether.midnightconfig.enum.RealmPanoramaMode.ONLY_DURING": "Only During",
   "rubinated_nether.midnightconfig.enum.RealmPanoramaMode.NEVER": "Never",
   "rubinated_nether.midnightconfig.rubyUpdateIndicator": "Ruby Update Indicator",
-  "rubinated_nether.midnightconfig.realmMapLayers": "Realm Map Layers (Experimental)",
-  "rubinated_nether.midnightconfig.realmMapLayers.tooltip": "Also draws leylines above and below your height on the realm world map, like a cave map. Above you they turn orange and then yellow, below you they turn magenta and then deep purple. Costs extra when the map rebuilds.",
   "rubinated_nether.midnightconfig.rubinatedLanguage": "Obscure Rubinated Items behind Cipher",
   "rubinated_nether.midnightconfig.rubinousOmenParticles": "Rubinous Omen Particles",
   "rubinated_nether.midnightconfig.strongboxItemDisplay": "Show Items Inside Strongboxes",
