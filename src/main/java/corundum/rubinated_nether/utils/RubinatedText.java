@@ -6,8 +6,11 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 
+import java.math.BigInteger;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Side-safe half of the Rubinated text system.
@@ -41,8 +44,56 @@ public final class RubinatedText {
         }
     }
 
+    private static final BigInteger THIRTY_TWO = BigInteger.valueOf(32);
+
+    private static final Pattern NUMBER = Pattern.compile("(?<![%\\d])(?<!\\d\\.)(?>\\d+(?:,\\d{3})*)(?!\\.\\d)(?!\\d)");
+
+    private static final int MAX_NUMBER_DIGITS = 60;
+
+    public static char base32Glyph(int digit) {
+        return digit < 10 ? (char) ('0' + digit) : (char) (0xE00A + digit - 10);
+    }
+
+    public static final char SPACER_AFTER_1 = '\uE0F2';
+    public static final char SPACER_AFTER_3 = '\uE0F3';
+
+    public static void appendBase32Frame(StringBuilder out, int digit) {
+        out.append(base32Glyph(digit));
+        if (digit == 1) {
+            out.append(SPACER_AFTER_1);
+        } else if (digit == 3) {
+            out.append(SPACER_AFTER_3);
+        }
+    }
+
+    public static String toBase32(BigInteger value) {
+        if (value.signum() == 0) return "0";
+        StringBuilder out = new StringBuilder();
+        while (value.signum() > 0) {
+            BigInteger[] quotientAndRemainder = value.divideAndRemainder(THIRTY_TWO);
+            appendBase32Frame(out, quotientAndRemainder[1].intValue());
+            value = quotientAndRemainder[0];
+        }
+        return out.toString();
+    }
+
+    public static String applyNumbers(String text) {
+        Matcher matcher = NUMBER.matcher(text);
+        StringBuilder result = null;
+        int last = 0;
+        while (matcher.find()) {
+            String digits = matcher.group().replace(",", "");
+            if (digits.length() > MAX_NUMBER_DIGITS) continue;
+            if (result == null) result = new StringBuilder();
+            result.append(text, last, matcher.start()).append(toBase32(new BigInteger(digits)));
+            last = matcher.end();
+        }
+        if (result == null) return text;
+        return result.append(text, last, text.length()).toString();
+    }
+
     public static String applySubs(String text) {
-        return text
+        return applyNumbers(text)
                 .replace("TH", "\u00DE")
                 .replace("Th", "\u00DE")
                 .replace("th", "\u00FE");

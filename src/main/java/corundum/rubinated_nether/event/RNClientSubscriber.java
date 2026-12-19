@@ -37,6 +37,8 @@ import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.client.renderer.item.ItemPropertyFunction;
+import corundum.rubinated_nether.utils.RealmFloat;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.client.resources.model.ModelResourceLocation;
@@ -89,6 +91,12 @@ public class RNClientSubscriber {
             event.enqueueWork(CuriosCompat::registerRenderer);
         }
 
+        event.enqueueWork(() -> {
+            scrambleInRealm(net.minecraft.world.item.Items.COMPASS, "angle");
+            scrambleInRealm(net.minecraft.world.item.Items.RECOVERY_COMPASS, "angle");
+            scrambleInRealm(net.minecraft.world.item.Items.CLOCK, "time");
+        });
+
         event.enqueueWork(() -> ItemProperties.register(
                 RNItems.MUSIC_BOX.get(),
                 ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "playing"),
@@ -121,6 +129,17 @@ public class RNClientSubscriber {
                 );
             }
         });
+    }
+
+    private static void scrambleInRealm(Item item, String property) {
+        ResourceLocation id = ResourceLocation.withDefaultNamespace(property);
+        ItemPropertyFunction original = ItemProperties.getProperty(item, id);
+        if (original == null) {
+            return;
+        }
+        ItemProperties.register(item, id, (stack, level, entity, seed) -> RealmFloat.isClientFloating()
+                ? ((net.minecraft.Util.getMillis() + seed * 97L) % 3000L) / 3000.0F
+                : original.call(stack, level, entity, seed));
     }
 
     private static java.util.List<Item> boxItems() {

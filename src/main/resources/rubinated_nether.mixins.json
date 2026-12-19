@@ -28,6 +28,8 @@
   "client": [
     "HumanoidArmorLayerMixin",
     "ItemRendererMixin",
+    "MapInstanceMixin",
+    "DebugScreenOverlayMixin",
     "EntityRenderDispatcherMixin",
     "PanoramaRendererMixin",
     "GameRendererMixin",
