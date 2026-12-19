@@ -65,8 +65,13 @@ public class RNItemModels extends ItemModelProvider {
 		primordialRubinateItem();
 		withExistingParent("soul_muscari", mcLoc("item/generated"))
 				.texture("layer0", modLoc("block/soul_muscari"));
+		ItemModelBuilder waystoneEssence = withExistingParent("waystone_essence", mcLoc("item/generated"))
+				.texture("layer0", modLoc("item/waystone_essence"));
 		withExistingParent("rubinate_essence", mcLoc("item/generated"))
-				.texture("layer0", modLoc("item/rubinate_essence"));
+				.texture("layer0", modLoc("item/rubinate_essence"))
+				.override()
+				.predicate(mcLoc("custom_model_data"), 1)
+				.model(waystoneEssence);
 		simpleBlockItems(
 				RNBlocks.NETHER_RUBY_ORE,
 				RNBlocks.MOLTEN_RUBY_ORE,

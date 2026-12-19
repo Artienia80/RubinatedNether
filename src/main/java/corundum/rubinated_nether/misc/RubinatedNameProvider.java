@@ -8,13 +8,14 @@ import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNItems;
 import corundum.rubinated_nether.content.RNRarity;
 import corundum.rubinated_nether.content.blocks.RunestoneBlock;
+import corundum.rubinated_nether.content.blocks.WaystoneBlock;
 import corundum.rubinated_nether.content.items.Rubination;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.Blocks;
 import snownee.jade.api.BlockAccessor;
@@ -41,7 +42,6 @@ public enum RubinatedNameProvider implements IBlockComponentProvider {
         boolean realm = RubinateRealmRenderer.isActive();
         boolean immune = realm && RealmImmunity.isBlockImmune(state);
         if (realm && !immune) {
-            tooltip.replace(JadeIds.CORE_OBJECT_NAME, primordialName());
             return;
         }
         boolean forced = immune && (state.is(RNBlocks.RUBINATION_ALTAR.get())
@@ -70,22 +70,15 @@ public enum RubinatedNameProvider implements IBlockComponentProvider {
 
     @Override
     public IElement getIcon(BlockAccessor accessor, IPluginConfig config, IElement currentIcon) {
-        if (RubinateRealmRenderer.isActive() && !RealmImmunity.isBlockImmune(accessor.getBlockState())) {
-            return IElementHelper.get().item(RNBlocks.PRIMORDIAL_RUBINATE.get().asItem().getDefaultInstance());
+        if (RubinateRealmRenderer.isActive() && accessor.getBlock() instanceof WaystoneBlock) {
+            ItemStack essence = RNBlocks.RUBINATE_ESSENCE.get().asItem().getDefaultInstance();
+            essence.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(1));
+            return IElementHelper.get().item(essence);
         }
         if (accessor.getBlockState().is(Blocks.END_GATEWAY)) {
             return IElementHelper.get().item(RNItems.END_GATEWAY.get().getDefaultInstance());
         }
         return null;
-    }
-
-    private static MutableComponent primordialName() {
-        ItemStack stack = RNBlocks.PRIMORDIAL_RUBINATE.get().asItem().getDefaultInstance();
-        MutableComponent name = Component.literal(Language.getInstance().getOrDefault(stack.getDescriptionId()));
-        if (RubinatedTextRenderer.useRubinatedLang()) {
-            name = RubinatedTextRenderer.restyleWithEnglishName(name, stack);
-        }
-        return name.withStyle(RNRarity.RUBINATED_NETHER_RUBY.get().getStyleModifier());
     }
 
     @Override

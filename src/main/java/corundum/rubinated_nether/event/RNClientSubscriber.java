@@ -133,7 +133,7 @@ public class RNClientSubscriber {
 
     private static void scrambleInRealm(Item item, String property) {
         ResourceLocation id = ResourceLocation.withDefaultNamespace(property);
-        ItemPropertyFunction original = ItemProperties.getProperty(item, id);
+        ItemPropertyFunction original = ItemProperties.getProperty(new net.minecraft.world.item.ItemStack(item), id);
         if (original == null) {
             return;
         }

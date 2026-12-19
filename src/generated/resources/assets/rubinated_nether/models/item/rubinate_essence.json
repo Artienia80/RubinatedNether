@@ -1,5 +1,13 @@
 {
   "parent": "minecraft:item/generated",
+  "overrides": [
+    {
+      "model": "rubinated_nether:item/waystone_essence",
+      "predicate": {
+        "minecraft:custom_model_data": 1
+      }
+    }
+  ],
   "textures": {
     "layer0": "rubinated_nether:item/rubinate_essence"
   }

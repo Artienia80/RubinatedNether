@@ -39,6 +39,8 @@
     "BetterAdvancementWidgetMixin",
     "CameraMixin",
     "SodiumWorldRendererMixin",
-    "BlockEntityRenderDispatcherMixin"
+    "BlockEntityRenderDispatcherMixin",
+    "GuiMixin",
+    "ChunkBorderRendererMixin"
   ]
 }
