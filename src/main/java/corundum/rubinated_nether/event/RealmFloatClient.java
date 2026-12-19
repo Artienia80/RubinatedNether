@@ -79,7 +79,6 @@ public class RealmFloatClient {
         }
         double boost = player.isSprinting() ? 2.0 : 1.0;
         ground += ((jump ? 1.0 : 0.0) - (shift ? 1.0 : 0.0)) * RealmFloat.VERTICAL_SPEED * boost;
-        ground = Mth.clamp(ground, player.level().getMinBuildHeight(), player.level().getMaxBuildHeight());
         RealmFloat.setGroundY(ground);
         Vec3 motion = player.getDeltaMovement();
         player.setDeltaMovement(motion.x, 0.0, motion.z);
@@ -128,7 +127,9 @@ public class RealmFloatClient {
         if (stride >= STRIDE) {
             stride %= STRIDE;
             player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_STEP, SoundSource.PLAYERS, 0.4F, 0.85F + player.getRandom().nextFloat() * 0.3F, false);
-            spawnFootprint(player);
+            if (step > 0.01) {
+                spawnFootprint(player);
+            }
         }
         double factor = RealmCompression.nextFactor(player.getX(), player.getY(), player.getZ(), RealmPathClient.isGuided(player));
         boolean steering = forwardInput != 0.0F || strafeInput != 0.0F;

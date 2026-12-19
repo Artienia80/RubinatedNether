@@ -18,6 +18,7 @@ uniform float NullFieldOn;
 uniform sampler2D NullField;
 uniform sampler2D LeyField;
 uniform vec3 NullCamera;
+uniform vec3 VoidPlanes;
 uniform vec3 LeyCamera;
 uniform float BaseTan;
 uniform vec4 Guide;
@@ -96,7 +97,7 @@ void main() {
     NO_DOTS = Broken >= 6.0;
     PIX = 2.0 * BaseTan / ScreenSize.y;
     vec3 d = normalize(mat3(InvViewMat) * ray);
-    setNullDepth(max(NullFieldOn > 0.0 ? nullDepthAlong(NullField, NullCamera, d) * NullFieldOn : 0.0, nullSelf(NullDepth)));
+    setNullDepth(max(max(NullFieldOn > 0.0 ? nullDepthAlong(NullField, NullCamera, d) * NullFieldOn : 0.0, voidDepthAlong(VoidPlanes, d)), nullSelf(NullDepth)));
     traceLeylines(NullField, NullCamera, LeyField, LeyCamera, d, NullFieldOn);
     setReveal(Reveal);
 

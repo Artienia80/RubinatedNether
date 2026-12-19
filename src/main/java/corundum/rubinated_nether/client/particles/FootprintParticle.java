@@ -15,8 +15,9 @@ import net.minecraft.world.phys.Vec3;
 public class FootprintParticle extends TextureSheetParticle {
     private static final int LIFETIME = 70;
     private static final int FADE_TICKS = 45;
-    private static final float HALF_WIDTH = 0.075F;
-    private static final float HALF_LENGTH = 0.15F;
+    private static final float HALF_SIZE = 0.1F;
+    private static final float NEAR_MIN = 0.5F;
+    private static final float NEAR_MAX = 1.4F;
     private static final double FOOT_OFFSET = 0.11;
     private static final int FULL_BRIGHT = 15728880;
 
@@ -64,6 +65,11 @@ public class FootprintParticle extends TextureSheetParticle {
         float cx = (float) (this.x - cam.x());
         float cy = (float) (this.y - cam.y());
         float cz = (float) (this.z - cam.z());
+        float near = Mth.clamp((Mth.sqrt(cx * cx + cy * cy + cz * cz) - NEAR_MIN) / (NEAR_MAX - NEAR_MIN), 0.0F, 1.0F);
+        float shown = this.alpha * near;
+        if (shown <= 0.0F) {
+            return;
+        }
         float rightX = this.cos;
         float rightZ = this.sin;
         float forwardX = -this.sin;
@@ -73,8 +79,8 @@ public class FootprintParticle extends TextureSheetParticle {
         float[] widthSigns = {-1.0F, 1.0F, 1.0F, -1.0F};
         float[] lengthSigns = {1.0F, 1.0F, -1.0F, -1.0F};
         for (int i = 0; i < 4; i++) {
-            px[i] = cx + rightX * HALF_WIDTH * widthSigns[i] + forwardX * HALF_LENGTH * lengthSigns[i];
-            pz[i] = cz + rightZ * HALF_WIDTH * widthSigns[i] + forwardZ * HALF_LENGTH * lengthSigns[i];
+            px[i] = cx + rightX * HALF_SIZE * widthSigns[i] + forwardX * HALF_SIZE * lengthSigns[i];
+            pz[i] = cz + rightZ * HALF_SIZE * widthSigns[i] + forwardZ * HALF_SIZE * lengthSigns[i];
         }
         float u0 = this.getU0();
         float u1 = this.getU1();
@@ -84,10 +90,10 @@ public class FootprintParticle extends TextureSheetParticle {
         float[] vs = {v0, v0, v1, v1};
         int light = this.getLightColor(partialTicks);
         for (int i = 0; i < 4; i++) {
-            buffer.addVertex(px[i], cy, pz[i]).setUv(us[i], vs[i]).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(light);
+            buffer.addVertex(px[i], cy, pz[i]).setUv(us[i], vs[i]).setColor(this.rCol, this.gCol, this.bCol, shown).setLight(light);
         }
         for (int i = 3; i >= 0; i--) {
-            buffer.addVertex(px[i], cy, pz[i]).setUv(us[i], vs[i]).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(light);
+            buffer.addVertex(px[i], cy, pz[i]).setUv(us[i], vs[i]).setColor(this.rCol, this.gCol, this.bCol, shown).setLight(light);
         }
     }
 

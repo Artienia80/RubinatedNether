@@ -44,6 +44,8 @@ public final class RealmNullSky {
     private static long holdUntil;
     private static long shownSince = -1L;
     private static float fade;
+    private static long voidSince = -1L;
+    private static float voidFade;
     private static boolean latchedWhileFloating;
     private static int texture = -1;
     private static ByteBuffer pixels;
@@ -96,6 +98,22 @@ public final class RealmNullSky {
             shownSince = -1L;
             fade = 0.0F;
         }
+        if (floating) {
+            if (voidSince < 0L) {
+                voidSince = now;
+            }
+            float f = (float) Mth.clamp((now - voidSince) / (double) FADE_IN_MS, 0.0, 1.0);
+            voidFade = f * f * (3.0F - 2.0F * f);
+        } else if (!lingering) {
+            voidSince = -1L;
+            voidFade = 0.0F;
+        }
+        if (minecraft.player != null && (floating || lingering)) {
+            double cameraY = minecraft.gameRenderer.getMainCamera().getPosition().y;
+            shader.safeGetUniform("VoidPlanes").set((float) (RealmLeylines.voidTop() - cameraY), (float) (cameraY - RealmLeylines.voidBottom()), voidFade);
+        } else {
+            shader.safeGetUniform("VoidPlanes").set(1.0E6F, 1.0E6F, 0.0F);
+        }
         shader.safeGetUniform("NullFieldOn").set(solid > 0 && (floating || lingering) ? fade : 0.0F);
         shader.setSampler("NullField", id);
         RealmLeyFarSky.apply(shader, floating, floating || lingering);
@@ -120,6 +138,8 @@ public final class RealmNullSky {
         latchedWhileFloating = false;
         shownSince = -1L;
         fade = 0.0F;
+        voidSince = -1L;
+        voidFade = 0.0F;
     }
 
     private static float wrap(double cells, int period) {
@@ -311,7 +331,7 @@ public final class RealmNullSky {
 
     private static int sample(double x, double y, double z, long[] anchors) {
         int nullValue = 0;
-        double base = RealmField.nullDepth(x, y, z);
+        double base = RealmField.nullDepthBlobs(x, y, z);
         if (base > 0.0) {
             double depth = RealmField.depthFrom(base, x, y, z, anchors);
             nullValue = (int) Math.round(Mth.clamp(depth, 0.0, 1.0) * 255.0);

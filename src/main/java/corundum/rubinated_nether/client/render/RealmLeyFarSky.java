@@ -91,7 +91,7 @@ final class RealmLeyFarSky {
         byte[] atlas = new byte[WIDTH * HEIGHT];
         for (int sy = 0; sy < NY; sy++) {
             double y = (world(sy, NY, key.y()) + 0.5) * CELL;
-            if (RealmLeylines.outsideBand(y) >= 1.0) {
+            if (RealmLeylines.beyondLeylines(y)) {
                 continue;
             }
             int originX = (sy % COLS) * PAD;

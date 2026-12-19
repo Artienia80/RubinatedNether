@@ -87,11 +87,36 @@ float nullCell(sampler2D field, vec3 p) {
     return mix(nullSlice(field, k0, xz), nullSlice(field, k1, xz), uy - base);
 }
 
+float nullJitter() {
+    return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+}
+
+const float VOID_REACH = 192.0;
+
+float voidPlane(float h, float up) {
+    if (h <= 0.0) {
+        return 1.0;
+    }
+    float t = (up - h / VOID_REACH) / (1.0 - h / VOID_REACH);
+    float appear = 1.0 - smoothstep(0.8 * VOID_REACH, VOID_REACH, h);
+    return smoothstep(0.0, 0.3, t) * appear;
+}
+
+float voidDepthAlong(vec3 planes, vec3 d) {
+    if (planes.z <= 0.0) {
+        return 0.0;
+    }
+    float above = d.y > 0.0 ? voidPlane(planes.x, d.y) : 0.0;
+    float below = d.y < 0.0 ? voidPlane(planes.y, -d.y) : 0.0;
+    return max(above, below) * planes.z;
+}
+
 float nullDepthAlong(sampler2D field, vec3 camera, vec3 d) {
     float stride = NULL_REACH / float(NULL_STEPS);
     float deepest = 0.0;
+    float jitter = nullJitter();
     for (int i = 0; i < NULL_STEPS; i++) {
-        float s = (float(i) + 0.5) * stride;
+        float s = (float(i) + jitter) * stride;
         // weight is exactly 0 once abs(d.y) * s reaches 224, and s only grows, so every later step contributes nothing.
         if (abs(d.y) * s >= 224.0) {
             break;

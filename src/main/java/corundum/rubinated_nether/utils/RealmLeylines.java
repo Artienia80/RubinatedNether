@@ -36,6 +36,7 @@ public final class RealmLeylines {
     public static final double BAND_MIN = -64.0;
     public static final double BAND_MAX = 320.0;
     public static final double BAND_FADE = 16.0;
+    public static final double VOID_GAP = 64.0;
     public static final double BAND_SOFT = 48.0;
     public static final double BAND_PAD = 30.0;
     private static final int LAYERS = (int) Math.round((BAND_MAX - BAND_MIN) / CELL_Y);
@@ -43,15 +44,15 @@ public final class RealmLeylines {
     public static final double MAX_WIDTH = 100.0;
     public static final double LOOP_CHANCE = 0.08;
     public static final double CURVE = 0.09;
-    public static final double CURVE_Y = 0.12;
-    public static final double VERT_STRETCH = 2.5;
-    public static final double Y_SPREAD = 1.0;
+    public static final double CURVE_Y = 0.06;
+    public static final double VERT_STRETCH = 3.5;
+    public static final double Y_SPREAD = 0.5;
     public static final double SEGMENT = 40.0;
     public static final double REACH = 200.0;
     public static final double SPUR_WIDTH = 50.0;
     public static final double SPUR_CURVE = 0.08;
     public static final double ROAM = 1.5;
-    public static final double ROAM_Y = 0.8;
+    public static final double ROAM_Y = 0.45;
     public static final double LINK_FADE = 0.25;
     public static final double LENGTH_FADE = 0.15;
     public static final double ROUTABLE = 0.5;
@@ -376,8 +377,20 @@ public final class RealmLeylines {
     }
 
     public static double outsideBand(double y) {
-        double d = y > BAND_MAX ? y - BAND_MAX : BAND_MIN - y;
+        double d = y > BAND_MAX ? y - BAND_MAX - VOID_GAP : BAND_MIN - VOID_GAP - y;
         return d <= 0.0 ? 0.0 : smooth(d / BAND_FADE);
+    }
+
+    public static boolean beyondLeylines(double y) {
+        return y >= BAND_MAX + BAND_FADE || y <= BAND_MIN - BAND_FADE;
+    }
+
+    public static double voidTop() {
+        return BAND_MAX + VOID_GAP + BAND_FADE * 0.5;
+    }
+
+    public static double voidBottom() {
+        return BAND_MIN - VOID_GAP - BAND_FADE * 0.5;
     }
 
     private static double fold(double y) {
@@ -629,9 +642,10 @@ public final class RealmLeylines {
             double offA = 0.0;
             double offB = 0.0;
             for (int k = 1; k <= 3; k++) {
-                double amp = length / Math.pow(k, 1.6);
-                offA += amp * curveA * Math.sin(Math.PI * k * t + phaseA[k]);
-                offB += amp * curveB * Math.sin(Math.PI * k * t + phaseB[k]);
+                double ampA = length / Math.pow(k, 2.0);
+                double ampB = length / Math.pow(k, 2.4);
+                offA += ampA * curveA * Math.sin(Math.PI * k * t + phaseA[k]);
+                offB += ampB * curveB * Math.sin(Math.PI * k * t + phaseB[k]);
             }
             double taper = Math.pow(Math.sin(Math.PI * t), 0.35);
             offA *= taper;
@@ -641,6 +655,22 @@ public final class RealmLeylines {
             zs[i] = az + t * dz + offA * n1z + offB * n2z;
         }
         return new double[][] {xs, ys, zs};
+    }
+
+    private static void relax(double[] values, int passes) {
+        int last = values.length - 1;
+        if (last < 2) {
+            return;
+        }
+        double[] next = new double[values.length];
+        for (int pass = 0; pass < passes; pass++) {
+            next[0] = values[0];
+            next[last] = values[last];
+            for (int i = 1; i < last; i++) {
+                next[i] = 0.25 * values[i - 1] + 0.5 * values[i] + 0.25 * values[i + 1];
+            }
+            System.arraycopy(next, 0, values, 0, values.length);
+        }
     }
 
     private static Edge buildEdge(long a, long b, double days, double strength) {
@@ -677,6 +707,9 @@ public final class RealmLeylines {
         for (int i = 0; i <= n; i++) {
             path[1][i] = fold(path[1][i]);
         }
+        relax(path[1], 5);
+        relax(path[0], 2);
+        relax(path[2], 2);
         if (strength < 1.0) {
             for (int i = 0; i <= n; i++) {
                 half[i] *= smooth(2.0 * strength - Math.sin(Math.PI * i / n));
