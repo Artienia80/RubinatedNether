@@ -1,5 +1,6 @@
 package corundum.rubinated_nether.mixin;
 
+import corundum.rubinated_nether.client.render.RealmUiState;
 import com.google.common.collect.Iterables;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -20,7 +21,7 @@ public class MapInstanceMixin {
     )
     private Iterable<MapDecoration> rubinated_nether$hidePlayerMarkers(MapItemSavedData data, Operation<Iterable<MapDecoration>> original) {
         Iterable<MapDecoration> decorations = original.call(data);
-        if (!RealmFloat.isClientFloating()) {
+        if (!RealmUiState.active()) {
             return decorations;
         }
         return Iterables.filter(decorations, decoration -> decoration.type().unwrapKey()

@@ -1,5 +1,6 @@
 package corundum.rubinated_nether.event;
 
+import corundum.rubinated_nether.client.render.RealmUiState;
 import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 import corundum.rubinated_nether.RubinatedNether;
@@ -137,7 +138,7 @@ public class RNClientSubscriber {
         if (original == null) {
             return;
         }
-        ItemProperties.register(item, id, (stack, level, entity, seed) -> RealmFloat.isClientFloating()
+        ItemProperties.register(item, id, (stack, level, entity, seed) -> RealmUiState.active()
                 ? ((net.minecraft.Util.getMillis() + seed * 97L) % 3000L) / 3000.0F
                 : original.call(stack, level, entity, seed));
     }

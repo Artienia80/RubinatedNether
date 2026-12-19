@@ -473,6 +473,14 @@ public final class RubinateRealmRenderer {
 		return listed && !mc.getItemRenderer().getModel(stack, level, null, (int) pos.asLong()).isCustomRenderer();
 	}
 
+	public static List<BlockPos> altarPositions() {
+		return DRAW_ALTARS;
+	}
+
+	public static List<BlockPos> waystonePositions() {
+		return WAYSTONES;
+	}
+
 	public static boolean isActive() {
 		if (ACTIVE.isEmpty()) return false;
 		Minecraft mc = Minecraft.getInstance();

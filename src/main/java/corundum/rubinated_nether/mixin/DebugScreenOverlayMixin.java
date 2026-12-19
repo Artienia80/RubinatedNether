@@ -1,5 +1,6 @@
 package corundum.rubinated_nether.mixin;
 
+import corundum.rubinated_nether.client.render.RealmUiState;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -45,7 +46,7 @@ public class DebugScreenOverlayMixin {
     }
 
     private static List<String> rubinated_nether$scramble(List<String> lines, boolean left) {
-        if (!RealmFloat.isClientFloating()) {
+        if (!RealmUiState.active()) {
             return lines;
         }
         long bucket = Util.getMillis() / CHANGE_EVERY_MS;

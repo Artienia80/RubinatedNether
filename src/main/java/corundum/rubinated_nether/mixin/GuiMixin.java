@@ -1,5 +1,6 @@
 package corundum.rubinated_nether.mixin;
 
+import corundum.rubinated_nether.client.render.RealmUiState;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import corundum.rubinated_nether.utils.RealmFloat;
@@ -18,6 +19,6 @@ public class GuiMixin {
             )
     )
     private boolean rubinated_nether$noAxesInRealm(DebugScreenOverlay overlay, Operation<Boolean> original) {
-        return !RealmFloat.isClientFloating() && original.call(overlay);
+        return !RealmUiState.active() && original.call(overlay);
     }
 }

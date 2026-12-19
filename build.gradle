@@ -100,7 +100,7 @@ dependencies {
 	compileOnly("maven.modrinth:iris:1.8.1+1.21.1-neoforge")
 
 	// Vista (and its Moonlight dependency) compile-only, taken from the dev run mods folder
-	compileOnly fileTree(dir: 'run/mods', include: ['vista-*.jar', 'moonlight-*.jar'])
+	compileOnly fileTree(dir: 'run/mods', include: ['vista-*.jar', 'moonlight-*.jar', 'xaerominimap-*.jar'])
 
 	// compile against the JEI API but do not include it at runtime
 	compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
