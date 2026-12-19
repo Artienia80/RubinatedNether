@@ -43,8 +43,6 @@ public final class RubinatedText {
 
     public static String applySubs(String text) {
         return text
-                .replaceAll("(?i)(?<=\\s|^)the(?=\\s|$)", "\u00F0")
-                .replaceAll("(?i)(?<=\\s|^)and(?=\\s|$)", "&")
                 .replace("TH", "\u00DE")
                 .replace("Th", "\u00DE")
                 .replace("th", "\u00FE");
