@@ -1042,6 +1042,275 @@ public final class RealmLeylines {
         return new Sample(Math.max(base.heat(), spur.heat()), Math.min(base.away(), spur.away()));
     }
 
+    public static final class Raster {
+        public static final float AWAY_CAP = 64.0F;
+        public static final double LAYER_RANGE = 160.0;
+        private static final int MARGIN_CELLS = 4;
+        public final int res;
+        public final float[] heat;
+        public final float[] away;
+        public final float[] nulls;
+        public final float[] layerW;
+        public final float[] layerD;
+        private boolean layers;
+        private double originX;
+        private double originZ;
+        private double cell;
+        private double y;
+        private long[] anchors;
+        private boolean wantAway;
+        private boolean wantNulls;
+        private long[] order = new long[0];
+        private int next;
+        private boolean spursDone;
+        private int nullCursor;
+        private boolean finished = true;
+
+        public Raster(int res) {
+            this.res = res;
+            this.heat = new float[res * res];
+            this.away = new float[res * res];
+            this.nulls = new float[res * res];
+            this.layerW = new float[res * res];
+            this.layerD = new float[res * res];
+        }
+
+        public boolean finished() {
+            return finished;
+        }
+
+        public void begin(double originX, double originZ, double cell, double y, long[] anchors, boolean wantNulls, boolean layers) {
+            this.layers = layers;
+            this.originX = originX;
+            this.originZ = originZ;
+            this.cell = cell;
+            this.y = y;
+            this.anchors = anchors;
+            this.wantNulls = wantNulls;
+            this.wantAway = wantNulls;
+            java.util.Arrays.fill(heat, 0.0F);
+            java.util.Arrays.fill(away, AWAY_CAP);
+            java.util.Arrays.fill(nulls, 0.0F);
+            java.util.Arrays.fill(layerW, 0.0F);
+            java.util.Arrays.fill(layerD, 0.0F);
+            double span = res * cell;
+            int cx0 = cellX(originX) - MARGIN_CELLS;
+            int cx1 = cellX(originX + span) + MARGIN_CELLS;
+            int cz0 = cellZ(originZ) - MARGIN_CELLS;
+            int cz1 = cellZ(originZ + span) + MARGIN_CELLS;
+            int count = (cx1 - cx0 + 1) * (cz1 - cz0 + 1) * LAYERS;
+            long[] keys = new long[count];
+            double[] dist = new double[count];
+            Integer[] index = new Integer[count];
+            double midX = originX + span * 0.5;
+            double midZ = originZ + span * 0.5;
+            int n = 0;
+            for (int cx = cx0; cx <= cx1; cx++) {
+                for (int cz = cz0; cz <= cz1; cz++) {
+                    double dx = (cx + 0.5) * CELL - midX;
+                    double dz = (cz + 0.5) * CELL - midZ;
+                    for (int cy = 0; cy < LAYERS; cy++) {
+                        keys[n] = key(cx, cy, cz);
+                        dist[n] = dx * dx + dz * dz;
+                        index[n] = n;
+                        n++;
+                    }
+                }
+            }
+            java.util.Arrays.sort(index, Comparator.comparingDouble((Integer i) -> dist[i]));
+            order = new long[count];
+            for (int i = 0; i < count; i++) {
+                order[i] = keys[index[i]];
+            }
+            next = 0;
+            spursDone = false;
+            nullCursor = 0;
+            finished = false;
+        }
+
+        public boolean step(long deadline) {
+            if (finished) {
+                return true;
+            }
+            Boolean done = pinned(() -> {
+                while (next < order.length) {
+                    gatherCell(order[next++]);
+                    if (System.nanoTime() > deadline) {
+                        return Boolean.FALSE;
+                    }
+                }
+                if (!spursDone) {
+                    if (anchors != null && anchors.length > 0) {
+                        for (Edge e : spurIndex(anchors).edges) {
+                            splat(e);
+                        }
+                    }
+                    spursDone = true;
+                }
+                if (wantNulls) {
+                    int[] cursor = {nullCursor};
+                    boolean complete = RealmField.rasterizeNulls(originX, originZ, cell, res, y, nulls, cursor, deadline);
+                    nullCursor = cursor[0];
+                    return complete;
+                }
+                return Boolean.TRUE;
+            });
+            finished = done;
+            return finished;
+        }
+
+        private void gatherCell(long cell) {
+            Web web = webOf(cell);
+            long[] links = web.links().cells();
+            if (links.length == 0) {
+                return;
+            }
+            double[] p = position(cell);
+            double span = res * this.cell;
+            double pad = this.cell;
+            double yReach = layers ? LAYER_RANGE : 0.0;
+            for (int n = 0; n < links.length; n++) {
+                if (!before(cell, links[n])) {
+                    continue;
+                }
+                double[] q = position(links[n]);
+                double margin = BOUND_CURVE * Math.sqrt((q[0] - p[0]) * (q[0] - p[0]) + (q[1] - p[1]) * (q[1] - p[1]) + (q[2] - p[2]) * (q[2] - p[2])) + BOUND_SLACK + pad;
+                if (Math.max(p[0], q[0]) + margin < originX || Math.min(p[0], q[0]) - margin > originX + span
+                        || Math.max(p[2], q[2]) + margin < originZ || Math.min(p[2], q[2]) - margin > originZ + span
+                        || Math.max(p[1], q[1]) + margin < y - yReach || Math.min(p[1], q[1]) - margin > y + yReach) {
+                    continue;
+                }
+                splat(edge(cell, web, n));
+            }
+        }
+
+        private void splat(Edge e) {
+            splatPlane(e, y, heat, wantAway ? away : null);
+            if (layers) {
+                splatLayers(e);
+            }
+        }
+
+        private void splatLayers(Edge e) {
+            double span = res * cell;
+            if (y < e.minY - LAYER_RANGE || y > e.maxY + LAYER_RANGE || e.maxX < originX - cell || e.minX > originX + span + cell || e.maxZ < originZ - cell || e.minZ > originZ + span + cell) {
+                return;
+            }
+            int segments = e.x.length - 1;
+            for (int s = 0; s < segments; s++) {
+                double x0 = e.x[s];
+                double y0 = e.y[s];
+                double z0 = e.z[s];
+                double sx = e.x[s + 1] - x0;
+                double sy = e.y[s + 1] - y0;
+                double sz = e.z[s + 1] - z0;
+                double h0 = e.half[s];
+                double h1 = e.half[s + 1];
+                double hm = Math.max(h0, h1);
+                if (hm < 1.0 || Math.max(y0, y0 + sy) + hm < y - LAYER_RANGE || Math.min(y0, y0 + sy) - hm > y + LAYER_RANGE) {
+                    continue;
+                }
+                double reach = Math.max(hm, cell);
+                int i0 = Math.max(0, (int) Math.floor((Math.min(x0, x0 + sx) - reach - originX) / cell - 0.5));
+                int i1 = Math.min(res - 1, (int) Math.ceil((Math.max(x0, x0 + sx) + reach - originX) / cell - 0.5));
+                int j0 = Math.max(0, (int) Math.floor((Math.min(z0, z0 + sz) - reach - originZ) / cell - 0.5));
+                int j1 = Math.min(res - 1, (int) Math.ceil((Math.max(z0, z0 + sz) + reach - originZ) / cell - 0.5));
+                double flat2 = sx * sx + sz * sz;
+                for (int j = j0; j <= j1; j++) {
+                    double z = originZ + (j + 0.5) * cell;
+                    for (int i = i0; i <= i1; i++) {
+                        double x = originX + (i + 0.5) * cell;
+                        double t = flat2 <= 0.0 ? 0.0 : Math.min(1.0, Math.max(0.0, ((x - x0) * sx + (z - z0) * sz) / flat2));
+                        double ex = x - (x0 + t * sx);
+                        double ez = z - (z0 + t * sz);
+                        double h = h0 * (1.0 - t) + h1 * t;
+                        if (h < 1.0) {
+                            continue;
+                        }
+                        double flat = Math.sqrt(ex * ex + ez * ez);
+                        double wide = Math.max(h, cell);
+                        if (flat >= wide) {
+                            continue;
+                        }
+                        double vertical = Math.sqrt(Math.max(0.0, h * h - flat * flat));
+                        double offset = y0 + t * sy - y;
+                        double gap = Math.max(0.0, Math.abs(offset) - vertical);
+                        if (gap >= LAYER_RANGE) {
+                            continue;
+                        }
+                        double fade = 1.0 - gap / LAYER_RANGE;
+                        float w = (float) ((1.0 - flat / wide) * fade * fade);
+                        int n = j * res + i;
+                        if (w > layerW[n]) {
+                            layerW[n] = w;
+                            layerD[n] = (float) (offset >= 0.0 ? gap : -gap);
+                        }
+                    }
+                }
+            }
+        }
+
+        private void splatPlane(Edge e, double y, float[] heat, float[] away) {
+            boolean wantAway = away != null;
+            double span = res * cell;
+            double extra = wantAway ? AWAY_CAP : 0.0;
+            if (y < e.minY - extra || y > e.maxY + extra || e.maxX + extra < originX - cell || e.minX - extra > originX + span + cell || e.maxZ + extra < originZ - cell || e.minZ - extra > originZ + span + cell) {
+                return;
+            }
+            int segments = e.x.length - 1;
+            for (int s = 0; s < segments; s++) {
+                double x0 = e.x[s];
+                double y0 = e.y[s];
+                double z0 = e.z[s];
+                double sx = e.x[s + 1] - x0;
+                double sy = e.y[s + 1] - y0;
+                double sz = e.z[s + 1] - z0;
+                double h0 = e.half[s];
+                double h1 = e.half[s + 1];
+                double hm = Math.max(h0, h1);
+                if (hm < 1.0 || y < Math.min(y0, y0 + sy) - hm - extra || y > Math.max(y0, y0 + sy) + hm + extra) {
+                    continue;
+                }
+                double reach = Math.max(hm, cell) + extra;
+                int i0 = Math.max(0, (int) Math.floor((Math.min(x0, x0 + sx) - reach - originX) / cell - 0.5));
+                int i1 = Math.min(res - 1, (int) Math.ceil((Math.max(x0, x0 + sx) + reach - originX) / cell - 0.5));
+                int j0 = Math.max(0, (int) Math.floor((Math.min(z0, z0 + sz) - reach - originZ) / cell - 0.5));
+                int j1 = Math.min(res - 1, (int) Math.ceil((Math.max(z0, z0 + sz) + reach - originZ) / cell - 0.5));
+                double len2 = sx * sx + sy * sy + sz * sz;
+                for (int j = j0; j <= j1; j++) {
+                    double z = originZ + (j + 0.5) * cell;
+                    for (int i = i0; i <= i1; i++) {
+                        double x = originX + (i + 0.5) * cell;
+                        double t = len2 <= 0.0 ? 0.0 : Math.min(1.0, Math.max(0.0, ((x - x0) * sx + (y - y0) * sy + (z - z0) * sz) / len2));
+                        double ex = x - (x0 + t * sx);
+                        double ey = y - (y0 + t * sy);
+                        double ez = z - (z0 + t * sz);
+                        double h = h0 * (1.0 - t) + h1 * t;
+                        if (h < 1.0) {
+                            continue;
+                        }
+                        int n = j * res + i;
+                        if (wantAway) {
+                            float a = (float) (Math.sqrt(ex * ex + ey * ey + ez * ez) - h);
+                            if (a < away[n]) {
+                                away[n] = a;
+                            }
+                        }
+                        double wide = Math.max(h, cell);
+                        double q = (ex * ex + ez * ez) / (wide * wide) + ey * ey / (h * h);
+                        if (q >= 1.0) {
+                            continue;
+                        }
+                        float v = (float) (1.0 - Math.sqrt(q));
+                        if (v > heat[n]) {
+                            heat[n] = v;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     public static double heat(double x, double y, double z, long[] anchors) {
         return sample(x, y, z, anchors).heat();
     }

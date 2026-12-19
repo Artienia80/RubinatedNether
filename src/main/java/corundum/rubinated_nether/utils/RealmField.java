@@ -311,6 +311,62 @@ public final class RealmField {
         return best * smooth(Mth.clamp(RealmLeylines.sampleNear(x, y, z, LEYLINE_CLEARANCE).away() / LEYLINE_CLEARANCE, 0.0, 1.0));
     }
 
+    public static boolean rasterizeNulls(double originX, double originZ, double cell, int res, double y, float[] out, int[] cursor, long deadline) {
+        Placed placed = RealmLeylines.frame().nulls;
+        long bucket = placed.bucket;
+        double vy = y * NULL_FLATTEN;
+        double maxReach = CORE_MAX * 1.2 + (RAMP_BASE + RAMP_SCALE * CORE_MAX * 1.2) * 1.3 + NULL_DRIFT * 1.2;
+        double span = res * cell;
+        int cx0 = Mth.floor((originX - maxReach) / BLOB_CELL);
+        int cx1 = Mth.floor((originX + span + maxReach) / BLOB_CELL);
+        int cz0 = Mth.floor((originZ - maxReach) / BLOB_CELL);
+        int cz1 = Mth.floor((originZ + span + maxReach) / BLOB_CELL);
+        int cy0 = Mth.floor((vy - maxReach - NULL_DRIFT * 0.5 * NULL_FLATTEN) / BLOB_CELL);
+        int cy1 = Mth.floor((vy + maxReach + NULL_DRIFT * 0.5 * NULL_FLATTEN) / BLOB_CELL);
+        for (int cx = cx0 + cursor[0]; cx <= cx1; cx++) {
+            for (int cz = cz0; cz <= cz1; cz++) {
+                for (int cy = cy0; cy <= cy1; cy++) {
+                    Blob blob = blobIn(placed, cx, cy, cz, bucket);
+                    if (blob.core < 0.0) {
+                        continue;
+                    }
+                    double ddy = vy - blob.y;
+                    double ramp = RAMP_BASE + RAMP_SCALE * blob.core;
+                    double reach = blob.core + ramp * 1.3;
+                    if (Math.abs(ddy) >= reach) {
+                        continue;
+                    }
+                    int i0 = Math.max(0, (int) Math.floor((blob.x - reach - originX) / cell - 0.5));
+                    int i1 = Math.min(res - 1, (int) Math.ceil((blob.x + reach - originX) / cell - 0.5));
+                    int j0 = Math.max(0, (int) Math.floor((blob.z - reach - originZ) / cell - 0.5));
+                    int j1 = Math.min(res - 1, (int) Math.ceil((blob.z + reach - originZ) / cell - 0.5));
+                    for (int j = j0; j <= j1; j++) {
+                        double dz = originZ + (j + 0.5) * cell - blob.z;
+                        for (int i = i0; i <= i1; i++) {
+                            double dx = originX + (i + 0.5) * cell - blob.x;
+                            double dist = Math.sqrt(dx * dx + dz * dz + ddy * ddy);
+                            double depth;
+                            if (dist <= blob.core) {
+                                depth = 1.0;
+                            } else {
+                                depth = smooth(Mth.clamp(1.0 - (dist - blob.core) / ramp, 0.0, 1.0));
+                            }
+                            int n = j * res + i;
+                            if (depth > out[n]) {
+                                out[n] = (float) depth;
+                            }
+                        }
+                    }
+                }
+            }
+            cursor[0] = cx - cx0 + 1;
+            if (System.nanoTime() > deadline) {
+                return cx >= cx1;
+            }
+        }
+        return true;
+    }
+
     private static long cellKey(int x, int y, int z) {
         return ((long) (x & 0x1FFFFF) << 42) | ((long) (y & 0x1FFFFF) << 21) | (z & 0x1FFFFF);
     }

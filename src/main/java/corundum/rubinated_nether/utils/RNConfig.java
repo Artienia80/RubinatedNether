@@ -289,6 +289,9 @@ public class RNConfig extends MidnightConfig {
 	public static boolean rubyUpdateIndicator = true;
 
 	@Entry(category = CLIENT)
+	public static boolean realmMapLayers = false;
+
+	@Entry(category = CLIENT)
 	public static boolean shaderPackRealm = true;
 
 	@Entry(category = CLIENT)

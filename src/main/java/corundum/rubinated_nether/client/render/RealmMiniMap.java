@@ -10,8 +10,10 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import corundum.rubinated_nether.content.items.SextantItem;
+import corundum.rubinated_nether.utils.RNConfig;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmField;
+import corundum.rubinated_nether.utils.RealmLeylines;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.client.renderer.GameRenderer;
@@ -74,6 +76,10 @@ public final class RealmMiniMap {
 		long lastPaint;
 		final float[] heat;
 		final float[] depth;
+		final RealmLeylines.Raster raster;
+		long rasterKey = Long.MIN_VALUE;
+		boolean nullRaster;
+		boolean layers;
 		DynamicTexture texture;
 		ResourceLocation id;
 		long key = Long.MIN_VALUE;
@@ -89,6 +95,7 @@ public final class RealmMiniMap {
 			this.fieldNd = new float[res * res];
 			this.heat = new float[hg * hg];
 			this.depth = new float[hg * hg];
+			this.raster = world ? new RealmLeylines.Raster(res) : null;
 		}
 	}
 
@@ -101,6 +108,15 @@ public final class RealmMiniMap {
 	private static final float DOT_DRAW_PIXELS = 3.0F;
 	private static final float DOT_BLOCKS = 4.0F;
 	private static final long BUILD_BUDGET_NANOS = 6_000_000L;
+	private static final long RASTER_BUDGET_NANOS = 5_000_000L;
+	private static final int NULL_RASTER_SPACING = 24;
+	private static final float NULL_CLEARANCE = 60.0F;
+	private static final float[] LAYER_UP_MID = {1.00F, 0.60F, 0.12F};
+	private static final float[] LAYER_UP_FAR = {1.00F, 0.92F, 0.30F};
+	private static final float[] LAYER_DOWN_MID = {0.92F, 0.18F, 0.55F};
+	private static final float[] LAYER_DOWN_FAR = {0.42F, 0.05F, 0.45F};
+	private static final float LAYER_GAIN = 0.5F;
+	private static final float LAYER_MID_AT = 0.35F;
 	private static final long PARTIAL_PAINT_NANOS = 120_000_000L;
 	private static int gridAnchors;
 	private static long gridStamp;
@@ -242,7 +258,38 @@ public final class RealmMiniMap {
 		w[at + 3] = 0.5F * t3 - 0.5F * t2;
 	}
 
-	private static void field(View v, int originX, int originZ, int cell) {
+	private static void fieldFromRaster(View v, int originX, int originZ, int cell, double y) {
+		RealmLeylines.Raster r = v.raster;
+		long[] anchors = RealmCompression.anchors();
+		boolean masked = anchors != null && anchors.length > 0;
+		float band = (float) RealmLeylines.outsideBand(y);
+		int res = v.res;
+		for (int j = 0; j < res; j++) {
+			double z = originZ + (j + 0.5) * cell;
+			for (int i = 0; i < res; i++) {
+				int n = j * res + i;
+				float nd = Math.max(r.nulls[n], band);
+				if (nd > 0.0F && nd < 1.0F) {
+					float t = Math.min(1.0F, Math.max(0.0F, r.away[n] / NULL_CLEARANCE));
+					nd *= t * t * (3.0F - 2.0F * t);
+				}
+				float value = r.heat[n] - nd;
+				if (masked) {
+					value *= (float) RealmField.anchorMask(RealmCompression.nearestDistance(anchors, originX + (i + 0.5) * cell, y, z));
+				}
+				v.fieldLey[n] = (float) RealmCompression.leylineScale(r.heat[n]) * smoothstep(0.0F, 0.06F, value);
+				v.fieldNd[n] = Math.min(1.0F, Math.max(0.0F, -value));
+			}
+		}
+		v.fieldGen++;
+		v.fieldStale = false;
+	}
+
+	private static void field(View v, int originX, int originZ, int cell, double y) {
+		if (v.world && v.nullRaster) {
+			fieldFromRaster(v, originX, originZ, cell, Math.floor(y));
+			return;
+		}
 		int res = v.res;
 		int hg = v.hg;
 		float stepF = v.world ? v.spacing : cell * (float) res / (hg - 1);
@@ -266,7 +313,7 @@ public final class RealmMiniMap {
 			int r2 = (b + 1) * hg;
 			int r3 = Math.min(hg - 1, b + 2) * hg;
 			for (int a = 0; a < hg; a++) {
-				colHeat[a] = wy[0] * v.heat[r0 + a] + wy[1] * v.heat[r1 + a] + wy[2] * v.heat[r2 + a] + wy[3] * v.heat[r3 + a];
+				colHeat[a] = v.world ? 0.0F : wy[0] * v.heat[r0 + a] + wy[1] * v.heat[r1 + a] + wy[2] * v.heat[r2 + a] + wy[3] * v.heat[r3 + a];
 				colValue[a] = wy[0] * v.depth[r0 + a] + wy[1] * v.depth[r1 + a] + wy[2] * v.depth[r2 + a] + wy[3] * v.depth[r3 + a];
 			}
 			for (int i = 0; i < res; i++) {
@@ -274,10 +321,10 @@ public final class RealmMiniMap {
 				int a0 = Math.max(0, a - 1);
 				int a3 = Math.min(hg - 1, a + 2);
 				int w = i * 4;
-				float heatV = colW[w] * colHeat[a0] + colW[w + 1] * colHeat[a] + colW[w + 2] * colHeat[a + 1] + colW[w + 3] * colHeat[a3];
+				float heatV = v.world ? 0.0F : colW[w] * colHeat[a0] + colW[w + 1] * colHeat[a] + colW[w + 2] * colHeat[a + 1] + colW[w + 3] * colHeat[a3];
 				float valueV = colW[w] * colValue[a0] + colW[w + 1] * colValue[a] + colW[w + 2] * colValue[a + 1] + colW[w + 3] * colValue[a3];
 				int n = j * res + i;
-				float scale = (float) RealmCompression.leylineScale(heatV);
+				float scale = v.world ? (float) RealmCompression.leylineScale(v.raster.heat[n]) : (float) RealmCompression.leylineScale(heatV);
 				v.fieldLey[n] = scale * smoothstep(0.0F, 0.06F, valueV);
 				v.fieldNd[n] = Math.min(1.0F, Math.max(0.0F, -valueV));
 			}
@@ -316,8 +363,19 @@ public final class RealmMiniMap {
 		int anchorId = System.identityHashCode(anchors);
 		if (anchorId != gridAnchors || GRID.size() > 200000 || Math.abs(time - gridStamp) > 12000L) {
 			GRID.clear();
+			v.rasterKey = Long.MIN_VALUE;
 			gridAnchors = anchorId;
 			gridStamp = time;
+		}
+		v.nullRaster = v.spacing >= NULL_RASTER_SPACING;
+		if (v.rasterKey != v.key) {
+			v.rasterKey = v.key;
+			v.raster.begin(originX, originZ, cell, y, anchors, v.nullRaster, v.layers);
+		}
+		boolean rastered = v.raster.step(System.nanoTime() + RASTER_BUDGET_NANOS);
+		v.detail = 1.0F;
+		if (v.nullRaster) {
+			return rastered;
 		}
 		int step = v.spacing;
 		int gx0 = Math.floorDiv(originX, step);
@@ -337,15 +395,14 @@ public final class RealmMiniMap {
 						v.depth[b * hg + a] = 1.0F;
 						continue;
 					}
-					pair = probe(v.gridOx + a * (double) step, y, v.gridOz + b * (double) step, anchors);
+					pair = new float[] {0.0F, (float) RealmField.value(v.gridOx + a * (double) step, y, v.gridOz + b * (double) step, anchors)};
 					GRID.put(key, pair);
 				}
 				v.heat[b * hg + a] = pair[0];
 				v.depth[b * hg + a] = pair[1];
 			}
 		}
-		v.detail = 1.0F - smoothstep(48.0F, 96.0F, step);
-		return complete;
+		return complete && rastered;
 	}
 
 	private static float[] probe(double x, double y, double z, long[] anchors) {
@@ -367,7 +424,7 @@ public final class RealmMiniMap {
 			return;
 		}
 		if (v.fieldStale) {
-			field(v, originX, originZ, cell);
+			field(v, originX, originZ, cell, y);
 		}
 		float clock = time * 0.04F;
 		float drift = time * 0.002F;
@@ -377,7 +434,7 @@ public final class RealmMiniMap {
 			for (int i = 0; i < res; i++) {
 				int cx = originX + i * cell;
 				int n = j * res + i;
-				float ley = v.fieldLey[n] * reveal * v.detail;
+				float ley = v.fieldLey[n] * reveal;
 				float nd = v.fieldNd[n] * reveal * v.detail;
 				float kdot = 1.0F - smoothstep(0.05F, 0.40F, nd);
 				float kglow = 1.0F - smoothstep(0.30F, 0.75F, nd);
@@ -386,6 +443,24 @@ public final class RealmMiniMap {
 				float r = BG[0] + (COLORS[1][0] + (LEY_TINT[0] - COLORS[1][0]) * ley) * glow;
 				float g = BG[1] + (COLORS[1][1] + (LEY_TINT[1] - COLORS[1][1]) * ley) * glow;
 				float b = BG[2] + (COLORS[1][2] + (LEY_TINT[2] - COLORS[1][2]) * ley) * glow;
+				if (v.layers) {
+					float lw = v.raster.layerW[n];
+					if (lw > 0.0F) {
+						float d = v.raster.layerD[n];
+						float t = Math.min(1.0F, Math.abs(d) / (float) RealmLeylines.Raster.LAYER_RANGE);
+						float[] mid = d >= 0.0F ? LAYER_UP_MID : LAYER_DOWN_MID;
+						float[] far = d >= 0.0F ? LAYER_UP_FAR : LAYER_DOWN_FAR;
+						float k1 = smoothstep(0.0F, LAYER_MID_AT, t);
+						float k2 = smoothstep(LAYER_MID_AT, 1.0F, t);
+						float w = lw * LAYER_GAIN * reveal * kglow * (1.0F - Math.min(1.0F, ley));
+						float lr = lerp(k1, LEY_TINT[0], mid[0]);
+						float lg = lerp(k1, LEY_TINT[1], mid[1]);
+						float lb = lerp(k1, LEY_TINT[2], mid[2]);
+						r += lerp(k2, lr, far[0]) * w;
+						g += lerp(k2, lg, far[1]) * w;
+						b += lerp(k2, lb, far[2]) * w;
+					}
+				}
 				float chance = (DOT_BASE + DOT_LEY * ley) * kdot * COLUMN_BOOST;
 				if (v.world) {
 					float mean = chance * 0.272F * (1.0F + 0.5F * ley) * v.meanW;
@@ -443,7 +518,7 @@ public final class RealmMiniMap {
 				int tx = Math.min(v.res - 1, Math.max(0, (cx * 4 + 2 - originX) / cell));
 				int tz = Math.min(v.res - 1, Math.max(0, (cz * 4 + 2 - originZ) / cell));
 				int n = tz * v.res + tx;
-				float ley = v.fieldLey[n] * v.detail;
+				float ley = v.fieldLey[n];
 				float nd = v.fieldNd[n] * v.detail;
 				float most = Math.max(dotChance(ley, nd, 0.0F), Math.max(dotChance(ley, nd, 0.5F), dotChance(ley, nd, 1.0F)));
 				if (roll >= most) {
@@ -557,7 +632,8 @@ public final class RealmMiniMap {
 		int originZ = Math.floorDiv(zFloored - (int) Math.ceil(radiusBlocks), align) * align;
 		int y = (int) Math.floor(playerY);
 		long next = ((long) originX * 31L + originZ) * 31L + cell;
-		next = (next * 31L + y) * 31L + System.identityHashCode(RealmCompression.anchors());
+		v.layers = v.world && RNConfig.realmMapLayers;
+		next = ((next * 31L + y) * 31L + System.identityHashCode(RealmCompression.anchors())) * 31L + (v.layers ? 1L : 0L);
 		if (next != v.key || !v.complete) {
 			v.key = next;
 			v.complete = build(v, originX, originZ, cell, y);
