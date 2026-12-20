@@ -310,7 +310,7 @@ public class RNCommonSubscriber {
                     ItemStack held = player.getMainHandItem();
                     if (held.getItem() instanceof SextantItem && player.getServer() != null) {
                         GlobalPos before = SextantItem.dataOf(held).selectedPos().orElse(null);
-                        SextantItem.cycle(player.getServer(), held);
+                        SextantItem.cycle(player.getServer(), held, player);
                         SextantData after = SextantItem.dataOf(held);
                         GlobalPos now = after.selectedPos().orElse(null);
                         if (after.tracking() && now != null && !now.equals(before) && player instanceof ServerPlayer serverPlayer) {

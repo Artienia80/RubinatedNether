@@ -4,6 +4,7 @@ import corundum.rubinated_nether.content.items.SextantData;
 import corundum.rubinated_nether.content.items.SextantTooltip;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.GlobalPos;
@@ -38,8 +39,9 @@ public class ClientSextantTooltip implements ClientTooltipComponent {
 
 	private static final int RING_WIDTH = 2 * PITCH_X + HEX_W;
 	private static final int RING_HEIGHT = 3 * HEX_H;
-	private static final int NAME_Y = PAD + RING_HEIGHT + 3;
-	private static final int COORD_Y = NAME_Y + 10;
+	private static final int NAME_Y = PAD;
+	private static final int RING_TOP = NAME_Y + 12;
+	private static final int COORD_Y = RING_TOP + RING_HEIGHT + 3;
 
 	private static final int DARK = 0xFF373737;
 	private static final int DARK_MID = 0xFF5F5F5F;
@@ -51,6 +53,7 @@ public class ClientSextantTooltip implements ClientTooltipComponent {
 
 	private final List<ItemStack> items;
 	private final int selected;
+	private final boolean lit;
 	private final Component name;
 	private final Component coordinates;
 
@@ -58,6 +61,7 @@ public class ClientSextantTooltip implements ClientTooltipComponent {
 		this.items = tooltip.items();
 		SextantData data = tooltip.data();
 		this.selected = Math.max(0, Math.min(data.selected(), SLOTS - 1));
+		this.lit = !data.bound().isEmpty();
 		if (this.selected < this.items.size()) {
 			this.name = this.items.get(this.selected).getHoverName();
 		} else {
@@ -143,19 +147,25 @@ public class ClientSextantTooltip implements ClientTooltipComponent {
 
 	@Override
 	public int getHeight() {
-		return COORD_Y + 9 + PAD;
+		return this.showCoordinates() ? COORD_Y + 9 + PAD : RING_TOP + RING_HEIGHT + PAD;
+	}
+
+	private boolean showCoordinates() {
+		return Screen.hasShiftDown() && !this.coordinates.getString().isEmpty();
 	}
 
 	@Override
 	public int getWidth(Font font) {
-		return Math.max(RING_WIDTH, Math.max(font.width(this.name), font.width(this.coordinates)));
+		return Math.max(RING_WIDTH, Math.max(font.width(this.name), this.showCoordinates() ? font.width(this.coordinates) : 0));
 	}
 
 	@Override
 	public void renderText(Font font, int x, int y, Matrix4f matrix, MultiBufferSource.BufferSource bufferSource) {
 		int width = this.getWidth(font);
 		this.drawCentered(font, this.name, x, width, y + NAME_Y, 0xFFFFFFFF, matrix, bufferSource);
-		this.drawCentered(font, this.coordinates, x, width, y + COORD_Y, 0xFFAAAAAA, matrix, bufferSource);
+		if (this.showCoordinates()) {
+			this.drawCentered(font, this.coordinates, x, width, y + COORD_Y, 0xFFAAAAAA, matrix, bufferSource);
+		}
 	}
 
 	private void drawCentered(Font font, Component text, int x, int width, int y, int color, Matrix4f matrix, MultiBufferSource.BufferSource bufferSource) {
@@ -166,16 +176,16 @@ public class ClientSextantTooltip implements ClientTooltipComponent {
 	@Override
 	public void renderImage(Font font, int x, int y, GuiGraphics guiGraphics) {
 		int cx = x + this.getWidth(font) / 2;
-		int cy = y + PAD + RING_HEIGHT / 2;
+		int cy = y + RING_TOP + RING_HEIGHT / 2;
 		for (int i = 0; i < SLOTS; i++) {
-			this.drawHex(guiGraphics, cx + OFFSETS[i][0], cy + OFFSETS[i][1]);
+			this.drawHex(guiGraphics, cx + OFFSETS[i][0], cy + OFFSETS[i][1], this.lit && i != this.selected);
 		}
 		for (int i = 0; i < this.items.size() && i < SLOTS; i++) {
 			guiGraphics.renderItem(this.items.get(i), cx + OFFSETS[i][0] - 8, cy + OFFSETS[i][1] - 8);
 		}
 	}
 
-	private void drawHex(GuiGraphics g, int cx, int cy) {
+	private void drawHex(GuiGraphics g, int cx, int cy, boolean dim) {
 		int left = cx - HEX_W / 2;
 		int top = cy - HEX_H / 2;
 		for (int row = 0; row < HEX_H; row++) {
@@ -185,10 +195,17 @@ public class ClientSextantTooltip implements ClientTooltipComponent {
 				int color = line[col];
 				int end = col + 1;
 				while (end < HEX_W && line[end] == color) end++;
-				if (color != 0) g.fill(left + col, top + row, left + end, top + row + 1, color);
+				if (color != 0) g.fill(left + col, top + row, left + end, top + row + 1, dim ? darken(color) : color);
 				col = end;
 			}
 		}
+	}
+
+	private static int darken(int color) {
+		int r = (color >> 16 & 0xFF) / 2;
+		int g = (color >> 8 & 0xFF) / 2;
+		int b = (color & 0xFF) / 2;
+		return 0xFF000000 | r << 16 | g << 8 | b;
 	}
 
 	private static boolean insideHex(int col, int row) {

@@ -138,6 +138,9 @@ public class SextantItem extends BundleItem {
         }
         apply(server, stack, data, data.withTracking(!data.tracking()));
         SextantData now = dataOf(stack);
+        if (now.tracking()) {
+            announce(server, player, now);
+        }
         if (now.tracking() && player instanceof ServerPlayer serverPlayer) {
             now.selectedPos().ifPresent(pos -> SextantJourney.onTracking(serverPlayer, pos));
         }
@@ -152,13 +155,25 @@ public class SextantItem extends BundleItem {
         super.inventoryTick(stack, level, entity, slotId, isSelected);
     }
 
-    public static void cycle(MinecraftServer server, ItemStack stack) {
+    public static void cycle(MinecraftServer server, ItemStack stack, Player player) {
         validate(server, stack);
         SextantData old = dataOf(stack);
         if (old.bound().size() < 2) {
             return;
         }
         apply(server, stack, old, old.next());
+        announce(server, player, dataOf(stack));
+    }
+
+    private static void announce(MinecraftServer server, Player player, SextantData data) {
+        Optional<GlobalPos> selected = data.selectedPos();
+        if (selected.isEmpty() || !(player instanceof ServerPlayer)) {
+            return;
+        }
+        ServerLevel target = server.getLevel(selected.get().dimension());
+        Component name = target != null && target.isLoaded(selected.get().pos()) ? WaystoneBlock.nameAt(target, selected.get().pos()) : null;
+        String text = name != null ? name.getString() : Component.translatable("block.rubinated_nether.waystone").getString();
+        player.displayClientMessage(Component.literal((data.tracking() ? "Tracking " : "Bound to ") + text), true);
     }
 
     private static void validate(MinecraftServer server, ItemStack stack) {

@@ -391,6 +391,11 @@ public class RNClientSubscriber {
                 RubinatedNether.id("ruby_lens_overlay"),
                 (guiGraphics, deltaTracker) -> RubyLensOverlay.renderHud(minecraft.gui, guiGraphics)
         );
+        event.registerAbove(
+                VanillaGuiLayers.HOTBAR,
+                RubinatedNether.id("sextant_hud"),
+                (guiGraphics, deltaTracker) -> SextantHud.render(guiGraphics)
+        );
         event.registerBelowAll(
                 RubinatedNether.id("bronze_overlay"),
                 (guiGraphics, deltaTracker) -> BronzeDiseasedEffectOverlay.renderHud(minecraft.gui, guiGraphics)
