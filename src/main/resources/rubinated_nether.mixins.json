@@ -47,6 +47,8 @@
     "XaeroGuiMapMixin",
     "XaeroMinimapElementHandlerMixin",
     "XaeroMapElementHandlerMixin",
-    "SupplementariesAltimeterRendererMixin"
+    "SupplementariesAltimeterRendererMixin",
+    "ExplorersCompassRenderUtilsMixin",
+    "NaturesCompassRenderUtilsMixin"
   ]
 }

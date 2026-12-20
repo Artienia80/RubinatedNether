@@ -24,37 +24,38 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
-/**
- * Makes dial-style items from other mods spin randomly while the player is inside the Rubinate realm,
- * the same way vanilla compasses and clocks do (see RNClientSubscriber#scrambleInRealm).
- *
- * Runs on load complete so the other mod has already registered its own item properties; the item
- * and the property are looked up by id, so a mod that is not installed (or renamed something) is skipped.
- *
- * To support another mod, add a block of entries below: one mod per patch.
- */
+
 @EventBusSubscriber(modid = RubinatedNether.MODID, value = Dist.CLIENT)
 public final class RealmScrambleCompat {
-    private record Entry(String item, String property) {
+    private record Entry(String item, String property, float min, float max) {
+        Entry(String item, String property) {
+            this(item, property, 0.0F, 1.0F);
+        }
+
+        Entry(String item, String property, float max) {
+            this(item, property, 0.0F, max);
+        }
     }
 
     private static final List<Entry> ENTRIES = List.of(
-            // Caverns & Chasms
             new Entry("caverns_and_chasms:depth_gauge", "caverns_and_chasms:depth"),
             new Entry("caverns_and_chasms:barometer", "caverns_and_chasms:weather"),
-            // Spelunkery
             new Entry("spelunkery:depth_gauge", "spelunkery:depth"),
-            new Entry("spelunkery:magnetic_compass", "spelunkery:angle")
-    );
+            new Entry("spelunkery:magnetic_compass", "spelunkery:angle"),
+            new Entry("urkazmoontools:moonclock_item", "urkazmoontools:moonphase", 0.8F),
+            new Entry("spectrum:crescent_clock", "minecraft:phase", 1.125F),
+            new Entry("netherexp:sanctum_compass", "minecraft:angle"),
+            new Entry("ore_compass:basic_ore_compass", "ore_compass:angle"),
+            new Entry("ore_compass:advanced_ore_compass", "ore_compass:angle"),
+            new Entry("ore_compass:master_ore_compass", "ore_compass:angle"),
+            new Entry("cold_sweat:thermometer", "cold_sweat:temperature", -1.0F, 1.01F),
+            new Entry("explorerscompass:explorerscompass", "explorerscompass:angle"),
+            new Entry("naturescompass:naturescompass", "naturescompass:angle")
 
-    /**
-     * Translation keys whose numbers leak the player's position (tooltips, action bar). Their arguments are
-     * replaced by random Rubin base-32 glyphs that change every 70 ms, like the F3 screen.
-     */
+            );
+
     private static final Set<String> SCRAMBLED_TEXT_KEYS = Set.of(
-            // Spelunkery: "Current Elevation: Y = %s" (depth gauge tooltip and action bar)
             "tooltip.spelunkery.depth_gauge_depth",
-            // Supplementaries: "Y: %d" (altimeter action bar)
             "message.supplementaries.altimeter"
     );
 
@@ -70,12 +71,11 @@ public final class RealmScrambleCompat {
             for (Entry entry : ENTRIES) {
                 ResourceLocation itemId = ResourceLocation.parse(entry.item());
                 BuiltInRegistries.ITEM.getOptional(itemId)
-                        .ifPresent(item -> scramble(item, ResourceLocation.parse(entry.property())));
+                        .ifPresent(item -> scramble(item, ResourceLocation.parse(entry.property()), entry.min(), entry.max()));
             }
         });
     }
 
-    /** 0..1 sweep that loops every 3 seconds, the same motion the scrambled dial items use. */
     public static double spin(long salt) {
         return ((net.minecraft.Util.getMillis() + salt * 97L) % 3000L) / 3000.0;
     }
@@ -91,7 +91,6 @@ public final class RealmScrambleCompat {
         }
     }
 
-    /** Returns the component with its numbers scrambled if it is one of the listed keys, otherwise unchanged. */
     public static Component scrambleText(Component component) {
         if (component.getContents() instanceof TranslatableContents contents
                 && SCRAMBLED_TEXT_KEYS.contains(contents.getKey())) {
@@ -117,12 +116,16 @@ public final class RealmScrambleCompat {
 
     /** Replaces one item property so it spins randomly in the realm and is untouched everywhere else. */
     public static void scramble(Item item, ResourceLocation property) {
+        scramble(item, property, 0.0F, 1.0F);
+    }
+
+    public static void scramble(Item item, ResourceLocation property, float min, float max) {
         ItemPropertyFunction original = ItemProperties.getProperty(new ItemStack(item), property);
         if (original == null) {
             return;
         }
         ItemProperties.register(item, property, (stack, level, entity, seed) -> RealmUiState.active()
-                ? ((Util.getMillis() + seed * 97L) % 3000L) / 3000.0F
+                ? min + (max - min) * (((Util.getMillis() + seed * 97L) % 3000L) / 3000.0F)
                 : original.call(stack, level, entity, seed));
     }
 }
