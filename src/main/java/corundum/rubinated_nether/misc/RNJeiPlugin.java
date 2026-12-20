@@ -18,10 +18,7 @@ import net.minecraft.world.item.Items;
 import corundum.rubinated_nether.content.recipe.ResonanceRecipe;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
-import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
-import mezz.jei.api.recipe.vanilla.IJeiAnvilRecipe;
-import mezz.jei.api.recipe.vanilla.IVanillaRecipeFactory;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
@@ -137,12 +134,6 @@ public class RNJeiPlugin implements IModPlugin {
 
 		registration.addRecipes(PrimordialRubinationCategory.RECIPE_TYPE, PrimordialRubinationRecipe.all());
 
-		var rubyRepairRecipes = generateRubyRepairRecipes(
-				registration.getVanillaRecipeFactory(),
-				registration.getIngredientManager()
-		);
-		registration.addRecipes(RecipeTypes.ANVIL, rubyRepairRecipes);
-
 		sortIngredientsByCreativeTabs(registration.getIngredientManager());
 	}
 
@@ -248,55 +239,5 @@ public class RNJeiPlugin implements IModPlugin {
 
 		ingredientManager.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, sorted);
 		ingredientManager.addIngredientsAtRuntime(VanillaTypes.ITEM_STACK, sorted);
-	}
-
-	private List<IJeiAnvilRecipe> generateRubyRepairRecipes(
-			IVanillaRecipeFactory factory,
-			IIngredientManager ingredientManager) {
-
-		var recipes = new ArrayList<IJeiAnvilRecipe>();
-		var ruby = new ItemStack(RNItems.RUBY.get());
-
-		ingredientManager.getAllItemStacks()
-				.stream()
-				.filter(ItemStack::isDamageableItem)
-				.forEach(itemStack -> {
-					var recipe = createRubyRepairRecipe(factory, itemStack, ruby);
-					if (recipe != null) {
-						recipes.add(recipe);
-					}
-				});
-
-		RubinatedNether.LOGGER.info("Generated {} ruby repair recipes for JEI", recipes.size());
-		return recipes;
-	}
-
-	private IJeiAnvilRecipe createRubyRepairRecipe(
-			IVanillaRecipeFactory factory,
-			ItemStack baseItem,
-			ItemStack ruby) {
-
-		var damagedItem = baseItem.copy();
-		var maxDamage = damagedItem.getMaxDamage();
-		damagedItem.setDamageValue((int)(maxDamage * 0.75));
-
-		var repairAmount = 100 + (int)(maxDamage * 0.05);
-
-		var repairedItem = damagedItem.copy();
-		var newDamage = Math.max(0, damagedItem.getDamageValue() - repairAmount);
-		repairedItem.setDamageValue(newDamage);
-
-		var itemId = BuiltInRegistries.ITEM.getKey(baseItem.getItem());
-		var uid = ResourceLocation.fromNamespaceAndPath(
-				RubinatedNether.MODID,
-				"ruby_repair/" + itemId.getNamespace() + "/" + itemId.getPath()
-		);
-
-		return factory.createAnvilRecipe(
-				List.of(damagedItem),
-				List.of(ruby),
-				List.of(repairedItem),
-				uid
-		);
 	}
 }

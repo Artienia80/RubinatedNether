@@ -469,7 +469,6 @@
   "message.rubinated_nether.hyperrubination_needs_omen": "Primordial Rubination requires the Rubinous Omen",
   "message.rubinated_nether.hyperrubination_needs_essence": "Primordial Rubination requires a Rubinate Essence flame above the altar",
   "message.rubinated_nether.hyperrubination_missing_rune": "The matching rune is not active around the altar",
-  "message.rubinated_nether.reconstitution_no_blocks": "There are no Rubinated blocks to draw from",
   "item.rubinated_nether.constructed": "Constructed %s",
   "tooltip.rubinated_nether.generated": "Generated",
 
@@ -563,7 +562,7 @@
   "enchantment.rubinated_nether.recoil_curse.desc": "Recoils the player backwards when the trident is thrown",
   "enchantment.rubinated_nether.buoyancy_curse.desc": "Decreases the damage of the item",
   "enchantment.rubinated_nether.sinking_curse.desc": "Destroys blocks around the player when used to smash from above",
-  "enchantment.rubinated_nether.reconstitution.desc": "Can be repaired at a Rubination Altar by drawing on nearby Rubinated blocks.",
+  "enchantment.rubinated_nether.reconstitution.desc": "Repairs 1 durability for every block moved in the Rubinate.",
 
   "item.rubinated_nether.ritual_offering": "Ritual Offering",
   "item.rubinated_nether.winding_key": "Winding Key",
@@ -1032,7 +1031,6 @@
   "rubinated_nether.midnightconfig.reapingOverhealDamagePerHealth": "Reaping Damage Per Bonus Max Health Point",
 
   "rubinated_nether.midnightconfig.altarRubinationCost": "Altar Rubination Cost",
-  "rubinated_nether.midnightconfig.altarReconstitutionPercent": "Altar Reconstitution Repair Per Block (% of Max Durability)",
   "rubinated_nether.midnightconfig.altarLesserBlessingTime": "Altar Lesser Blessing Duration",
   "rubinated_nether.midnightconfig.altarGreaterBlessingTime": "Altar Greater Blessing Duration",
   "rubinated_nether.midnightconfig.altarFullBlessingThreshold": "Altar Full Blessing Threshold",

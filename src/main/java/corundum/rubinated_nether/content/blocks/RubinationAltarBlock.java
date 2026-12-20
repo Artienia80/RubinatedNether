@@ -252,16 +252,6 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 			}
 		}
 
-		if (Hyperrubination.hasReconstitution(held) && held.isDamaged()) {
-			int consumed = Hyperrubination.reconstitute(serverLevel, pos, held);
-			if (consumed > 0) {
-				level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, 1.0F + level.random.nextFloat() * 0.2F);
-			} else {
-				serverPlayer.displayClientMessage(Component.translatable("message.rubinated_nether.reconstitution_no_blocks"), true);
-			}
-			return InteractionResult.CONSUME;
-		}
-
 		return InteractionResult.PASS;
 	}
 

@@ -26,7 +26,6 @@ import corundum.rubinated_nether.content.world.structures.RNStructureProcessorTy
 import corundum.rubinated_nether.content.world.structures.RNStructureTypes;
 import corundum.rubinated_nether.content.world.structures.shrine.RubinationShrineStructure;
 import corundum.rubinated_nether.data.RNData;
-import corundum.rubinated_nether.event.RNAnvilRepairHandler;
 import corundum.rubinated_nether.misc.DatapackRegistry;
 import corundum.rubinated_nether.misc.RNAttachments;
 import corundum.rubinated_nether.utils.RNConfig;
@@ -99,7 +98,6 @@ public class RubinatedNether {
         RNEnchantmentEffects.register(modEventBus);
         RNEffects.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(this::registerCommands);
-        RNAnvilRepairHandler.register();
         RNCapabilities.register(modEventBus);
         SupplementariesCompat.init(modEventBus);
         if (ModList.get().isLoaded("cold_sweat")) {

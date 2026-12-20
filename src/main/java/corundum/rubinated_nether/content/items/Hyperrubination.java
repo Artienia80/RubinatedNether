@@ -7,15 +7,11 @@ import corundum.rubinated_nether.content.RNDataComponents;
 import corundum.rubinated_nether.content.RNItems;
 import corundum.rubinated_nether.content.RNRarity;
 import corundum.rubinated_nether.content.RNTags;
-import corundum.rubinated_nether.content.RubinationConverter;
 import corundum.rubinated_nether.content.enchantment.RNEnchantments;
-import corundum.rubinated_nether.utils.RNConfig;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -132,28 +128,6 @@ public final class Hyperrubination {
 		});
 		result.set(RNDataComponents.HYPERRUBINATED.get(), true);
 		return result;
-	}
-
-	public static int durabilityPerBlock(ItemStack stack) {
-		double perBlock = stack.getMaxDamage() * (RNConfig.altarReconstitutionPercent / 100.0);
-		return Math.max(1, (int) Math.ceil(perBlock));
-	}
-
-	public static int reconstitute(ServerLevel level, BlockPos altarPos, ItemStack stack) {
-		int damage = stack.getDamageValue();
-		if (!hasReconstitution(stack) || damage <= 0) {
-			return 0;
-		}
-		int perBlock = durabilityPerBlock(stack);
-		int needed = (damage + perBlock - 1) / perBlock;
-		int available = RubinationConverter.countRubinatedBlocks(level, altarPos, RubinationConverter.ALTAR_SCAN_RADIUS);
-		int consumed = Math.min(needed, available);
-		if (consumed <= 0) {
-			return 0;
-		}
-		RubinationConverter.derubinateBlocks(level, altarPos, RubinationConverter.ALTAR_SCAN_RADIUS, consumed);
-		stack.setDamageValue(Math.max(0, damage - consumed * perBlock));
-		return consumed;
 	}
 
 	private static Plan plan(RegistryAccess registries, ItemStack stack) {

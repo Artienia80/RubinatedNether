@@ -122,15 +122,6 @@ public class RNConfig extends MidnightConfig {
 	@Entry(
 			category = ALTAR,
 			isSlider = true,
-			min = 0.5,
-			max = 100
-	)
-	@Synced
-	public static float altarReconstitutionPercent = 2.5f;
-
-	@Entry(
-			category = ALTAR,
-			isSlider = true,
 			min = 0,
 			max = 20
 	)
