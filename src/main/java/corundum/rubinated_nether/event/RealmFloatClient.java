@@ -1,12 +1,14 @@
 package corundum.rubinated_nether.event;
 
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.client.RealmMusicController;
 import corundum.rubinated_nether.client.render.RubinateRealmRenderer;
 import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmFloat;
 import corundum.rubinated_nether.utils.RealmLeylines;
 import corundum.rubinated_nether.utils.RealmNull;
+import corundum.rubinated_nether.utils.RealmMusicZones;
 import net.minecraft.client.player.Input;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -33,6 +35,7 @@ public class RealmFloatClient {
     private static final double GLASS_CHANCE_MIN = 0.004;
     private static final double GLASS_CHANCE_MAX = 0.025;
     private static boolean applied;
+    private static boolean zonesSeeded;
     private static double stride;
     private static boolean leftFoot;
     private static float forwardInput;
@@ -90,7 +93,10 @@ public class RealmFloatClient {
         if (!player.level().isClientSide() || !player.isLocalPlayer()) {
             return;
         }
+        RealmMusicController.tick(RealmFloat.isClientFloating() && RubinateRealmRenderer.isActive());
         if (!RealmFloat.isClientFloating()) {
+            zonesSeeded = false;
+            RealmMusicController.setZones(0.0, 0.0);
             stride = 0.0;
             RealmCompression.reset();
             if (RealmNull.fadeOut()) {
@@ -101,6 +107,12 @@ public class RealmFloatClient {
             return;
         }
         RealmNull.tick(player.getX(), player.getY(), player.getZ());
+        if (!zonesSeeded || player.tickCount % RealmMusicZones.INTERVAL == 0) {
+            zonesSeeded = true;
+            RealmMusicController.setZones(
+                    RealmMusicZones.nullAmount(player.getX(), player.getY(), player.getZ()),
+                    RealmMusicZones.leyAmount(player.getX(), player.getY(), player.getZ()));
+        }
         if (RealmNull.broken()) {
             RealmNull.latch();
         }
@@ -169,6 +181,8 @@ public class RealmFloatClient {
         RealmFloat.setClientFloating(false);
         RealmCompression.reset();
         RealmNull.reset();
+        RealmMusicController.reset();
+        zonesSeeded = false;
         applied = false;
         stride = 0.0;
         forwardInput = 0.0F;
@@ -180,6 +194,8 @@ public class RealmFloatClient {
         RealmFloat.setClientFloating(false);
         RealmCompression.reset();
         RealmNull.reset();
+        RealmMusicController.reset();
+        zonesSeeded = false;
         applied = false;
         stride = 0.0;
         forwardInput = 0.0F;

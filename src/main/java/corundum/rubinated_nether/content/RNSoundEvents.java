@@ -74,6 +74,12 @@ public class RNSoundEvents {
 
 	public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_RAM_LAUNCH = register("bronze_ram_launch");
 
+	public static final DeferredHolder<SoundEvent, SoundEvent> REALM_NORMAL = register("realm_normal");
+
+	public static final DeferredHolder<SoundEvent, SoundEvent> REALM_NULL_DISTORTED = register("realm_null_distorted");
+
+	public static final DeferredHolder<SoundEvent, SoundEvent> REALM_LEY = register("realm_ley");
+
 	private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
 		return SOUNDS.register(
 				name,

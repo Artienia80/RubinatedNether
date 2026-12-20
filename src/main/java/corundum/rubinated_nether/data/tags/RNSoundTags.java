@@ -25,7 +25,10 @@ public class RNSoundTags extends TagsProvider<SoundEvent> {
 	@Override
 	protected void addTags(HolderLookup.Provider provider) {
 		this.tag(RNTags.Sounds.REALM_IMMUNE).add(
-				ResourceKey.create(Registries.SOUND_EVENT, ResourceLocation.withDefaultNamespace("block.amethyst_block.resonate"))
+				ResourceKey.create(Registries.SOUND_EVENT, ResourceLocation.withDefaultNamespace("block.amethyst_block.resonate")),
+				ResourceKey.create(Registries.SOUND_EVENT, ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "realm_normal")),
+				ResourceKey.create(Registries.SOUND_EVENT, ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "realm_null_distorted")),
+				ResourceKey.create(Registries.SOUND_EVENT, ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "realm_ley"))
 		);
 	}
 }

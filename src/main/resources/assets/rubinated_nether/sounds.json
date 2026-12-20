@@ -174,5 +174,29 @@
 				"volume": 0.5
 			}
 		]
+	},
+	"realm_normal": {
+		"sounds": [
+			{
+				"name": "rubinated_nether:realm_normal",
+				"stream": true
+			}
+		]
+	},
+	"realm_null_distorted": {
+		"sounds": [
+			{
+				"name": "rubinated_nether:realm_null_distorted",
+				"stream": true
+			}
+		]
+	},
+	"realm_ley": {
+		"sounds": [
+			{
+				"name": "rubinated_nether:realm_ley",
+				"stream": true
+			}
+		]
 	}
 }
