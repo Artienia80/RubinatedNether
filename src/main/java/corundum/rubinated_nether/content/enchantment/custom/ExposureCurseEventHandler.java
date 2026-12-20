@@ -24,25 +24,26 @@ public class ExposureCurseEventHandler {
     public static void halveCursedArmor(ItemAttributeModifierEvent event) {
         ItemStack stack = event.getItemStack();
         if (!(stack.getItem() instanceof ArmorItem)) return;
-        if (!hasExposureCurse(stack)) return;
+        int curseLevel = exposureLevel(stack);
+        if (curseLevel <= 0) return;
 
         for (ItemAttributeModifiers.Entry entry : new ArrayList<>(event.getModifiers())) {
             AttributeModifier modifier = entry.modifier();
             if (!entry.attribute().equals(Attributes.ARMOR)) continue;
             if (modifier.operation() != AttributeModifier.Operation.ADD_VALUE || modifier.amount() <= 0) continue;
 
-            double halved = Math.max(1.0, Math.floor(modifier.amount() * 0.5));
+            double halved = Math.max(1.0, Math.floor(modifier.amount() * Math.pow(0.5, curseLevel)));
             event.replaceModifier(entry.attribute(), new AttributeModifier(modifier.id(), halved, modifier.operation()), entry.slot());
         }
     }
 
-    private static boolean hasExposureCurse(ItemStack stack) {
+    private static int exposureLevel(ItemStack stack) {
         ItemEnchantments enchantments = stack.get(DataComponents.ENCHANTMENTS);
-        if (enchantments == null || enchantments.isEmpty()) return false;
+        if (enchantments == null || enchantments.isEmpty()) return 0;
 
         for (Holder<Enchantment> holder : enchantments.keySet()) {
-            if (holder.is(RNEnchantments.EXPOSURE_CURSE)) return true;
+            if (holder.is(RNEnchantments.EXPOSURE_CURSE)) return enchantments.getLevel(holder);
         }
-        return false;
+        return 0;
     }
 }

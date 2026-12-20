@@ -11,7 +11,7 @@
           "value": {
             "type": "minecraft:linear",
             "base": -1,
-            "per_level_above_first": 0.01
+            "per_level_above_first": -1.0
           }
         },
         "enchanted": "attacker",

@@ -38,7 +38,7 @@ public record SinkingCurseEffect() implements EnchantmentEntityEffect {
         player.setDeltaMovement(motion.x, SINKING_MOTION_Y, motion.z);
         player.connection.send(new ClientboundSetEntityMotionPacket(player));
 
-        scheduleSinkhole(level, player.blockPosition(), player.fallDistance);
+        scheduleSinkhole(level, player.blockPosition(), player.fallDistance, enchantmentLevel);
     }
 
     @Override
@@ -46,12 +46,13 @@ public record SinkingCurseEffect() implements EnchantmentEntityEffect {
         return CODEC;
     }
 
-    private static void scheduleSinkhole(ServerLevel level, BlockPos centerPos, float fallDistance) {
+    private static void scheduleSinkhole(ServerLevel level, BlockPos centerPos, float fallDistance, int enchantmentLevel) {
         BlockPos groundPos = findGroundLevel(level, centerPos);
         if (groundPos == null) return;
 
-        float strength = Math.max(1.0f, fallDistance * 0.25f);
-        float maxRadiusFloat = 1.5f + (float) Math.sqrt(fallDistance) * 0.15f;
+        float levelScale = 1.0f + 0.5f * (Math.max(1, enchantmentLevel) - 1);
+        float strength = Math.max(1.0f, fallDistance * 0.25f * levelScale);
+        float maxRadiusFloat = (1.5f + (float) Math.sqrt(fallDistance) * 0.15f) * levelScale;
         int maxRadius = Math.min(MAX_RADIUS, (int) Math.ceil(maxRadiusFloat));
         float maxRadiusSquared = Math.min(maxRadiusFloat, MAX_RADIUS) * Math.min(maxRadiusFloat, MAX_RADIUS);
 

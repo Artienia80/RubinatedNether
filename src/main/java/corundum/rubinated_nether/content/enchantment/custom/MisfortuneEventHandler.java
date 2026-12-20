@@ -25,7 +25,7 @@ public class MisfortuneEventHandler {
         if (misfortuneCurseHolder.isPresent()) {
             int enchantmentLevel = tool.getEnchantmentLevel(misfortuneCurseHolder.get());
             if (enchantmentLevel > 0) {
-                if (player.getRandom().nextFloat() < 0.5f) {
+                if (player.getRandom().nextFloat() < MisfortuneCurseEffect.failChance(enchantmentLevel)) {
                     event.setCanceled(true);
                     event.getLevel().destroyBlock(event.getPos(), false);
                     if (!player.getAbilities().instabuild) {

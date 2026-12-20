@@ -31,7 +31,7 @@ public class RecoilCurseEventHandler {
 
             if (recoilLevel > 0) {
                 Vec3 tridentMotion = trident.getDeltaMovement().normalize();
-                double recoilStrength = 2;
+                double recoilStrength = 2.0 * (1.0 + 0.5 * (recoilLevel - 1));
                 applyRecoil(thrower, recoilStrength, -tridentMotion.x, -tridentMotion.z, -tridentMotion.y);
 
                 if (thrower instanceof ServerPlayer serverPlayer) {

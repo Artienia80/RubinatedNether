@@ -7,8 +7,9 @@
     "minecraft:attributes": [
       {
         "amount": {
-          "type": "minecraft:levels_squared",
-          "added": -20.0
+          "type": "minecraft:linear",
+          "base": -19.0,
+          "per_level_above_first": -20.0
         },
         "attribute": "minecraft:player.mining_efficiency",
         "id": "rubinated_nether:deficiency_curse",

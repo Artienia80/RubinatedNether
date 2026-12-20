@@ -29,7 +29,7 @@ public record HookingCurseEffect() implements EnchantmentEntityEffect {
         double dx = victimPos.x - attackerPos.x;
         double dz = victimPos.z - attackerPos.z;
 
-        double knockbackStrength = 1.2;
+        double knockbackStrength = 1.2 + 0.6 * (Math.max(1, enchantmentLevel) - 1);
 
         applyKnockback(victim, knockbackStrength, dx, dz);
     }

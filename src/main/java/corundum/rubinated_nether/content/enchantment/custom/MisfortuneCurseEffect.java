@@ -10,9 +10,13 @@ public class MisfortuneCurseEffect implements EnchantmentValueEffect {
             instance -> instance.stable(new MisfortuneCurseEffect())
     );
 
+    public static float failChance(int level) {
+        return 1.0f - (float) Math.pow(0.5, Math.max(1, level));
+    }
+
     @Override
     public float process(int level, RandomSource random, float value) {
-        return random.nextFloat() < 0.5f ? 0.0f : value;
+        return random.nextFloat() < failChance(level) ? 0.0f : value;
     }
 
     @Override

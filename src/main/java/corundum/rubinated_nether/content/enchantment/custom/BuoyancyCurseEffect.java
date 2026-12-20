@@ -9,7 +9,7 @@ public record BuoyancyCurseEffect() implements EnchantmentValueEffect {
 
     @Override
     public float process(int level, RandomSource randomSource, float originalValue) {
-        return originalValue * 0.5F; // Reduce all mace damage by 50%
+        return originalValue * (float) Math.pow(0.5, Math.max(1, level));
     }
 
     @Override

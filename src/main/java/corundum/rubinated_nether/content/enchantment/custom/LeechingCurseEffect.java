@@ -22,7 +22,7 @@ public record LeechingCurseEffect() implements EnchantmentEntityEffect {
 
 
         if (entity instanceof LivingEntity livingEntity) {
-            if (level.random.nextFloat() < 0.5f) {
+            if (level.random.nextFloat() < Math.min(1.0f, 0.5f + 0.25f * (Math.max(1, enchantmentLevel) - 1))) {
                 float healAmount = 1.0f + level.random.nextFloat() * 4.0f;
 
                 livingEntity.heal(healAmount);

@@ -559,7 +559,7 @@
   "enchantment.rubinated_nether.dullness_curse.desc": "Decreases the damage of arrows fired from the bow.",
   "enchantment.rubinated_nether.hooking_curse.desc": "Knockback of arrows fired by the bow pulls the target towards the player",
   "enchantment.rubinated_nether.slow_charge_curse.desc": "Decreases the reload speed of crossbows.",
-  "enchantment.rubinated_nether.crooked_shot_curse.desc": "Decreases the inaccuracy of crossbows",
+  "enchantment.rubinated_nether.crooked_shot_curse.desc": "Increases the inaccuracy of crossbows",
   "enchantment.rubinated_nether.recoil_curse.desc": "Recoils the player backwards when the trident is thrown",
   "enchantment.rubinated_nether.buoyancy_curse.desc": "Decreases the damage of the item",
   "enchantment.rubinated_nether.sinking_curse.desc": "Destroys blocks around the player when used to smash from above",

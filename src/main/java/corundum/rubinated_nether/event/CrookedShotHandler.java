@@ -35,9 +35,14 @@ public class CrookedShotHandler {
         }
 
         var holder = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolder(RNEnchantments.CROOKED_SHOT_CURSE);
-        if (holder.isEmpty() || EnchantmentHelper.getItemEnchantmentLevel(holder.get(), weapon) <= 0) {
+        if (holder.isEmpty()) {
             return;
         }
+        int curseLevel = EnchantmentHelper.getItemEnchantmentLevel(holder.get(), weapon);
+        if (curseLevel <= 0) {
+            return;
+        }
+        double spread = EXTRA_SPREAD * curseLevel;
 
         Vec3 motion = arrow.getDeltaMovement();
         double speed = motion.length();
@@ -47,9 +52,9 @@ public class CrookedShotHandler {
 
         RandomSource random = level.random;
         Vec3 velocity = motion.normalize().add(
-                random.triangle(0.0, EXTRA_SPREAD),
-                random.triangle(0.0, EXTRA_SPREAD),
-                random.triangle(0.0, EXTRA_SPREAD)
+                random.triangle(0.0, spread),
+                random.triangle(0.0, spread),
+                random.triangle(0.0, spread)
         ).scale(speed);
 
         arrow.setDeltaMovement(velocity);

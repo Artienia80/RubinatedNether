@@ -26,7 +26,7 @@
           "value": {
             "type": "minecraft:linear",
             "base": 4,
-            "per_level_above_first": 0
+            "per_level_above_first": 2
           }
         }
       }
