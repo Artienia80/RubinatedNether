@@ -2,17 +2,7 @@
   "values": [
     "#c:tools/mining_tool",
     "#minecraft:axes",
-    "minecraft:wooden_shovel",
-    "minecraft:wooden_hoe",
-    "minecraft:stone_shovel",
-    "minecraft:stone_hoe",
-    "minecraft:iron_shovel",
-    "minecraft:iron_hoe",
-    "minecraft:golden_shovel",
-    "minecraft:golden_hoe",
-    "minecraft:diamond_shovel",
-    "minecraft:diamond_hoe",
-    "minecraft:netherite_shovel",
-    "minecraft:netherite_hoe"
+    "#minecraft:shovels",
+    "#minecraft:hoes"
   ]
 }

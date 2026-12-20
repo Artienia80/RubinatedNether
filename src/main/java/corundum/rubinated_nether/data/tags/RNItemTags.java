@@ -29,7 +29,6 @@ public class RNItemTags extends ItemTagsProvider {
 
 	@Override
 	public void addTags(Provider provider) {
-		// Soul Muscari works like a Glow Ink Sac: every use of the sac goes through this tag
 		this.tag(RNTags.Items.GLOW_INK_SACS).add(Items.GLOW_INK_SAC, RNBlocks.SOUL_MUSCARI.get().asItem());
 		this.tag(ItemTags.SMALL_FLOWERS).add(RNBlocks.SOUL_MUSCARI.get().asItem());
 
@@ -90,45 +89,19 @@ public class RNItemTags extends ItemTagsProvider {
 
 		this.tag(RNTags.Items.RUBINATION_RUNES).addTag(RNTags.Items.RUNES);
 
-
-		this.tag(RNTags.Items.RUBINATION_TOOL).addTag(Tags.Items.MINING_TOOL_TOOLS);
-
 		this.tag(RNTags.Items.RUBINATION_ARMOR).addTag(Tags.Items.ARMORS);
 		this.tag(RNTags.Items.RUBINATION_BOW).addTag(Tags.Items.TOOLS_BOW);
 		this.tag(RNTags.Items.RUBINATION_CROSSBOW).addTag(Tags.Items.TOOLS_CROSSBOW);
 		this.tag(RNTags.Items.RUBINATION_TRIDENT).add(Items.TRIDENT);
-		this.tag(RNTags.Items.RUBINATION_MACE).add(Items.MACE);
+		this.tag(RNTags.Items.RUBINATION_MACE).addTag(Tags.Items.TOOLS_MACE);
 
+		this.tag(RNTags.Items.RUBINATION_TOOL).addTag(Tags.Items.MINING_TOOL_TOOLS);
 		this.tag(RNTags.Items.RUBINATION_TOOL).addTags(ItemTags.AXES);
-		this.tag(RNTags.Items.RUBINATION_TOOL).add(
-				Items.WOODEN_SHOVEL,
-				Items.WOODEN_HOE,
-
-				Items.STONE_SHOVEL,
-				Items.STONE_HOE,
-
-				Items.IRON_SHOVEL,
-				Items.IRON_HOE,
-
-				Items.GOLDEN_SHOVEL,
-				Items.GOLDEN_HOE,
-
-				Items.DIAMOND_SHOVEL,
-				Items.DIAMOND_HOE,
-
-				Items.NETHERITE_SHOVEL,
-				Items.NETHERITE_HOE
-		);
+		this.tag(RNTags.Items.RUBINATION_TOOL).addTags(ItemTags.SHOVELS);
+		this.tag(RNTags.Items.RUBINATION_TOOL).addTags(ItemTags.HOES);
 
 		this.tag(RNTags.Items.RUBINATION_WEAPON).addTags(ItemTags.AXES);
-		this.tag(RNTags.Items.RUBINATION_WEAPON).add(
-				Items.WOODEN_SWORD,
-				Items.STONE_SWORD,
-				Items.GOLDEN_SWORD,
-				Items.IRON_SWORD,
-				Items.DIAMOND_SWORD,
-				Items.NETHERITE_SWORD
-		);
+		this.tag(RNTags.Items.RUBINATION_WEAPON).addTags(ItemTags.SWORDS);
 
 		this.tag(RNTags.Items.RUBINATABLE)
 				.addTag(RNTags.Items.RUBINATION_TOOL)
@@ -209,8 +182,6 @@ public class RNItemTags extends ItemTagsProvider {
 				RNBlocks.TARNISHED_BRONZE_GEARBOX.asItem(),
 				RNBlocks.CRYSTALLIZED_BRONZE_GEARBOX.asItem()
 		)
-		// Waxed variants are standalone items registered by registerGearbox, so they must be listed too;
-		// a waxed gearbox is functionally identical, so it should satisfy every gearbox recipe.
 		.addOptional(RubinatedNether.id("waxed_bronze_gearbox"))
 		.addOptional(RubinatedNether.id("waxed_discolored_bronze_gearbox"))
 		.addOptional(RubinatedNether.id("waxed_corroded_bronze_gearbox"))
