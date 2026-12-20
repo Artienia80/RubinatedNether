@@ -14,6 +14,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.Rarity;
@@ -39,6 +40,9 @@ public enum RubinatedNameProvider implements IBlockComponentProvider {
             stack = accessor.getBlock().asItem().getDefaultInstance();
         }
         var state = accessor.getBlockState();
+        if (state.getBlock() instanceof WaystoneBlock && WaystoneNameProvider.showsName(accessor)) {
+            return;
+        }
         boolean realm = RubinateRealmRenderer.isActive();
         boolean immune = realm && RealmImmunity.isBlockImmune(state);
         if (realm && !immune) {
@@ -70,6 +74,12 @@ public enum RubinatedNameProvider implements IBlockComponentProvider {
 
     @Override
     public IElement getIcon(BlockAccessor accessor, IPluginConfig config, IElement currentIcon) {
+        if (accessor.getBlock() instanceof WaystoneBlock) {
+            Item custom = WaystoneBlock.iconAt(accessor.getLevel(), accessor.getPosition());
+            if (custom != null && WaystoneNameProvider.visible(accessor)) {
+                return IElementHelper.get().item(WaystoneBlock.displayStackOf(accessor.getBlockState().getValue(WaystoneBlock.RUBINATED), null, custom));
+            }
+        }
         if (RubinateRealmRenderer.isActive() && accessor.getBlock() instanceof WaystoneBlock) {
             ItemStack essence = RNBlocks.RUBINATE_ESSENCE.get().asItem().getDefaultInstance();
             essence.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(1));

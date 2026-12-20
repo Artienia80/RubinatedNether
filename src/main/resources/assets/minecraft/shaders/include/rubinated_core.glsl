@@ -566,7 +566,7 @@ float runeValueBaseRaw(vec3 d, int layer, float occ, uint salt) {
 
 #ifdef GUIDED
 const float GUIDE_AMP = 0.2;
-const float GUIDE_GAIN = 1.4;
+const float GUIDE_GAIN = 0.45;
 const float GUIDE_FREQ = 0.5;
 const float GUIDE_BAND = 0.12;
 vec3 GT = vec3(0.0, 0.0, 1.0);
@@ -612,7 +612,7 @@ float guideGain(vec3 d) {
 }
 
 vec3 guideGlow(vec3 d) {
-    return vec3(0.07, 0.005, 0.01) * guideRing(d);
+    return vec3(0.025, 0.002, 0.004) * guideRing(d);
 }
 
 vec3 guideWarp(vec3 d) {

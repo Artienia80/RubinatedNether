@@ -9,6 +9,8 @@ import corundum.rubinated_nether.utils.RealmAnchors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -16,6 +18,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -88,6 +91,34 @@ public class WaystoneBlock extends Block implements EntityBlock {
 		return stack;
 	}
 
+	public static Component dyedName(@Nullable Component current, TextColor color) {
+		Component base = current != null ? current : Component.translatable(RNBlocks.WAYSTONE.get().getDescriptionId());
+		return recolor(base, color);
+	}
+
+	private static MutableComponent recolor(Component source, TextColor color) {
+		MutableComponent copy = MutableComponent.create(source.getContents()).withStyle(source.getStyle().withColor(color));
+		for (Component sibling : source.getSiblings()) {
+			copy.append(recolor(sibling, color));
+		}
+		return copy;
+	}
+
+	private static int readable(int rgb) {
+		double r = (rgb >> 16) & 255;
+		double g = (rgb >> 8) & 255;
+		double b = rgb & 255;
+		double luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0;
+		if (luminance >= 0.25) {
+			return rgb & 0xFFFFFF;
+		}
+		double t = (0.25 - luminance) / (1.0 - luminance);
+		int nr = (int) Math.round(r + (255.0 - r) * t);
+		int ng = (int) Math.round(g + (255.0 - g) * t);
+		int nb = (int) Math.round(b + (255.0 - b) * t);
+		return (nr << 16) | (ng << 8) | nb;
+	}
+
 	@Nullable
 	public static Item iconAt(BlockGetter level, BlockPos pos) {
 		return level.getBlockEntity(pos) instanceof WaystoneBlockEntity waystone ? waystone.getIcon() : null;
@@ -109,9 +140,21 @@ public class WaystoneBlock extends Block implements EntityBlock {
 		if (!(level.getBlockEntity(pos) instanceof WaystoneBlockEntity waystone)) {
 			return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
 		}
+		if (stack.getItem() instanceof DyeItem dye) {
+			Component dyed = dyedName(waystone.getCustomName(), TextColor.fromRgb(readable(dye.getDyeColor().getFireworkColor())));
+			if (!dyed.equals(waystone.getCustomName()) && !level.isClientSide) {
+				waystone.setCustomName(dyed);
+				level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+				stack.consume(1, player);
+			}
+			return ItemInteractionResult.sidedSuccess(level.isClientSide);
+		}
 		if (stack.is(Items.NAME_TAG) && stack.has(DataComponents.CUSTOM_NAME)) {
 			if (!level.isClientSide) {
-				waystone.setCustomName(stack.get(DataComponents.CUSTOM_NAME));
+				Component tagged = stack.get(DataComponents.CUSTOM_NAME);
+				Component previous = waystone.getCustomName();
+				TextColor kept = previous != null ? previous.getStyle().getColor() : null;
+				waystone.setCustomName(kept != null && tagged != null ? recolor(tagged, kept) : tagged);
 				stack.consume(1, player);
 			}
 			return ItemInteractionResult.sidedSuccess(level.isClientSide);

@@ -89,6 +89,27 @@ public class SextantItem extends BundleItem {
     }
 
     @Override
+    public boolean canGrindstoneRepair(ItemStack stack) {
+        return true;
+    }
+
+    public static boolean removeSelected(MinecraftServer server, ItemStack stack) {
+        SextantData old = dataOf(stack);
+        if (old.selectedPos().isEmpty()) {
+            return false;
+        }
+        apply(server, stack, old, old.without(old.selected()));
+        return true;
+    }
+
+    public static void release(MinecraftServer server, ItemStack stack) {
+        SextantData data = dataOf(stack);
+        if (data.tracking()) {
+            data.selectedPos().ifPresent(pos -> setRubinated(server, pos, false));
+        }
+    }
+
+    @Override
     public boolean isFoil(ItemStack stack) {
         return dataOf(stack).tracking() || super.isFoil(stack);
     }
@@ -172,8 +193,8 @@ public class SextantItem extends BundleItem {
         }
         ServerLevel target = server.getLevel(selected.get().dimension());
         Component name = target != null && target.isLoaded(selected.get().pos()) ? WaystoneBlock.nameAt(target, selected.get().pos()) : null;
-        String text = name != null ? name.getString() : Component.translatable("block.rubinated_nether.waystone").getString();
-        player.displayClientMessage(Component.literal((data.tracking() ? "Tracking " : "Bound to ") + text), true);
+        Component shown = name != null ? name : Component.translatable("block.rubinated_nether.waystone");
+        player.displayClientMessage(Component.literal(data.tracking() ? "Tracking " : "Bound to ").append(shown), true);
     }
 
     private static void validate(MinecraftServer server, ItemStack stack) {
