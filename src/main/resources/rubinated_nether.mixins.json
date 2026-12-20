@@ -41,6 +41,7 @@
     "SodiumWorldRendererMixin",
     "BlockEntityRenderDispatcherMixin",
     "GuiMixin",
+    "GuiGraphicsMixin",
     "ChunkBorderRendererMixin",
     "XaeroMinimapFBORendererMixin",
     "XaeroInfoDisplayCompilerMixin",

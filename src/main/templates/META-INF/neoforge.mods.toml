@@ -55,3 +55,10 @@ enumExtensions = "META-INF/enumextensions.json"
 	versionRange="[1.21.1-6.0.0,)"
 	ordering="AFTER"
 	side="BOTH"
+
+[[dependencies.rubinated_nether]]
+	modId="cold_sweat"
+	type="optional"
+	versionRange="[0,)"
+	ordering="AFTER"
+	side="BOTH"

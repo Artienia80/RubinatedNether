@@ -92,6 +92,10 @@ public class RNClientSubscriber {
             event.enqueueWork(CuriosCompat::registerRenderer);
         }
 
+        if (net.neoforged.fml.ModList.get().isLoaded("cold_sweat")) {
+            corundum.rubinated_nether.compat.ColdSweatClientCompat.init();
+        }
+
         event.enqueueWork(() -> {
             scrambleInRealm(net.minecraft.world.item.Items.COMPASS, "angle");
             scrambleInRealm(net.minecraft.world.item.Items.RECOVERY_COMPASS, "angle");

@@ -102,6 +102,9 @@ public class RubinatedNether {
         RNAnvilRepairHandler.register();
         RNCapabilities.register(modEventBus);
         SupplementariesCompat.init(modEventBus);
+        if (ModList.get().isLoaded("cold_sweat")) {
+            corundum.rubinated_nether.compat.ColdSweatCompat.init();
+        }
 
         for (var registry : REGISTRIES)
             registry.register(modEventBus);
