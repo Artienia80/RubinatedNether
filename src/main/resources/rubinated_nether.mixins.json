@@ -46,6 +46,7 @@
     "XaeroInfoDisplayCompilerMixin",
     "XaeroGuiMapMixin",
     "XaeroMinimapElementHandlerMixin",
-    "XaeroMapElementHandlerMixin"
+    "XaeroMapElementHandlerMixin",
+    "SupplementariesAltimeterRendererMixin"
   ]
 }
