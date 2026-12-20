@@ -34,6 +34,10 @@ public final class RealmPresence {
     }
 
     private static final Map<UUID, Entry> PRESENT = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> ENTERED = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> LEFT = new ConcurrentHashMap<>();
+    private static final long ENTER_LOCK_TICKS = 105L;
+    private static final long LEAVE_LOCK_TICKS = 45L;
 
     private RealmPresence() {
     }
@@ -66,19 +70,35 @@ public final class RealmPresence {
 
     /** With announce false the caller is already playing its own realm animation (the hyperrubination ritual). */
     public static boolean enter(ServerPlayer player, BlockPos origin, boolean announce) {
+        return enter(player, origin, announce, false);
+    }
+
+    /** Ignores the cooldown after leaving; for admin commands. */
+    public static boolean forceEnter(ServerPlayer player, BlockPos origin) {
+        return enter(player, origin, true, true);
+    }
+
+    private static boolean enter(ServerPlayer player, BlockPos origin, boolean announce, boolean force) {
         if (!player.isAlive() || isIn(player)) return false;
         ServerLevel level = player.serverLevel();
+        if (!force && announce) {
+            Long left = LEFT.get(player.getUUID());
+            if (left != null && level.getGameTime() - left < LEAVE_LOCK_TICKS) return false;
+        }
         Entry entry = new Entry(level.dimension(), origin.immutable());
         PRESENT.put(player.getUUID(), entry);
         save(player, entry);
         if (announce) {
-            PacketDistributor.sendToPlayer(player, RubinateRealmPayload.hold(entry.origin(), entry.dimension(), level.getGameTime()));
+            ENTERED.put(player.getUUID(), level.getGameTime());
+            PacketDistributor.sendToPlayer(player, RubinateRealmPayload.enter(entry.origin(), entry.dimension(), level.getGameTime()));
         }
         return true;
     }
 
     /** The player leaves on their own; they are released where they stand. */
     public static boolean leave(ServerPlayer player) {
+        Long entered = ENTERED.get(player.getUUID());
+        if (entered != null && player.level().getGameTime() - entered < ENTER_LOCK_TICKS) return false;
         return release(player, true);
     }
 
@@ -86,7 +106,9 @@ public final class RealmPresence {
     public static boolean release(ServerPlayer player, boolean animate) {
         if (!isIn(player)) return false;
         Entry entry = PRESENT.remove(player.getUUID());
+        ENTERED.remove(player.getUUID());
         clearTag(player);
+        if (animate) LEFT.put(player.getUUID(), player.level().getGameTime());
         if (entry != null && animate) {
             PacketDistributor.sendToPlayer(player, RubinateRealmPayload.collapse(entry.origin(), entry.dimension(), player.level().getGameTime()));
         }
@@ -105,12 +127,16 @@ public final class RealmPresence {
     /** Dying ends it; also used when the player entity is replaced. */
     public static void clear(Player player) {
         PRESENT.remove(player.getUUID());
+        ENTERED.remove(player.getUUID());
+        LEFT.remove(player.getUUID());
         if (player instanceof ServerPlayer serverPlayer) clearTag(serverPlayer);
     }
 
     /** Logging out keeps the saved tag, so the player is put back into the realm when they rejoin. */
     public static void forget(Player player) {
         PRESENT.remove(player.getUUID());
+        ENTERED.remove(player.getUUID());
+        LEFT.remove(player.getUUID());
     }
 
     public static void resume(ServerPlayer player) {

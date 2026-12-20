@@ -25,7 +25,7 @@ public class RealmCommand {
     private static int run(CommandSourceStack source, Collection<ServerPlayer> players, boolean enter) throws CommandSyntaxException {
         int changed = 0;
         for (ServerPlayer player : players) {
-            boolean done = enter ? RealmPresence.enter(player, player.blockPosition()) : RealmPresence.leave(player);
+            boolean done = enter ? RealmPresence.forceEnter(player, player.blockPosition()) : RealmPresence.release(player, true);
             if (done) {
                 changed++;
             }

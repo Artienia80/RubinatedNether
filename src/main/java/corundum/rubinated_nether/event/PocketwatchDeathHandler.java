@@ -140,7 +140,7 @@ public class PocketwatchDeathHandler {
         }
         SAVING.put(player.getUUID(), next);
         if (next == PocketwatchSavePayload.BREAK_TICK) {
-            RealmPresence.enter(player, player.blockPosition());
+            RealmPresence.forceEnter(player, player.blockPosition());
         }
     }
 

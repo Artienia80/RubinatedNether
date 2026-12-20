@@ -15,6 +15,7 @@ public record RubinateRealmPayload(BlockPos altar, ResourceKey<Level> dimension,
     public static final int MODE_HOLD = 1;
     public static final int MODE_COLLAPSE = 2;
     public static final int MODE_RESET = 4;
+    public static final int MODE_ENTER = 5;
     public static final int COLLAPSE_DURATION = 31;
 
     public static final Type<RubinateRealmPayload> TYPE = new Type<>(RubinatedNether.id("rubinate_realm"));
@@ -37,6 +38,10 @@ public record RubinateRealmPayload(BlockPos altar, ResourceKey<Level> dimension,
     /** Realm held indefinitely in stage A (an essence sits on the altar). */
     public static RubinateRealmPayload hold(BlockPos altar, ResourceKey<Level> dimension, long startTime) {
         return new RubinateRealmPayload(altar, dimension, startTime, Integer.MAX_VALUE, MODE_HOLD);
+    }
+
+    public static RubinateRealmPayload enter(BlockPos altar, ResourceKey<Level> dimension, long startTime) {
+        return new RubinateRealmPayload(altar, dimension, startTime, Integer.MAX_VALUE, MODE_ENTER);
     }
 
     /** Plays the breaking animation from whatever the realm currently looks like. */

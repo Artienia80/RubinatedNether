@@ -135,6 +135,7 @@ public final class RubinateRealmRenderer {
 		private boolean tock;
 		private float startProgress;
 		private float[] revealFrozen;
+		private boolean intro;
 
 		private Event(BlockPos altar, ResourceKey<Level> dimension, long start, int duration, int mode, float fixedProgress) {
 			this.altar = altar;
@@ -316,6 +317,12 @@ public final class RubinateRealmRenderer {
 
 	public static void handle(RubinateRealmPayload payload) {
 		activeVersion++;
+		boolean intro = false;
+		if (payload.mode() == RubinateRealmPayload.MODE_ENTER) {
+			intro = true;
+			payload = new RubinateRealmPayload(payload.altar(), payload.dimension(), payload.startTime(), payload.duration(), RubinateRealmPayload.MODE_HOLD);
+		}
+		if (!intro) INTRO_SOUNDS.clear();
 		if (payload.mode() == RubinateRealmPayload.MODE_RESET) {
 			ACTIVE.clear();
 			releaseTarget();
@@ -365,7 +372,7 @@ public final class RubinateRealmRenderer {
 					RubinateRealmPayload.MODE_COLLAPSE, progress);
 			if (isReturning(previous)) {
 				collapse.revealFrozen = new float[realmReveal.length];
-				revealAt(level.getGameTime() - previous.start, collapse.revealFrozen);
+				revealAt(level.getGameTime() - previous.start, collapse.revealFrozen, previous.intro);
 			} else if (previous.revealFrozen != null) {
 				collapse.revealFrozen = previous.revealFrozen;
 			}
@@ -373,8 +380,11 @@ public final class RubinateRealmRenderer {
 			return;
 		}
 		boolean blackHold = payload.mode() == RubinateRealmPayload.MODE_HOLD && (pocketwatchHandoff || (previous != null && previous.mode == RubinateRealmPayload.MODE_RITUAL));
+		boolean introHold = intro && !blackHold;
 		Event started = new Event(payload.altar(), payload.dimension(), payload.startTime(), payload.duration(),
-				payload.mode(), blackHold ? 1.0F : HOLD_PROGRESS);
+				payload.mode(), blackHold || introHold ? 1.0F : HOLD_PROGRESS);
+		started.intro = introHold;
+		if (introHold) scheduleIntroSounds(payload.startTime());
 		if (previous != null && payload.mode() == RubinateRealmPayload.MODE_RITUAL) {
 			if (previous.mode == RubinateRealmPayload.MODE_HOLD) {
 				started.startProgress = isReturning(previous) ? HOLD_PROGRESS : previous.fixedProgress;
@@ -534,7 +544,17 @@ public final class RubinateRealmRenderer {
 	}
 	public static boolean hidesLateLayers() {
 
-		return shader != null && isActive();
+		return shader != null && (isActive() || introSphereActive());
+	}
+	private static boolean introSphereActive() {
+		Minecraft mc = Minecraft.getInstance();
+		ClientLevel level = mc.level;
+		if (level == null || ACTIVE.isEmpty()) return false;
+		double now = level.getGameTime() + mc.getTimer().getGameTimeDeltaPartialTick(false);
+		for (Event event : ACTIVE) {
+			if (event.intro && event.dimension.equals(level.dimension()) && now - event.start < INTRO_SPHERE_TICKS) return true;
+		}
+		return false;
 	}
 	public static void purgeParticles() {
 		RealmImmunity.trackParticles(Minecraft.getInstance().particleEngine);
@@ -615,6 +635,7 @@ public final class RubinateRealmRenderer {
 		scanVersion++;
 		ACTIVE.clear();
 		muteApplied = false;
+		INTRO_SOUNDS.clear();
 		QUAD_CACHE.clear();
 		releaseForcedMesh();
 		hasScanned = false;
@@ -806,6 +827,7 @@ public final class RubinateRealmRenderer {
 		}
 		if (ACTIVE.isEmpty()) return;
 		double now = level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
+		fireIntroSounds(now);
 		ResourceKey<Level> dimension = level.dimension();
 		RandomSource random = level.random;
 		Iterator<Event> iterator = ACTIVE.iterator();
@@ -863,6 +885,86 @@ public final class RubinateRealmRenderer {
 		}
 		if (ACTIVE.isEmpty()) {
 			releaseTarget();
+		}
+	}
+	private record IntroSound(double at, Runnable action) {
+	}
+	private static final class IntroHum extends net.minecraft.client.resources.sounds.AbstractTickableSoundInstance {
+		private final int life;
+		private final float volumeFrom;
+		private final float volumeTo;
+		private final float pitchFrom;
+		private final float pitchTo;
+		private int age;
+		private IntroHum(int life, float volumeFrom, float volumeTo, float pitchFrom, float pitchTo) {
+			super(SoundEvents.BEACON_DEACTIVATE, SoundSource.MASTER, SoundInstance.createUnseededRandom());
+			this.life = life;
+			this.volumeFrom = volumeFrom;
+			this.volumeTo = volumeTo;
+			this.pitchFrom = pitchFrom;
+			this.pitchTo = pitchTo;
+			this.looping = false;
+			this.delay = 0;
+			this.relative = true;
+			this.attenuation = SoundInstance.Attenuation.NONE;
+			this.volume = volumeFrom;
+			this.pitch = pitchFrom;
+		}
+		@Override
+		public void tick() {
+			if (this.age >= this.life) {
+				this.stop();
+				return;
+			}
+			float u = this.life <= 1 ? 1.0F : (float) this.age / (this.life - 1);
+			float eased = u * u;
+			this.volume = Mth.lerp(eased, this.volumeFrom, this.volumeTo);
+			this.pitch = Mth.lerp(u, this.pitchFrom, this.pitchTo);
+			this.age++;
+		}
+	}
+	private static void playInstance(SoundInstance instance) {
+		ownSounds++;
+		try {
+			Minecraft.getInstance().getSoundManager().play(instance);
+		} finally {
+			ownSounds--;
+		}
+	}
+	private static final List<IntroSound> INTRO_SOUNDS = new ArrayList<>();
+	private static void introSound(long start, double offset, SoundEvent sound, float pitch, float volume, int echoes) {
+		for (int k = 0; k <= echoes; k++) {
+			float echo = (float) Math.pow(0.58, k);
+			float p = pitch * (1.0F - 0.025F * k);
+			float v = volume * echo;
+			INTRO_SOUNDS.add(new IntroSound(start + offset + k * 3.5, () -> playUi(sound, p, v)));
+		}
+	}
+	private static void introHum(long start) {
+		int swell = (int) INTRO_SPHERE_TICKS;
+		INTRO_SOUNDS.add(new IntroSound(start, () -> playInstance(new IntroHum(swell, 0.1F, 1.0F, 0.45F, 0.75F))));
+		INTRO_SOUNDS.add(new IntroSound(start + 2.0, () -> playInstance(new IntroHum(swell - 2, 0.05F, 0.9F, 0.3F, 0.55F))));
+		introSound(start, INTRO_SPHERE_TICKS, SoundEvents.BEACON_DEACTIVATE, 0.5F, 1.0F, 5);
+	}
+	private static void scheduleIntroSounds(long start) {
+		INTRO_SOUNDS.clear();
+		introHum(start);
+		introSound(start, 30.0, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.5F, 0.9F, 4);
+		introSound(start, 30.0, SoundEvents.AMETHYST_BLOCK_CHIME, 0.7F, 0.8F, 4);
+		introSound(start, 47.0, SoundEvents.AMETHYST_BLOCK_CHIME, 0.95F, 0.7F, 4);
+		introSound(start, 64.0, SoundEvents.AMETHYST_BLOCK_CHIME, 1.25F, 0.65F, 4);
+		introSound(start, 81.0, SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F, 0.6F, 4);
+		introSound(start, 81.0, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.1F, 0.6F, 4);
+	}
+	private static void fireIntroSounds(double now) {
+		if (INTRO_SOUNDS.isEmpty()) return;
+		Iterator<IntroSound> iterator = INTRO_SOUNDS.iterator();
+		while (iterator.hasNext()) {
+			IntroSound sound = iterator.next();
+			if (now >= sound.at()) {
+				sound.action().run();
+				iterator.remove();
+			}
 		}
 	}
 	private static double tickInterval(double time, double origin, double rampTicks) {
@@ -1036,9 +1138,14 @@ public final class RubinateRealmRenderer {
 		RealmState state = stateOf(primary, now);
 		if (state == null) return;
 		boolean masked = depthTerrain != null && depthBefore != null && depthLate != null;
-		drawRealmQuad(view, false, masked, state.progress(), state.culled(), state.broken(), state.occupancy(), state.fill(), RADIUS, OCCLUSION_RADIUS);
+		boolean sphere = state.sphere() >= 0.0F;
+		drawRealmQuad(view, false, masked, state.progress(), state.culled(), state.broken(), state.occupancy(), state.fill(), sphere ? -1.0F : RADIUS, sphere ? state.sphere() : OCCLUSION_RADIUS);
+		if (sphere) {
+			drawForced(level, view, altars, false, true, state.sphere());
+			return;
+		}
 		RealmLight.drawAmbient();
-		drawForced(level, view, altars, false, true);
+		drawForced(level, view, altars, false, true, -1.0F);
 		drawPlayers(level, view);
 	}
 	private static void drawPlayers(ClientLevel level, View view) {
@@ -1072,33 +1179,45 @@ public final class RubinateRealmRenderer {
 		modelView.popMatrix();
 		RenderSystem.applyModelViewMatrix();
 	}
-	private record RealmState(float progress, float culled, float broken, float occupancy, float fill) {
+	private record RealmState(float progress, float culled, float broken, float occupancy, float fill, float sphere) {
 	}
-	private static final RealmState BLACK = new RealmState(1.0F, TOTAL_LAYERS, 8.0F, 1.0F, 1.0F);
+	private static final RealmState BLACK = new RealmState(1.0F, TOTAL_LAYERS, 8.0F, 1.0F, 1.0F, -1.0F);
 	private static final double BLACK_HOLD_TICKS = 100.0;
 	private static final double REVEAL_STAGE_TICKS = 100.0;
 	private static final double REVEAL_STAGE_OFFSET = 50.0;
 	private static final float[] realmReveal = {1.0F, 1.0F, 1.0F, 1.0F};
-	private static void revealAt(double elapsed, float[] out) {
-		double t = elapsed - BLACK_HOLD_TICKS;
+	private static final double INTRO_SPHERE_TICKS = 24.0;
+	private static final double INTRO_BLACK_TICKS = 30.0;
+	private static final double INTRO_STAGE_TICKS = 24.0;
+	private static final double INTRO_STAGE_OFFSET = 17.0;
+	private static final float INTRO_START_RADIUS = 128.0F;
+	private static void revealAt(double elapsed, float[] out, boolean intro) {
+		double t = elapsed - (intro ? INTRO_BLACK_TICKS : BLACK_HOLD_TICKS);
+		double stage = intro ? INTRO_STAGE_TICKS : REVEAL_STAGE_TICKS;
+		double offset = intro ? INTRO_STAGE_OFFSET : REVEAL_STAGE_OFFSET;
 		for (int i = 0; i < out.length; i++) {
-			float f = (float) Math.max(0.0, Math.min((t - i * REVEAL_STAGE_OFFSET) / REVEAL_STAGE_TICKS, 1.0));
+			float f = (float) Math.max(0.0, Math.min((t - i * offset) / stage, 1.0));
 			out[i] = f * f * (3.0F - 2.0F * f);
 		}
 	}
 	private static boolean isReturning(Event event) {
 		return event.mode == RubinateRealmPayload.MODE_HOLD && event.fixedProgress >= 1.0F;
 	}
-	private static RealmState returningState(double elapsed) {
-		if (elapsed - BLACK_HOLD_TICKS <= 0.0) return BLACK;
-		revealAt(elapsed, realmReveal);
+	private static RealmState returningState(double elapsed, boolean intro) {
+		if (intro && elapsed < INTRO_SPHERE_TICKS) {
+			double u = Math.max(0.0, elapsed) / INTRO_SPHERE_TICKS;
+			float radius = (float) (INTRO_START_RADIUS * Math.pow(1.0 - u, 1.6));
+			return new RealmState(1.0F, TOTAL_LAYERS, 8.0F, 1.0F, 1.0F, radius);
+		}
+		if (elapsed - (intro ? INTRO_BLACK_TICKS : BLACK_HOLD_TICKS) <= 0.0) return BLACK;
+		revealAt(elapsed, realmReveal, intro);
 		double reach = Math.min(HOLD_PROGRESS / OCCUPANCY_FULL_AT, 1.0);
 		float occupancy = (float) (OCCUPANCY_START * Math.pow(1.0 / OCCUPANCY_START, reach));
-		return new RealmState(HOLD_PROGRESS, 0.0F, 0.0F, occupancy, 0.0F);
+		return new RealmState(HOLD_PROGRESS, 0.0F, 0.0F, occupancy, 0.0F, -1.0F);
 	}
 	private static RealmState stateOf(Event primary, double now) {
 		Arrays.fill(realmReveal, 1.0F);
-		if (isReturning(primary)) return returningState(now - primary.start);
+		if (isReturning(primary)) return returningState(now - primary.start, primary.intro);
 		float progress = progressOf(primary, now);
 		int brokenCount = brokenCountOf(primary, now);
 		if (brokenCount >= breaksOf(primary)) return primary.mode == RubinateRealmPayload.MODE_RITUAL ? BLACK : null;
@@ -1115,7 +1234,7 @@ public final class RubinateRealmRenderer {
 			shaderBroken = brokenCount <= 0 ? 0.0F : (brokenCount == 1 ? 6.0F : 7.0F);
 		}
 		if (primary.revealFrozen != null) System.arraycopy(primary.revealFrozen, 0, realmReveal, 0, realmReveal.length);
-		return new RealmState(progress, culled, shaderBroken, occupancy, fill);
+		return new RealmState(progress, culled, shaderBroken, occupancy, fill, -1.0F);
 	}
 	private static final float GUIDE_PERIOD = 8.0F;
 	private static float guideRamp;
@@ -1253,7 +1372,7 @@ public final class RubinateRealmRenderer {
 		return true;
 	}
 	private static boolean runningAt(Event event, double now) {
-		if (event.mode == RubinateRealmPayload.MODE_HOLD) return true;
+		if (event.mode == RubinateRealmPayload.MODE_HOLD) return !(event.intro && now - event.start < INTRO_SPHERE_TICKS);
 		if (event.mode == RubinateRealmPayload.MODE_RITUAL || event.mode == MODE_POCKETWATCH) return now - event.start < event.duration;
 		double ramp = event.mode == RubinateRealmPayload.MODE_COLLAPSE ? 0.0 : event.duration - TAIL_TICKS;
 		return now - event.start < ramp + (breaksOf(event) - 1) * spacingOf(event);
@@ -1362,11 +1481,16 @@ public final class RubinateRealmRenderer {
 		if (!translucentPass) {
 			colorCopyValid = false;
 		}
-		drawRealmQuad(view, translucentPass, false, state.progress(), state.culled(), state.broken(), state.occupancy(), state.fill(), RADIUS, OCCLUSION_RADIUS);
+		boolean sphere = state.sphere() >= 0.0F;
+		drawRealmQuad(view, translucentPass, false, state.progress(), state.culled(), state.broken(), state.occupancy(), state.fill(), sphere ? -1.0F : RADIUS, sphere ? state.sphere() : OCCLUSION_RADIUS);
+		if (sphere) {
+			drawForced(level, view, altars, translucentPass, false, state.sphere());
+			return;
+		}
 		if (!translucentPass && RADIUS == OCCLUSION_RADIUS) {
 			copyRealmColor(mc.getMainRenderTarget());
 		}
-		drawForced(level, view, altars, translucentPass, false);
+		drawForced(level, view, altars, translucentPass, false, -1.0F);
 	}
 	private static void drawWornSky(View view) {
 		Minecraft mc = Minecraft.getInstance();
@@ -1815,9 +1939,38 @@ public final class RubinateRealmRenderer {
 		RenderSystem.enableCull();
 		BufferUploader.drawWithShader(mesh);
 	}
-	private static void drawForced(ClientLevel level, View view, List<BlockPos> altars, boolean translucentPass, boolean post) {
+	private static List<Forced> sphereSource;
+	private static int sphereStep = -1;
+	private static List<Forced> sphereList = new ArrayList<>();
+	private static List<Forced> beyondSphere(List<Forced> entries, Vec3 camera, float radius) {
+		int step = (int) (radius / 3.0F);
+		if (sphereSource == entries && sphereStep == step) return sphereList;
+		double limit = (step + 1) * 3.0;
+		double limitSq = limit * limit;
+		List<Forced> out = new ArrayList<>();
+		for (Forced forced : entries) {
+			double dx = forced.pos().getX() + 0.5 - camera.x;
+			double dy = forced.pos().getY() + 0.5 - camera.y;
+			double dz = forced.pos().getZ() + 0.5 - camera.z;
+			if (dx * dx + dy * dy + dz * dz > limitSq) out.add(forced);
+		}
+		sphereSource = entries;
+		sphereStep = step;
+		sphereList = out;
+		return out;
+	}
+	private static void drawForced(ClientLevel level, View view, List<BlockPos> altars, boolean translucentPass, boolean post, float sphere) {
 		Vec3 camera = view.camera();
 		List<Forced> entries = forcedFor(level, camera, altars, view.partial());
+		if (sphere >= 0.0F) {
+			entries = beyondSphere(entries, camera, sphere);
+			List<BlockPos> beyond = new ArrayList<>();
+			double limit = ((int) (sphere / 3.0F) + 1) * 3.0;
+			for (BlockPos altar : altars) {
+				if (altar.distToCenterSqr(camera) > limit * limit) beyond.add(altar);
+			}
+			altars = beyond;
+		}
 		if (entries.isEmpty()) return;
 		Minecraft mc = Minecraft.getInstance();
 		Matrix4f savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
