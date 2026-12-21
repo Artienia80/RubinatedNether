@@ -12,6 +12,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmField;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -60,6 +61,13 @@ public final class RealmAbsences {
             cached = RealmField.absences(camera.x, camera.y, camera.z, VIEW_RANGE, RealmCompression.anchors());
         }
         return cached;
+    }
+
+    static float reveal(RealmField.Absence absence, Vec3 camera) {
+        double near = Mth.clamp(absence.core() * 0.15, 3.0, 12.0);
+        double edge = Math.max(absence.core() * 0.6, near * 2.5);
+        double inside = (edge - absence.centre().distanceTo(camera)) / (edge - near);
+        return (float) Mth.smoothstep(Mth.clamp(inside, 0.0, 1.0));
     }
 
     public static boolean isAimedAt(Player player) {

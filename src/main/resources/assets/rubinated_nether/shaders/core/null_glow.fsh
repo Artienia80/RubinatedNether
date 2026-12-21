@@ -4,6 +4,7 @@ uniform mat4 InverseProjection;
 uniform mat4 InverseView;
 uniform vec3 Centre;
 uniform float Radius;
+uniform float Reveal;
 
 in vec2 ndc;
 
@@ -34,5 +35,5 @@ void main() {
         sum += fall * fall;
     }
     float glow = sum * stride * sqrt(a) * 0.9375;
-    fragColor = vec4(TINT, glow * STRENGTH);
+    fragColor = vec4(TINT, glow * STRENGTH * Reveal);
 }

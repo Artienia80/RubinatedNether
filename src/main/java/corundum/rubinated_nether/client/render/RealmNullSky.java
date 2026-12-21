@@ -13,6 +13,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL30;
@@ -114,6 +116,7 @@ public final class RealmNullSky {
         } else {
             shader.safeGetUniform("VoidPlanes").set(1.0E6F, 1.0E6F, 0.0F);
         }
+        applyCores(shader, floating || lingering);
         shader.safeGetUniform("NullFieldOn").set(solid > 0 && (floating || lingering) ? fade : 0.0F);
         shader.setSampler("NullField", id);
         RealmLeyFarSky.apply(shader, floating, floating || lingering);
@@ -140,6 +143,27 @@ public final class RealmNullSky {
         fade = 0.0F;
         voidSince = -1L;
         voidFade = 0.0F;
+    }
+
+    private static void applyCores(ShaderInstance shader, boolean on) {
+        Matrix4f near = new Matrix4f().zero();
+        Matrix4f far = new Matrix4f().zero();
+        Minecraft minecraft = Minecraft.getInstance();
+        if (on && minecraft.level != null) {
+            Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
+            int count = 0;
+            for (RealmField.Absence core : RealmAbsences.visible(minecraft.level, camera)) {
+                float reveal = RealmAbsences.reveal(core, camera);
+                if (reveal <= 0.0F || count >= 8) {
+                    continue;
+                }
+                Vec3 offset = core.centre().subtract(camera);
+                (count < 4 ? near : far).setColumn(count % 4, new Vector4f((float) offset.x, (float) offset.y, (float) offset.z, reveal));
+                count++;
+            }
+        }
+        shader.safeGetUniform("NullCoresA").set(near);
+        shader.safeGetUniform("NullCoresB").set(far);
     }
 
     private static float wrap(double cells, int period) {

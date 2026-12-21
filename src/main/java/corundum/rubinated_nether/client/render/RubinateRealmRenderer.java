@@ -1841,6 +1841,7 @@ public final class RubinateRealmRenderer {
 			Vec3 centre = absence.centre().subtract(camera);
 			glowShader.safeGetUniform("Centre").set((float) centre.x, (float) centre.y, (float) centre.z);
 			glowShader.safeGetUniform("Radius").set(NULL_GLOW_RADIUS);
+			glowShader.safeGetUniform("Reveal").set(RealmAbsences.reveal(absence, camera));
 			BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
 			builder.addVertex(-1.0F, -1.0F, 0.0F);
 			builder.addVertex(1.0F, -1.0F, 0.0F);
@@ -1863,14 +1864,15 @@ public final class RubinateRealmRenderer {
 		float half = RubinateEssenceRenderer.HALF_WIDTH;
 		for (RealmField.Absence absence : absences) {
 			Vec3 centre = absence.centre();
+			float reveal = RealmAbsences.reveal(absence, camera);
 			stack.pushPose();
 			stack.translate(centre.x - camera.x, centre.y - camera.y, centre.z - camera.z);
 			stack.mulPose(Axis.YP.rotation((float) Math.atan2(camera.x - centre.x, camera.z - centre.z)));
 			PoseStack.Pose pose = stack.last();
-			builder.addVertex(pose, -half, -half, 0.0F).setUv(sprite.getU0(), sprite.getV1()).setColor(-1);
-			builder.addVertex(pose, half, -half, 0.0F).setUv(sprite.getU1(), sprite.getV1()).setColor(-1);
-			builder.addVertex(pose, half, half, 0.0F).setUv(sprite.getU1(), sprite.getV0()).setColor(-1);
-			builder.addVertex(pose, -half, half, 0.0F).setUv(sprite.getU0(), sprite.getV0()).setColor(-1);
+			builder.addVertex(pose, -half, -half, 0.0F).setUv(sprite.getU0(), sprite.getV1()).setColor(1.0F, 1.0F, 1.0F, reveal);
+			builder.addVertex(pose, half, -half, 0.0F).setUv(sprite.getU1(), sprite.getV1()).setColor(1.0F, 1.0F, 1.0F, reveal);
+			builder.addVertex(pose, half, half, 0.0F).setUv(sprite.getU1(), sprite.getV0()).setColor(1.0F, 1.0F, 1.0F, reveal);
+			builder.addVertex(pose, -half, half, 0.0F).setUv(sprite.getU0(), sprite.getV0()).setColor(1.0F, 1.0F, 1.0F, reveal);
 			stack.popPose();
 		}
 		RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
@@ -1878,7 +1880,10 @@ public final class RubinateRealmRenderer {
 		RenderSystem.depthFunc(GL11.GL_ALWAYS);
 		RenderSystem.depthMask(true);
 		RenderSystem.disableCull();
+		RenderSystem.enableBlend();
+		RenderSystem.defaultBlendFunc();
 		BufferUploader.drawWithShader(builder.buildOrThrow());
+		RenderSystem.disableBlend();
 		RenderSystem.depthFunc(GL11.GL_LEQUAL);
 		RenderSystem.enableCull();
 	}

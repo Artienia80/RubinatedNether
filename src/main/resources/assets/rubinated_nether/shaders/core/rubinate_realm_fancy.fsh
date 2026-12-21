@@ -120,6 +120,7 @@ void main() {
     color = leylineThings(color);
     color *= nullVoidK();
     color = leylineGlow(color);
+    color += nullThings(d, Broken);
     if (Broken >= 8.0) {
         color = vec3(0.0);
     }

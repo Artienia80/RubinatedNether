@@ -1,0 +1,10 @@
+{
+    "vertex": "rubinated_nether:null_glow",
+    "fragment": "rubinated_nether:realm_veil",
+    "samplers": [ { "name": "DepthSampler" } ],
+    "uniforms": [
+        { "name": "InverseProjection", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "Radius", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Strength", "type": "float", "count": 1, "values": [ 1.0 ] }
+    ]
+}
