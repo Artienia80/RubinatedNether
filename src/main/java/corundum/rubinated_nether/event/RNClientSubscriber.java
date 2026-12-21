@@ -303,6 +303,14 @@ public class RNClientSubscriber {
         event.registerShader(
                 new net.minecraft.client.renderer.ShaderInstance(
                         event.getResourceProvider(),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "realm_veil"),
+                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
+                ),
+                corundum.rubinated_nether.client.render.RealmVeil::setShader
+        );
+        event.registerShader(
+                new net.minecraft.client.renderer.ShaderInstance(
+                        event.getResourceProvider(),
                         ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_rubinate_fab"),
                         com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
                 ),

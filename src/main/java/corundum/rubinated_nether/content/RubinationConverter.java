@@ -178,6 +178,13 @@ public class RubinationConverter {
         return hasEnoughRubinatedBlocks(level, centerPos, ALTAR_SCAN_RADIUS);
     }
 
+    public static boolean isOverloaded(Level level, BlockPos centerPos) {
+        int threshold = Math.max(1, RNConfig.altarRubinationCost) * 2;
+        int[] count = {0};
+        forEachRubinatedBlock(level, centerPos, ALTAR_SCAN_RADIUS, pos -> ++count[0] <= threshold);
+        return count[0] > threshold;
+    }
+
     @Nullable
     public static BlockState getDerubinatedVersion(Level level, BlockState state) {
         return BlockSwaps.result(level, RNRecipes.DERUBINATION.get(), state)

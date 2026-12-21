@@ -200,7 +200,6 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
     }
 
     private void onWaveCleared(ServerLevel level) {
-        UUID killer = this.lastKiller;
         Vec3 lastDeathPos = this.lastBronzeDeathPos;
         this.lastKiller = null;
         this.lastBronzeDeathPos = null;
@@ -217,29 +216,6 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
             }
         }
 
-        if (killer == null) return;
-        Player player = level.getPlayerByUUID(killer);
-        if (player == null || !RubinousOmen.isEligible(player) || !RubinousOmen.hasOmen(player)) return;
-        if (RubinousOmen.rollEssence(level, player)) {
-            spawnEssence(level);
-        }
-    }
-
-    private void spawnEssence(ServerLevel level) {
-        BlockPos origin = this.worldPosition;
-        BlockState essence = RNBlocks.RUBINATE_ESSENCE.get().defaultBlockState();
-        for (int attempt = 0; attempt < 40; attempt++) {
-            BlockPos target = origin.offset(
-                    level.getRandom().nextInt(5) - 2,
-                    level.getRandom().nextInt(6),
-                    level.getRandom().nextInt(5) - 2
-            );
-            if (target.equals(origin) || !level.getBlockState(target).isAir()) continue;
-            level.setBlock(target, essence, 3);
-            level.sendParticles(ParticleTypes.FLAME, target.getX() + 0.5, target.getY() + 0.5, target.getZ() + 0.5, 20, 0.3, 0.3, 0.3, 0.03);
-            level.playSound(null, target, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1.0F, 1.2F);
-            return;
-        }
     }
 
     @Override

@@ -2,7 +2,6 @@ package corundum.rubinated_nether.content;
 
 import corundum.rubinated_nether.content.blocks.entities.gearbox.GearboxBlockEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -30,11 +29,6 @@ public final class RubinousOmen {
     public static final double PLAYER_SCAN_RADIUS = 64.0;
     private static final int MAX_LINKED_GEARBOXES = 64;
 
-    private static final String DATA_KEY = "rubinated_nether_omen";
-    private static final String KEY_EXPIRY = "Expiry";
-    private static final String KEY_COUNT = "EssenceCount";
-    private static final String KEY_STEP = "EssenceStep";
-    private static final float[] ESSENCE_CHANCES = {0.25F, 0.50F, 0.75F, 1.00F};
 
     public record Omen(int duration, int amplifier) {
         public Omen max(Omen other) {
@@ -144,39 +138,6 @@ public final class RubinousOmen {
                 gearbox.onBronzeKilled(bronze.getUUID(), killer, bronze.position());
             }
         }
-    }
-
-    /**
-     * Rolls the essence chance for a player who just cleared a gearbox wave. Chance climbs 25/50/75/100% on
-     * misses and resets to 25% after a spawn. A player may only have (omen level) essences per omen duration.
-     */
-    public static boolean rollEssence(ServerLevel level, Player player) {
-        MobEffectInstance omen = player.getEffect(RNEffects.RUBINOUS_OMEN);
-        if (omen == null) return false;
-
-        CompoundTag root = player.getPersistentData();
-        if (!root.contains(DATA_KEY)) root.put(DATA_KEY, new CompoundTag());
-        CompoundTag data = root.getCompound(DATA_KEY);
-
-        long now = level.getGameTime();
-        if (data.getLong(KEY_EXPIRY) < now) {
-            data.putInt(KEY_COUNT, 0);
-            data.putInt(KEY_STEP, 0);
-        }
-        data.putLong(KEY_EXPIRY, omen.isInfiniteDuration() ? Long.MAX_VALUE : now + omen.getDuration());
-
-        int cap = omen.getAmplifier() + 1;
-        int count = data.getInt(KEY_COUNT);
-        if (count >= cap) return false;
-
-        int step = Math.max(0, Math.min(data.getInt(KEY_STEP), ESSENCE_CHANCES.length - 1));
-        if (level.getRandom().nextFloat() < ESSENCE_CHANCES[step]) {
-            data.putInt(KEY_COUNT, count + 1);
-            data.putInt(KEY_STEP, 0);
-            return true;
-        }
-        data.putInt(KEY_STEP, Math.min(step + 1, ESSENCE_CHANCES.length - 1));
-        return false;
     }
 
     public static List<BlockPos> nearbyGearboxes(ServerLevel level, BlockPos center, double radius) {

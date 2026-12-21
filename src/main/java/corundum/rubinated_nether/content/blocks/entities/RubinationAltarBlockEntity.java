@@ -278,6 +278,21 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		return true;
 	}
 
+	public boolean overload(ServerPlayer player) {
+		if (!(this.level instanceof ServerLevel level)) return false;
+		if (this.ritualState != RitualState.EMPTY || !this.ritualItem.isEmpty() || player.isSpectator()) return false;
+		if (!RubinousOmen.hasOmen(player)) return false;
+		if (!player.getAbilities().instabuild && !RubinationConverter.isOverloaded(level, this.worldPosition)) return false;
+		boolean added = this.essenceOwners.add(player.getUUID());
+		if (!this.enterRealm(player)) {
+			if (added) this.essenceOwners.remove(player.getUUID());
+			return false;
+		}
+		level.playSound(null, this.worldPosition, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, 0.5F);
+		this.syncToClients();
+		return true;
+	}
+
 	public boolean ownsEssence(UUID id) {
 		return this.essenceOwners.contains(id);
 	}

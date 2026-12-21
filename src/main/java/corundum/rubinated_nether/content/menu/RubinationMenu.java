@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.content.menu;
 
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.content.*;
 import corundum.rubinated_nether.content.blocks.RubinationAltarBlock;
 import corundum.rubinated_nether.content.items.PocketwatchData;
@@ -135,6 +136,15 @@ public class RubinationMenu extends AbstractContainerMenu {
 
         if (!heldItem.is(RNTags.Items.ALTAR_OFFERING_ITEM)) {
             return InteractionResult.PASS;
+        }
+
+        if (player instanceof ServerPlayer overloader
+                && level.getBlockEntity(blockPos) instanceof RubinationAltarBlockEntity altar
+                && altar.overload(overloader)) {
+            if (!player.getAbilities().instabuild) {
+                heldItem.shrink(1);
+            }
+            return InteractionResult.CONSUME;
         }
 
         if (!player.getAbilities().instabuild) {

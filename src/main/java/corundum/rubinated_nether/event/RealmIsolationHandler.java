@@ -405,7 +405,6 @@ public class RealmIsolationHandler {
     public static void onToss(ItemTossEvent event) {
         if (RealmIsolation.isRealmed(event.getPlayer())) {
             event.setCanceled(true);
-            event.getPlayer().getInventory().placeItemBackInInventory(event.getEntity().getItem());
         }
     }
 
