@@ -27,6 +27,11 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 @EventBusSubscriber(modid = RubinatedNether.MODID, value = Dist.CLIENT)
 public class RealmFloatClient {
     private static final double STRIDE = 1.67;
+    private static final double LEG_PHASE = 0.6662;
+    private static final double LEG_LENGTH = 0.75;
+    private static final double LEG_SWING = 1.4;
+    private static final double FOOT_SPREAD = 0.125;
+    private static final float STEP_MIN_AMOUNT = 0.15F;
     private static final double WALK_PER_SPEED = 2.158;
     private static final int PREFETCH_INTERVAL = 10;
     private static final double PREFETCH_TICKS = 100.0;
@@ -36,6 +41,8 @@ public class RealmFloatClient {
     private static final double GLASS_CHANCE_MAX = 0.025;
     private static boolean applied;
     private static boolean zonesSeeded;
+    private static boolean phaseSeeded;
+    private static int lastPhase;
     private static double stride;
     private static float forwardInput;
     private static float strafeInput;
@@ -95,6 +102,7 @@ public class RealmFloatClient {
         RealmMusicController.tick(RealmFloat.isClientFloating() && RubinateRealmRenderer.isActive());
         if (!RealmFloat.isClientFloating()) {
             zonesSeeded = false;
+            phaseSeeded = false;
             RealmMusicController.setZones(0.0, 0.0);
             stride = 0.0;
             RealmCompression.reset();
@@ -131,17 +139,11 @@ public class RealmFloatClient {
         }
         double horizontalSpeed = player.getAttributeValue(Attributes.MOVEMENT_SPEED) * WALK_PER_SPEED;
         double step = Math.sqrt(dx * dx + dz * dz);
-        double pacedStep = Math.min(step, horizontalSpeed * 1.25);
-        double verticalSpeed = RealmFloat.VERTICAL_SPEED * (player.isSprinting() ? 2.0 : 1.0);
-        double vertical = dy * horizontalSpeed / verticalSpeed;
-        stride += Math.sqrt(pacedStep * pacedStep + vertical * vertical);
-        if (stride >= STRIDE) {
-            stride %= STRIDE;
-            player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_STEP, SoundSource.PLAYERS, 0.4F, 0.85F + player.getRandom().nextFloat() * 0.3F, false);
-            if (step > 0.01) {
-                spawnRipple(player);
-            }
-        }
+        compress(player, dx, dz, step, horizontalSpeed);
+        footsteps(player, step, dy, horizontalSpeed);
+    }
+
+    private static void compress(Player player, double dx, double dz, double step, double horizontalSpeed) {
         double factor = RealmCompression.nextFactor(player.getX(), player.getY(), player.getZ(), RealmPathClient.isGuided(player));
         boolean steering = forwardInput != 0.0F || strafeInput != 0.0F;
         if (factor <= 1.0 || (!steering && step <= 1.0E-6)) {
@@ -170,8 +172,44 @@ public class RealmFloatClient {
         player.move(MoverType.SELF, new Vec3(dirX * extra, 0.0, dirZ * extra));
     }
 
-    private static void spawnRipple(Player player) {
-        player.level().addParticle(RNParticleTypes.RIPPLE.get(), player.getX(), player.getY() + 0.02, player.getZ(), 0.0, 0.0, 0.0);
+    private static void footsteps(Player player, double step, double dy, double horizontalSpeed) {
+        float swing = player.walkAnimation.position(1.0F);
+        float amount = Math.min(player.walkAnimation.speed(1.0F), 1.0F);
+        int index = (int) Math.floor(swing * LEG_PHASE / Math.PI);
+        if (!phaseSeeded) {
+            phaseSeeded = true;
+            lastPhase = index;
+        }
+        boolean crossed = index > lastPhase;
+        lastPhase = index;
+        if (crossed && amount >= STEP_MIN_AMOUNT) {
+            stride = 0.0;
+            double yaw = Math.toRadians(player.yBodyRot);
+            double forward = LEG_LENGTH * Math.sin(Math.min(LEG_SWING * amount, Math.PI / 2.0));
+            double side = (index & 1) == 0 ? FOOT_SPREAD : -FOOT_SPREAD;
+            double x = player.getX() - Math.sin(yaw) * forward + Math.cos(yaw) * side;
+            double z = player.getZ() + Math.cos(yaw) * forward + Math.sin(yaw) * side;
+            playStep(player, x, player.getY(), z);
+            spawnRipple(player, x, player.getY(), z);
+            return;
+        }
+        if (step > 0.01) {
+            return;
+        }
+        double verticalSpeed = RealmFloat.VERTICAL_SPEED * (player.isSprinting() ? 2.0 : 1.0);
+        stride += Math.abs(dy) * horizontalSpeed / verticalSpeed;
+        if (stride >= STRIDE) {
+            stride %= STRIDE;
+            playStep(player, player.getX(), player.getY(), player.getZ());
+        }
+    }
+
+    private static void playStep(Player player, double x, double y, double z) {
+        player.level().playLocalSound(x, y, z, SoundEvents.AMETHYST_BLOCK_STEP, SoundSource.PLAYERS, 0.4F, 0.85F + player.getRandom().nextFloat() * 0.3F, false);
+    }
+
+    private static void spawnRipple(Player player, double x, double y, double z) {
+        player.level().addParticle(RNParticleTypes.RIPPLE.get(), x, y + 0.02, z, 0.0, 0.0, 0.0);
     }
 
     @SubscribeEvent
@@ -181,6 +219,7 @@ public class RealmFloatClient {
         RealmNull.reset();
         RealmMusicController.reset();
         zonesSeeded = false;
+        phaseSeeded = false;
         applied = false;
         stride = 0.0;
         forwardInput = 0.0F;
@@ -194,6 +233,7 @@ public class RealmFloatClient {
         RealmNull.reset();
         RealmMusicController.reset();
         zonesSeeded = false;
+        phaseSeeded = false;
         applied = false;
         stride = 0.0;
         forwardInput = 0.0F;
