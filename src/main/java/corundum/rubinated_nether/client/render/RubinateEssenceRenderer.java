@@ -62,9 +62,12 @@ public class RubinateEssenceRenderer implements BlockEntityRenderer<RubinateEsse
 	}
 
 	public static void draw(PoseStack poseStack, MultiBufferSource bufferSource, BlockPos pos, double yOffset, BlockState state, long gameTime) {
+		drawFrame(poseStack, bufferSource, pos, yOffset, frame(state, gameTime));
+	}
+
+	static void drawFrame(PoseStack poseStack, MultiBufferSource bufferSource, BlockPos pos, double yOffset, Frame frame) {
 		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
 		float yaw = (float) Math.atan2(camera.x - (pos.getX() + 0.5), camera.z - (pos.getZ() + 0.5));
-		Frame frame = frame(state, gameTime);
 		VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
 		poseStack.pushPose();
 		poseStack.translate(0.5, yOffset, 0.5);

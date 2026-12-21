@@ -15,6 +15,7 @@ import corundum.rubinated_nether.content.blocks.entities.VaseBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.WaystoneBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.gearbox.GearboxBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.PrimordialRubinateBlockEntity;
+import corundum.rubinated_nether.content.blocks.entities.NullAbsenceBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RubinateEssenceBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RubinatedCofferBlockEntity;
@@ -154,6 +155,16 @@ public class RNBlockEntities {
 					RNBlocks.RUBINATE_ESSENCE.get()
 			).build(
                     Util.fetchChoiceType(References.BLOCK_ENTITY, "rubinate_essence")
+            )
+	);
+
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NullAbsenceBlockEntity>> NULL_ABSENCE = BLOCK_ENTITY_TYPES.register(
+			"null_absence",
+			() -> BlockEntityType.Builder.of(
+					NullAbsenceBlockEntity::new,
+					RNBlocks.NULL_ABSENCE.get()
+			).build(
+                    Util.fetchChoiceType(References.BLOCK_ENTITY, "null_absence")
             )
 	);
 

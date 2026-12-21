@@ -72,6 +72,8 @@ public class RNItemModels extends ItemModelProvider {
 				.override()
 				.predicate(mcLoc("custom_model_data"), 1)
 				.model(waystoneEssence);
+		withExistingParent("null_absence", mcLoc("item/generated"))
+				.texture("layer0", modLoc("item/null_absence"));
 		simpleBlockItems(
 				RNBlocks.NETHER_RUBY_ORE,
 				RNBlocks.MOLTEN_RUBY_ORE,

@@ -212,6 +212,7 @@ public class RNCreativeTabs {
 								output,
 								RNItems.RITUAL_OFFERING,
 								RNBlocks.RUBINATE_ESSENCE,
+								RNBlocks.NULL_ABSENCE,
 								RNItems.RUNE
 						);
 						// Carved runes (blank rune carved with each rubination)

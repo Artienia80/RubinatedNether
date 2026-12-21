@@ -112,6 +112,17 @@ public class RNBlocks {
 			RNRarity.RUBINATED_NETHER_RUBY.get()
 	);
 
+	public static final DeferredBlock<NullAbsenceBlock> NULL_ABSENCE = registerBlockAndItem(
+			"null_absence",
+			() -> new NullAbsenceBlock(
+					Block.Properties.of()
+							.mapColor(MapColor.COLOR_PURPLE)
+							.noCollission()
+							.noOcclusion()
+							.instabreak()
+			)
+	);
+
 	public static final DeferredBlock<RotatedPillarBlock> MOLTEN_RUBY_BLOCK = registerBlockAndItem(
 			"molten_ruby_block",
 			() -> new MoltenRubyBlock(

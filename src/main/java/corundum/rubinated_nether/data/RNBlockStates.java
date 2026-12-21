@@ -73,6 +73,7 @@ public class RNBlockStates extends BlockStateProvider {
 			};
 			return ConfiguredModel.builder().modelFile(this.essenceModel(model, kind.isStrip() ? 4 : 16)).build();
 		});
+		this.simpleBlock(RNBlocks.NULL_ABSENCE.get(), this.essenceModel("null_absence", 16));
 		this.axisBlock(RNBlocks.MOLTEN_RUBY_BLOCK.get());
 		this.simpleBlock(RNBlocks.BLEEDING_OBSIDIAN.get());
 
