@@ -37,7 +37,6 @@ public class RealmFloatClient {
     private static boolean applied;
     private static boolean zonesSeeded;
     private static double stride;
-    private static boolean leftFoot;
     private static float forwardInput;
     private static float strafeInput;
 
@@ -140,7 +139,7 @@ public class RealmFloatClient {
             stride %= STRIDE;
             player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_STEP, SoundSource.PLAYERS, 0.4F, 0.85F + player.getRandom().nextFloat() * 0.3F, false);
             if (step > 0.01) {
-                spawnFootprint(player);
+                spawnRipple(player);
             }
         }
         double factor = RealmCompression.nextFactor(player.getX(), player.getY(), player.getZ(), RealmPathClient.isGuided(player));
@@ -171,9 +170,8 @@ public class RealmFloatClient {
         player.move(MoverType.SELF, new Vec3(dirX * extra, 0.0, dirZ * extra));
     }
 
-    private static void spawnFootprint(Player player) {
-        leftFoot = !leftFoot;
-        player.level().addParticle(RNParticleTypes.FOOTPRINT.get(), player.getX(), player.getY() + 0.02, player.getZ(), player.getYRot(), leftFoot ? 1.0 : -1.0, 0.0);
+    private static void spawnRipple(Player player) {
+        player.level().addParticle(RNParticleTypes.RIPPLE.get(), player.getX(), player.getY() + 0.02, player.getZ(), 0.0, 0.0, 0.0);
     }
 
     @SubscribeEvent

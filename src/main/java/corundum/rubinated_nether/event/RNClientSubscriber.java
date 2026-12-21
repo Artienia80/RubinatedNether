@@ -372,6 +372,7 @@ public class RNClientSubscriber {
     public static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(VaseEngravingAtlas.INSTANCE);
         event.registerReloadListener(corundum.rubinated_nether.client.render.SextantWorldNumbers.INSTANCE);
+        event.registerReloadListener(corundum.rubinated_nether.client.particles.RippleTextures.INSTANCE);
     }
 
     @SubscribeEvent
@@ -414,7 +415,7 @@ public class RNClientSubscriber {
         event.registerSpriteSet(RNParticleTypes.RUBINATE.get(), RubinationAltarParticle.Provider::new);
         event.registerSpriteSet(RNParticleTypes.BRONZE_SCRAPE.get(), RubinationAltarParticle.Provider::new);
         event.registerSpriteSet(RNParticleTypes.RUBIN_GLYPH.get(), RubinGlyphParticle.Provider::new);
-        event.registerSpriteSet(RNParticleTypes.FOOTPRINT.get(), FootprintParticle.Provider::new);
+        event.registerSpecial(RNParticleTypes.RIPPLE.get(), new corundum.rubinated_nether.client.particles.RippleParticle.Provider());
     }
 
     @SubscribeEvent

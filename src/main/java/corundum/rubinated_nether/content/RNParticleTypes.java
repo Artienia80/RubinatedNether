@@ -39,8 +39,8 @@ public final class RNParticleTypes {
 			() -> new SimpleParticleType(true)
 	);
 
-	public static final Supplier<SimpleParticleType> FOOTPRINT = PARTICLES.register(
-			"footprint",
+	public static final Supplier<SimpleParticleType> RIPPLE = PARTICLES.register(
+			"ripple",
 			() -> new SimpleParticleType(true)
 	);
 
