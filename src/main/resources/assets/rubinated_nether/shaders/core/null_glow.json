@@ -1,0 +1,11 @@
+{
+    "vertex": "rubinated_nether:null_glow",
+    "fragment": "rubinated_nether:null_glow",
+    "samplers": [],
+    "uniforms": [
+        { "name": "InverseProjection", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "InverseView", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "Centre", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
+        { "name": "Radius", "type": "float", "count": 1, "values": [ 1.0 ] }
+    ]
+}

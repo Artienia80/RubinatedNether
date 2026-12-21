@@ -36,6 +36,7 @@ public final class RealmPresence {
     private static final Map<UUID, Entry> PRESENT = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> ENTERED = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> LEFT = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> EXPELLING = new ConcurrentHashMap<>();
     private static final long ENTER_LOCK_TICKS = 105L;
     private static final long LEAVE_LOCK_TICKS = 45L;
 
@@ -106,6 +107,7 @@ public final class RealmPresence {
     public static boolean release(ServerPlayer player, boolean animate) {
         if (!isIn(player)) return false;
         Entry entry = PRESENT.remove(player.getUUID());
+        EXPELLING.remove(player.getUUID());
         ENTERED.remove(player.getUUID());
         clearTag(player);
         if (animate) LEFT.put(player.getUUID(), player.level().getGameTime());
@@ -115,9 +117,24 @@ public final class RealmPresence {
         return true;
     }
 
-    /** A null zone breaks the realm: the player goes back to spawn. */
     public static void expel(ServerPlayer player) {
-        release(player, true);
+        if (!isIn(player) || isExpelling(player)) return;
+        Entry entry = PRESENT.get(player.getUUID());
+        long now = player.level().getGameTime();
+        EXPELLING.put(player.getUUID(), now + RubinateRealmPayload.COLLAPSE_DURATION);
+        PacketDistributor.sendToPlayer(player, RubinateRealmPayload.collapse(entry.origin(), entry.dimension(), now));
+    }
+
+    public static boolean isExpelling(Player player) {
+        return EXPELLING.containsKey(player.getUUID());
+    }
+
+    public static void tickExpel(ServerPlayer player) {
+        Long due = EXPELLING.get(player.getUUID());
+        if (due == null || player.level().getGameTime() < due) return;
+        EXPELLING.remove(player.getUUID());
+        if (!player.isAlive() || !release(player, false)) return;
+        LEFT.put(player.getUUID(), player.level().getGameTime());
         PocketwatchDeathHandler.teleportToSpawn(player);
         if (player.getInventory().contains(PocketwatchItem::isBroken)) {
             RNAdvancementAwards.award(player, "adrift_in_the_dirac_sea", "adrift_in_the_dirac_sea");
@@ -127,6 +144,7 @@ public final class RealmPresence {
     /** Dying ends it; also used when the player entity is replaced. */
     public static void clear(Player player) {
         PRESENT.remove(player.getUUID());
+        EXPELLING.remove(player.getUUID());
         ENTERED.remove(player.getUUID());
         LEFT.remove(player.getUUID());
         if (player instanceof ServerPlayer serverPlayer) clearTag(serverPlayer);
@@ -135,6 +153,7 @@ public final class RealmPresence {
     /** Logging out keeps the saved tag, so the player is put back into the realm when they rejoin. */
     public static void forget(Player player) {
         PRESENT.remove(player.getUUID());
+        EXPELLING.remove(player.getUUID());
         ENTERED.remove(player.getUUID());
         LEFT.remove(player.getUUID());
     }

@@ -536,7 +536,8 @@ public class RNBlockTags extends BlockTagsProvider {
 
 		this.tag(RNTags.Blocks.REALM_IMMUNE).add(
 				RNBlocks.RUBINATION_ALTAR.get(),
-				RNBlocks.RUBINATE_ESSENCE.get()
+				RNBlocks.RUBINATE_ESSENCE.get(),
+				RNBlocks.NULL_ABSENCE.get()
 		);
 
 		this.tag(RNTags.Blocks.REALM_INPUT).add(RNBlocks.RUBINATE_ESSENCE.get());

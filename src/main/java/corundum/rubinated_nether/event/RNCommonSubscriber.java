@@ -303,6 +303,26 @@ public class RNCommonSubscriber {
     }
 
     @SubscribeEvent
+    public static void registerNullAbsence(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToServer(corundum.rubinated_nether.networking.NullAbsencePayload.TYPE,
+                corundum.rubinated_nether.networking.NullAbsencePayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> {
+                    if (!(ctx.player() instanceof net.minecraft.server.level.ServerPlayer player)
+                            || player.isSpectator()
+                            || !corundum.rubinated_nether.utils.RealmPresence.isIn(player)) {
+                        return;
+                    }
+                    net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+                    double reach = player.blockInteractionRange() + 2.0;
+                    if (corundum.rubinated_nether.utils.RealmField.absences(eye.x, eye.y, eye.z, reach,
+                                    corundum.rubinated_nether.utils.RealmAnchors.positions(player.serverLevel())).stream()
+                            .anyMatch(absence -> absence.centre().distanceTo(eye) <= reach)) {
+                        corundum.rubinated_nether.utils.RealmPresence.expel(player);
+                    }
+                }));
+    }
+
+    @SubscribeEvent
     public static void registerSextantCycle(RegisterPayloadHandlersEvent event) {
         event.registrar("1").playToServer(SextantCyclePayload.TYPE, SextantCyclePayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> {

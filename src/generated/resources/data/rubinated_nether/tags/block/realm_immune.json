@@ -1,6 +1,7 @@
 {
   "values": [
     "rubinated_nether:rubination_altar",
-    "rubinated_nether:rubinate_essence"
+    "rubinated_nether:rubinate_essence",
+    "rubinated_nether:null_absence"
   ]
 }

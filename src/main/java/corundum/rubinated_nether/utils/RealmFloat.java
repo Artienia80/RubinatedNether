@@ -27,6 +27,7 @@ public final class RealmFloat {
     private static final float GROUND_FRICTION = 0.6F * 0.91F;
     private static volatile boolean clientFloating;
     private static volatile double groundY;
+    private static volatile double drag = 1.0;
 
     private RealmFloat() {
     }
@@ -37,6 +38,14 @@ public final class RealmFloat {
 
     public static void setClientFloating(boolean floating) {
         clientFloating = floating;
+    }
+
+    public static double getDrag() {
+        return drag;
+    }
+
+    public static void setDrag(double value) {
+        drag = value;
     }
 
     public static double getGroundY() {
@@ -61,7 +70,7 @@ public final class RealmFloat {
         if (!self.level().isClientSide()) {
             return;
         }
-        float speed = self.getSpeed() * (0.21600002F / (GROUND_FRICTION * GROUND_FRICTION * GROUND_FRICTION));
+        float speed = (float) (self.getSpeed() / drag) * (0.21600002F / (GROUND_FRICTION * GROUND_FRICTION * GROUND_FRICTION));
         self.moveRelative(speed, input);
         Vec3 motion = self.getDeltaMovement();
         self.move(MoverType.SELF, new Vec3(motion.x, groundY - self.getY(), motion.z));

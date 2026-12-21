@@ -10,6 +10,7 @@ public final class RealmCompression {
     public static final double MAX_STEP = 6.0;
     public static final double LEYLINE_MIN_HEAT = 0.0;
     public static final double LEYLINE_FULL_HEAT = 0.5;
+    public static final double NULL_MAX_DRAG = 2.0;
     private static final double SMOOTHING = 0.3;
     private static volatile long[] anchors = new long[0];
     private static double applied = 1.0;
@@ -48,6 +49,11 @@ public final class RealmCompression {
 
     public static double factorFor(double distance) {
         return distance < 0.0 ? MAX_FACTOR : factorAt(distance);
+    }
+
+    public static double dragAt(double x, double y, double z) {
+        double depth = RealmField.humeDepth(x, y, z, anchors);
+        return 1.0 + (NULL_MAX_DRAG - 1.0) * depth * depth * (3.0 - 2.0 * depth);
     }
 
     public static double leylineHeat(double x, double y, double z, long[] anchors) {

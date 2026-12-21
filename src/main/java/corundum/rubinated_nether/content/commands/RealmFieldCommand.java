@@ -20,10 +20,8 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 
 public class RealmFieldCommand {
-    private static final double SEARCH_RADIUS = 3000.0;
-    private static final double SEARCH_STEP = 50.0;
-    private static final double SEARCH_HEIGHT = 300.0;
-    private static final double SEARCH_HEIGHT_STEP = 50.0;
+    private static final double SEARCH_START = 150.0;
+    private static final double SEARCH_RADIUS = 2400.0;
     private static final SimpleCommandExceptionType ERROR_NONE = new SimpleCommandExceptionType(
             Component.literal("No deep null space within " + (int) SEARCH_RADIUS + " blocks")
     );
@@ -63,19 +61,14 @@ public class RealmFieldCommand {
         double bestX = 0.0;
         double bestY = 0.0;
         double bestZ = 0.0;
-        for (double dy = -SEARCH_HEIGHT; dy <= SEARCH_HEIGHT; dy += SEARCH_HEIGHT_STEP) {
-            for (double dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx += SEARCH_STEP) {
-                for (double dz = -SEARCH_RADIUS; dz <= SEARCH_RADIUS; dz += SEARCH_STEP) {
-                    double sq = dx * dx + dy * dy + dz * dz;
-                    if (sq >= best || sq > SEARCH_RADIUS * SEARCH_RADIUS) {
-                        continue;
-                    }
-                    if (RealmField.nullDepth(fromX + dx, fromY + dy, fromZ + dz, anchors) >= 0.95) {
-                        best = sq;
-                        bestX = fromX + dx;
-                        bestY = fromY + dy;
-                        bestZ = fromZ + dz;
-                    }
+        for (double radius = SEARCH_START; best == Double.MAX_VALUE && radius <= SEARCH_RADIUS; radius *= 2.0) {
+            for (RealmField.Absence absence : RealmField.absences(fromX, fromY, fromZ, radius, anchors)) {
+                double sq = absence.centre().distanceToSqr(fromX, fromY, fromZ);
+                if (sq < best && sq <= radius * radius) {
+                    best = sq;
+                    bestX = absence.centre().x;
+                    bestY = absence.centre().y;
+                    bestZ = absence.centre().z;
                 }
             }
         }

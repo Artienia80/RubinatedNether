@@ -54,10 +54,6 @@ public final class RealmNull {
         return latched;
     }
 
-    public static boolean broken() {
-        return target >= RealmField.BREAK_DEPTH;
-    }
-
     public static double current() {
         return current;
     }

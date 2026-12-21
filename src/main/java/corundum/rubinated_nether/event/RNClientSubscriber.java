@@ -287,6 +287,14 @@ public class RNClientSubscriber {
         event.registerShader(
                 new net.minecraft.client.renderer.ShaderInstance(
                         event.getResourceProvider(),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "null_glow"),
+                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
+                ),
+                RubinateRealmRenderer::setGlowShader
+        );
+        event.registerShader(
+                new net.minecraft.client.renderer.ShaderInstance(
+                        event.getResourceProvider(),
                         ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_rubinate_fab"),
                         com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
                 ),
@@ -468,6 +476,22 @@ public class RNClientSubscriber {
             PacketDistributor.sendToServer(new corundum.rubinated_nether.networking.SextantCyclePayload());
             event.setCanceled(true);
         }
+    }
+
+    @SubscribeEvent
+    public static void onNullAbsenceUse(InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isUseItem()) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.player.isSpectator()
+                || !corundum.rubinated_nether.utils.RealmFloat.isClientFloating()
+                || !corundum.rubinated_nether.client.render.RealmAbsences.isAimedAt(mc.player)) {
+            return;
+        }
+        corundum.rubinated_nether.client.render.RealmAbsences.expectJump();
+        PacketDistributor.sendToServer(new corundum.rubinated_nether.networking.NullAbsencePayload());
+        event.setCanceled(true);
     }
 
     @SubscribeEvent

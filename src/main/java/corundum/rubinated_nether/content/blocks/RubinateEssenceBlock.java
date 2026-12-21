@@ -2,9 +2,7 @@ package corundum.rubinated_nether.content.blocks;
 
 import com.mojang.serialization.MapCodec;
 import corundum.rubinated_nether.RubinatedNether;
-import corundum.rubinated_nether.client.render.RubinateEssenceRenderer;
 import corundum.rubinated_nether.content.RNParticleTypes;
-import corundum.rubinated_nether.content.RubinousOmen;
 import corundum.rubinated_nether.content.blocks.entities.RubinateEssenceBlockEntity;
 import corundum.rubinated_nether.content.items.Hyperrubination;
 import corundum.rubinated_nether.content.items.PocketwatchItem;
@@ -34,8 +32,6 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.EntityCollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -126,18 +122,7 @@ public class RubinateEssenceBlock extends Block implements LiquidBlockContainer,
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        if (context instanceof EntityCollisionContext entityContext
-                && entityContext.getEntity() instanceof Player player
-                && RubinousOmen.hasOmen(player)) {
-            return SHAPE;
-        }
-        return Shapes.empty();
-    }
-
-    @Override
-    protected boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
-        Player player = context.getPlayer();
-        return player != null && !RubinousOmen.hasOmen(player);
+        return SHAPE;
     }
 
     @Override
@@ -156,14 +141,12 @@ public class RubinateEssenceBlock extends Block implements LiquidBlockContainer,
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return null;
+        Player player = context.getPlayer();
+        return player != null && player.isCreative() ? super.getStateForPlacement(context) : null;
     }
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (!RubinousOmen.hasOmen(player)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
         BlockPos altarPos = pos.below();
         BlockState altarState = level.getBlockState(altarPos);
         if (altarState.getBlock() instanceof RubinationAltarBlock altarBlock
@@ -181,7 +164,6 @@ public class RubinateEssenceBlock extends Block implements LiquidBlockContainer,
     /** Right clicking a flame takes it. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (!RubinousOmen.hasOmen(player)) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         level.removeBlock(pos, false);
         player.getInventory().placeItemBackInInventory(new ItemStack(this));
@@ -214,7 +196,7 @@ public class RubinateEssenceBlock extends Block implements LiquidBlockContainer,
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (random.nextInt(6) == 0 && RubinateEssenceRenderer.seesEssence()) {
+        if (random.nextInt(6) == 0) {
             level.addParticle(RNParticleTypes.RUBY_SPIRIT.get(),
                     pos.getX() + 0.25 + random.nextDouble() * 0.5,
                     pos.getY() + 0.2 + random.nextDouble() * 0.6,

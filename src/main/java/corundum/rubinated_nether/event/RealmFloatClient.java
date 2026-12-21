@@ -55,6 +55,7 @@ public class RealmFloatClient {
                 applied = false;
                 stride = 0.0;
                 player.setNoGravity(false);
+                RealmFloat.setDrag(1.0);
             }
             return;
         }
@@ -87,7 +88,9 @@ public class RealmFloatClient {
             ground = player.getY();
         }
         double boost = player.isSprinting() ? 2.0 : 1.0;
-        ground += ((jump ? 1.0 : 0.0) - (shift ? 1.0 : 0.0)) * RealmFloat.VERTICAL_SPEED * boost;
+        double drag = RealmCompression.dragAt(player.getX(), player.getY(), player.getZ());
+        RealmFloat.setDrag(drag);
+        ground += ((jump ? 1.0 : 0.0) - (shift ? 1.0 : 0.0)) * RealmFloat.VERTICAL_SPEED * boost / drag;
         RealmFloat.setGroundY(ground);
         Vec3 motion = player.getDeltaMovement();
         player.setDeltaMovement(motion.x, 0.0, motion.z);
@@ -120,9 +123,6 @@ public class RealmFloatClient {
                     RealmMusicZones.nullAmount(player.getX(), player.getY(), player.getZ()),
                     RealmMusicZones.leyAmount(player.getX(), player.getY(), player.getZ()));
         }
-        if (RealmNull.broken()) {
-            RealmNull.latch();
-        }
         double nullDepth = RealmNull.current();
         if (nullDepth > GLASS_START) {
             double t = Mth.clamp((nullDepth - GLASS_START) / (GLASS_FULL - GLASS_START), 0.0, 1.0);
@@ -139,7 +139,7 @@ public class RealmFloatClient {
         }
         double horizontalSpeed = player.getAttributeValue(Attributes.MOVEMENT_SPEED) * WALK_PER_SPEED;
         double step = Math.sqrt(dx * dx + dz * dz);
-        compress(player, dx, dz, step, horizontalSpeed);
+        compress(player, dx, dz, step, horizontalSpeed / RealmFloat.getDrag());
         footsteps(player, step, dy, horizontalSpeed);
     }
 
@@ -220,7 +220,6 @@ public class RealmFloatClient {
         RealmMusicController.reset();
         zonesSeeded = false;
         phaseSeeded = false;
-        applied = false;
         stride = 0.0;
         forwardInput = 0.0F;
         strafeInput = 0.0F;

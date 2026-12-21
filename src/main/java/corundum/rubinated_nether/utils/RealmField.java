@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.utils;
 
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -10,13 +11,15 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class RealmField {
     public static final double BREAK_DEPTH = 0.99;
-    public static final double BREAK_MARGIN = 6.0;
-    public static final double BREAK_MARGIN_Y = 2.0;
+    public static final double BREAK_MARGIN = 1.0;
+    public static final double BREAK_MARGIN_Y = 0.5;
     public static final double NULL_FLATTEN = 2.5;
     public static final double BLOB_CELL = 260.0;
     public static final double BLOB_CHANCE = 0.3;
     public static final double CORE_MIN = 14.0;
     public static final double CORE_MAX = 120.0;
+    public static final double PLATEAU_MIN = 4.0;
+    public static final double PLATEAU_MAX = 12.5;
     public static final double RAMP_BASE = 36.0;
     public static final double RAMP_SCALE = 0.5;
     public static final double SHAPE_WARP = 30.0;
@@ -111,11 +114,15 @@ public final class RealmField {
     }
 
     private static Blob drifted(int cx, int cy, int cz, long bucket) {
+        return driftedAt(cx, cy, cz, RealmClock.days(bucket));
+    }
+
+    private static Blob driftedAt(int cx, int cy, int cz, double days) {
         Blob home = blobAt(cx, cy, cz);
         if (home.core < 0.0) {
             return home;
         }
-        double k = RealmClock.days(bucket) / NULL_DRIFT_DAYS;
+        double k = days / NULL_DRIFT_DAYS;
         double dx = NULL_DRIFT * RealmDrift.signed(k, cx, cy, cz, 31);
         double dy = NULL_DRIFT * 0.5 * NULL_FLATTEN * RealmDrift.signed(k, cx, cy, cz, 32);
         double dz = NULL_DRIFT * RealmDrift.signed(k, cx, cy, cz, 33);
@@ -235,6 +242,20 @@ public final class RealmField {
         return cell;
     }
 
+    private static double plateau(double core) {
+        double size = Mth.clamp((core - CORE_MIN) / (CORE_MAX * (1.0 + NULL_SIZE_DRIFT) - CORE_MIN), 0.0, 1.0);
+        return PLATEAU_MIN + (PLATEAU_MAX - PLATEAU_MIN) * size;
+    }
+
+    private static double falloff(double dist, double core, double ramp) {
+        double inner = plateau(core);
+        if (dist <= inner) {
+            return 1.0;
+        }
+        double t = Mth.clamp(1.0 - (dist - inner) / (core - inner + ramp), 0.0, 1.0);
+        return t * t * (2.0 - t);
+    }
+
     private static double blobDepth(Blob blob, double wx, double wy, double wz, double shape) {
         if (blob.core < 0.0) {
             return 0.0;
@@ -247,12 +268,71 @@ public final class RealmField {
         if (d2 > reach * reach * (1.0 + 1.0E-9)) {
             return 0.0;
         }
-        double dist = Math.sqrt(d2);
-        if (dist <= blob.core) {
-            return 1.0;
-        }
         double ramp = (RAMP_BASE + RAMP_SCALE * blob.core) * (0.7 + 0.6 * shape);
-        return smooth(Mth.clamp(1.0 - (dist - blob.core) / ramp, 0.0, 1.0));
+        return falloff(Math.sqrt(d2), blob.core, ramp);
+    }
+
+    private static final double WARP_SCALE = 1.0 / 120.0;
+    private static final int CENTRE_STEPS = 6;
+
+    private static double warpX(double x, double vy, double z, double ts) {
+        return (noise(x * WARP_SCALE + 31.4, vy * WARP_SCALE + 5.3 + ts, z * WARP_SCALE - 17.2, 3) - 0.5) * 2.0 * SHAPE_WARP;
+    }
+
+    private static double warpY(double x, double vy, double z, double ts) {
+        return (noise(x * WARP_SCALE + 7.7, vy * WARP_SCALE - 23.9 + ts, z * WARP_SCALE + 11.1, 5) - 0.5) * 2.0 * SHAPE_WARP;
+    }
+
+    private static double warpZ(double x, double vy, double z, double ts) {
+        return (noise(x * WARP_SCALE - 9.1, vy * WARP_SCALE + 41.3 + ts, z * WARP_SCALE + 52.6, 4) - 0.5) * 2.0 * SHAPE_WARP;
+    }
+
+    public static List<Absence> absences(double x, double y, double z, double range, long[] anchors) {
+        double days = RealmClock.ticks() / (double) RealmClock.DAY;
+        double ts = days * SHAPE_DRIFT;
+        double vy = y * NULL_FLATTEN;
+        double widest = CORE_MAX * (1.0 + NULL_SIZE_DRIFT);
+        double spanH = range + widest + NULL_DRIFT + SHAPE_WARP;
+        double spanV = (range + NULL_DRIFT * 0.5) * NULL_FLATTEN + widest + SHAPE_WARP;
+        List<Absence> out = new ArrayList<>();
+        for (int cx = Mth.floor((x - spanH) / BLOB_CELL); cx <= Mth.floor((x + spanH) / BLOB_CELL); cx++) {
+            for (int cy = Mth.floor((vy - spanV) / BLOB_CELL); cy <= Mth.floor((vy + spanV) / BLOB_CELL); cy++) {
+                for (int cz = Mth.floor((z - spanH) / BLOB_CELL); cz <= Mth.floor((z + spanH) / BLOB_CELL); cz++) {
+                    Blob blob = driftedAt(cx, cy, cz, days);
+                    double reach = range + blob.core;
+                    if (blob.core < 0.0
+                            || Math.abs(blob.x - x) > reach + SHAPE_WARP
+                            || Math.abs(blob.y - vy) > range * NULL_FLATTEN + blob.core + SHAPE_WARP
+                            || Math.abs(blob.z - z) > reach + SHAPE_WARP) {
+                        continue;
+                    }
+                    double px = blob.x;
+                    double py = blob.y;
+                    double pz = blob.z;
+                    for (int step = 0; step < CENTRE_STEPS; step++) {
+                        double nx = blob.x - warpX(px, py, pz, ts);
+                        double ny = blob.y - warpY(px, py, pz, ts);
+                        double nz = blob.z - warpZ(px, py, pz, ts);
+                        px = nx;
+                        py = ny;
+                        pz = nz;
+                    }
+                    Vec3 centre = new Vec3(px, py / NULL_FLATTEN, pz);
+                    if (centre.distanceToSqr(x, y, z) <= reach * reach
+                            && depth(centre.x, centre.y, centre.z, anchors) >= BREAK_DEPTH) {
+                        out.add(new Absence(centre, blob.core));
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    public record Absence(Vec3 centre, double core) {
+    }
+
+    public static double humeDepth(double x, double y, double z, long[] anchors) {
+        return Mth.clamp(-valueFrom(RealmProbe.at(x, y, z, anchors), x, y, z), 0.0, 1.0);
     }
 
     public static double nullDepth(double x, double y, double z) {
@@ -286,11 +366,10 @@ public final class RealmField {
             }
         }
         if (first >= 0) {
-            double ws = 1.0 / 120.0;
             double ts = RealmClock.ticks() / (double) RealmClock.DAY * SHAPE_DRIFT;
-            double wx = x + (noise(x * ws + 31.4, vy * ws + 5.3 + ts, z * ws - 17.2, 3) - 0.5) * 2.0 * SHAPE_WARP;
-            double wy = vy + (noise(x * ws + 7.7, vy * ws - 23.9 + ts, z * ws + 11.1, 5) - 0.5) * 2.0 * SHAPE_WARP;
-            double wz = z + (noise(x * ws - 9.1, vy * ws + 41.3 + ts, z * ws + 52.6, 4) - 0.5) * 2.0 * SHAPE_WARP;
+            double wx = x + warpX(x, vy, z, ts);
+            double wy = vy + warpY(x, vy, z, ts);
+            double wz = z + warpZ(x, vy, z, ts);
             double shape = noise(wx / 70.0, wy / 70.0 + ts, wz / 70.0, 2);
             for (int n = first; n < count; n++) {
                 Blob blob = blobs[n];
@@ -349,13 +428,7 @@ public final class RealmField {
                             if (dist2 >= cut * cut) {
                                 continue;
                             }
-                            double dist = Math.sqrt(dist2);
-                            double depth;
-                            if (dist <= blob.core) {
-                                depth = 1.0;
-                            } else {
-                                depth = smooth(Mth.clamp(1.0 - (dist - blob.core) / ramp, 0.0, 1.0));
-                            }
+                            double depth = falloff(Math.sqrt(dist2), blob.core, ramp);
                             int n = j * res + i;
                             if (depth > out[n]) {
                                 out[n] = (float) depth;

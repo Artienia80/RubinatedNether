@@ -33,6 +33,9 @@ public final class RealmMiniMap {
 	private static final float COLUMN_BOOST = 2.0F;
 	private static final float FADE_PERIOD = 20.0F;
 	private static final float[] LEY_TINT = {1.0F, 0.10F, 0.08F};
+	private static final float[] NULL_EDGE = {0.17F, 0.0F, 0.012F};
+	private static final float[] NULL_DEEP = {0.0F, 0.0F, 0.0F};
+	private static final float[] NULL_CORE = {0.13F, 0.035F, 0.22F};
 	private static final float REVEAL_SECONDS = 1.2F;
 	private static float reveal;
 	private static long revealStamp;
@@ -391,6 +394,12 @@ public final class RealmMiniMap {
 		return out;
 	}
 
+	private static float nullShade(float base, float nd, int channel) {
+		float out = lerp(smoothstep(0.02F, 0.20F, nd), base, NULL_EDGE[channel]);
+		out = lerp(smoothstep(0.30F, 0.65F, nd), out, NULL_DEEP[channel]);
+		return lerp(smoothstep(0.985F, 0.998F, nd), out, NULL_CORE[channel]);
+	}
+
 	private static int pack(float r, float g, float b) {
 		int ri = Math.min(255, (int) (Math.max(0.0F, r) * 255.0F));
 		int gi = Math.min(255, (int) (Math.max(0.0F, g) * 255.0F));
@@ -553,13 +562,13 @@ public final class RealmMiniMap {
 						}
 					}
 				}
-				r *= kvoid;
-				g *= kvoid;
-				b *= kvoid;
+				r = nullShade(r, nd, 0);
+				g = nullShade(g, nd, 1);
+				b = nullShade(b, nd, 2);
 				if (v.layers) {
-					float ur = (BG[0] + COLORS[1][0] * GLOW_BASE * kglow) * kvoid;
-					float ug = (BG[1] + COLORS[1][1] * GLOW_BASE * kglow) * kvoid;
-					float ub = (BG[2] + COLORS[1][2] * GLOW_BASE * kglow) * kvoid;
+					float ur = nullShade(BG[0] + COLORS[1][0] * GLOW_BASE * kglow, nd, 0);
+					float ug = nullShade(BG[1] + COLORS[1][1] * GLOW_BASE * kglow, nd, 1);
+					float ub = nullShade(BG[2] + COLORS[1][2] * GLOW_BASE * kglow, nd, 2);
 					float ld = v.raster.downW[n] * LAYER_OPACITY * reveal * RealmLeylines.Raster.layerFade(v.raster.downD[n]);
 					if (ld > 0.0F) {
 						float[] c = shade(LAYER_PEAK, v.raster.downD[n], false);

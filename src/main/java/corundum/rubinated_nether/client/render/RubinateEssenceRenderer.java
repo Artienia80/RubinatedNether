@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import corundum.rubinated_nether.RubinatedNether;
-import corundum.rubinated_nether.content.RubinousOmen;
+import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.blocks.RubinateEssenceBlock;
 import corundum.rubinated_nether.content.blocks.entities.RubinateEssenceBlockEntity;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
@@ -34,6 +34,10 @@ public class RubinateEssenceRenderer implements BlockEntityRenderer<RubinateEsse
 	}
 
 	static Frame frame(BlockState state, long gameTime) {
+		if (state.is(RNBlocks.NULL_ABSENCE.get())) {
+			TextureAtlasSprite absence = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(NullAbsenceRenderer.SPRITE);
+			return new Frame(absence.getU0(), absence.getV0(), absence.getU1(), absence.getV1());
+		}
 		RubinateEssenceBlock.Kind kind = state.hasProperty(RubinateEssenceBlock.KIND) ? state.getValue(RubinateEssenceBlock.KIND) : RubinateEssenceBlock.Kind.FLAME;
 		TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(kind.sprite());
 		if (!kind.isStrip()) {
@@ -44,11 +48,6 @@ public class RubinateEssenceRenderer implements BlockEntityRenderer<RubinateEsse
 		return new Frame(sprite.getU0(), top, sprite.getU1(), top + height);
 	}
 
-	public static boolean seesEssence() {
-		Player player = Minecraft.getInstance().player;
-		return player != null && RubinousOmen.hasOmen(player);
-	}
-
 	public static boolean seesEssenceAt(RubinationAltarBlockEntity altar) {
 		Player player = Minecraft.getInstance().player;
 		return player != null && altar.ownsEssence(player.getUUID());
@@ -56,7 +55,6 @@ public class RubinateEssenceRenderer implements BlockEntityRenderer<RubinateEsse
 
 	@Override
 	public void render(RubinateEssenceBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-		if (!seesEssence()) return;
 		if (RubinateRealmRenderer.altarItemDrawnByRealm(blockEntity.getBlockPos())) return;
 		draw(poseStack, bufferSource, blockEntity.getBlockPos(), 0.0, blockEntity.getBlockState(), blockEntity.getLevel() == null ? 0L : blockEntity.getLevel().getGameTime());
 	}

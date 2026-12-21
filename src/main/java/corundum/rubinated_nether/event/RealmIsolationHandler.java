@@ -71,9 +71,11 @@ import java.util.UUID;
 @EventBusSubscriber(modid = RubinatedNether.MODID)
 public class RealmIsolationHandler {
     private static final int TARGET_SWEEP_INTERVAL = 10;
-    private static final int NULL_CHECK_INTERVAL = 2;
+    private static final int NULL_DAMAGE_INTERVAL = 20;
+    private static final float NULL_DAMAGE = 1.0F;
     private static final double TARGET_SWEEP_RANGE = 64.0;
     private static final double LEASH_SWEEP_RANGE = 16.0;
+    private static DamageSource voidDamage;
     private static final Object NO_REALM = new Object();
     private static final Map<UUID, ServerPlayer> ENTERED = new HashMap<>();
     private static final Map<UUID, Boolean> PREVIOUS_MAYFLY = new HashMap<>();
@@ -85,6 +87,7 @@ public class RealmIsolationHandler {
             return;
         }
         UUID id = player.getUUID();
+        RealmPresence.tickExpel(player);
         Object realm = RealmIsolation.realmOf(player);
         boolean realmed = realm != null;
         boolean entered = ENTERED.get(id) == player;
@@ -105,9 +108,13 @@ public class RealmIsolationHandler {
         if (!realmed) {
             return;
         }
-        if (player.tickCount % NULL_CHECK_INTERVAL == 0 && breaksInNull(player)) {
-            RealmPresence.expel(player);
-            return;
+        if (player.tickCount % NULL_DAMAGE_INTERVAL == 0 && !RealmPresence.isExpelling(player) && breaksInNull(player)) {
+            voidDamage = new DamageSource(player.damageSources().wither().typeHolder());
+            player.hurt(voidDamage, NULL_DAMAGE);
+            voidDamage = null;
+            if (!player.isAlive()) {
+                return;
+            }
         }
         RealmAnchors.syncIfChanged(player);
         player.noPhysics = true;
@@ -314,7 +321,7 @@ public class RealmIsolationHandler {
         if (RealmIsolation.isRealmed(victim)) {
             boolean fromSameRealm = cause != null && cause != victim
                     && !RealmIsolation.crosses(victim, cause) && !RealmIsolation.crosses(victim, direct);
-            if (!fromSameRealm && !source.is(DamageTypes.GENERIC_KILL)) {
+            if (!fromSameRealm && source != voidDamage && !source.is(DamageTypes.GENERIC_KILL)) {
                 event.setCanceled(true);
             }
         } else if (RealmIsolation.crosses(victim, cause) || RealmIsolation.crosses(victim, direct)) {
