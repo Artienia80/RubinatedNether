@@ -6,7 +6,6 @@ import corundum.rubinated_nether.content.RNBlockStateProperties;
 import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.utils.RNAdvancementAwards;
 import corundum.rubinated_nether.utils.RealmAnchors;
-import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.utils.RealmPresence;
 import corundum.rubinated_nether.content.RNParticleTypes;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
@@ -185,7 +184,6 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 		if (player instanceof ServerPlayer owner && altar.ownsEssence(owner.getUUID())) {
 			boolean offering = !held.isEmpty()
 					&& (PocketwatchItem.isBroken(held)
-					|| held.is(RNTags.Items.REALM_INPUT)
 					|| (level instanceof ServerLevel sl && Hyperrubination.isEligible(sl.registryAccess(), held)));
 			if (!offering) {
 				if (owner.isShiftKeyDown()) {
@@ -202,24 +200,6 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 		}
 		if (held.isEmpty() || !(player instanceof ServerPlayer serverPlayer) || !(level instanceof ServerLevel serverLevel)) {
 			return InteractionResult.PASS;
-		}
-
-		if (held.is(RNTags.Items.REALM_INPUT)) {
-			if (altar.getRitualState() != RubinationAltarBlockEntity.RitualState.EMPTY) {
-				return InteractionResult.PASS;
-			}
-			if (altar.ownsEssence(serverPlayer.getUUID())) {
-				return InteractionResult.CONSUME;
-			}
-			String refusal = altar.giveEssence(serverPlayer, held);
-			if (refusal != null) {
-				serverPlayer.displayClientMessage(Component.translatable(refusal), true);
-				return InteractionResult.CONSUME;
-			}
-			if (!player.getAbilities().instabuild) {
-				held.shrink(1);
-			}
-			return InteractionResult.CONSUME;
 		}
 
 		if (Hyperrubination.isConversionInput(held) && !altar.ownsEssence(serverPlayer.getUUID())) {

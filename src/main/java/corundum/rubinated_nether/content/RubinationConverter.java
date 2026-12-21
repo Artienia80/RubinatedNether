@@ -29,9 +29,12 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
@@ -40,6 +43,9 @@ public class RubinationConverter {
 
     private static final double MIN_REPLACEMENT_CHANCE = 0.0;
     private static final double MAX_REPLACEMENT_CHANCE = 1.0;
+    private static final double GROWTH_DISTANCE_FALLOFF = 5.0;
+    private static final double GROWTH_STRAIGHT_BIAS = 5.0;
+    private static final double GROWTH_BURIED_WEIGHT = 0.1;
 
     public static class ConversionRule {
         private final Block inputBlock;
@@ -268,12 +274,13 @@ public class RubinationConverter {
 
         RandomSource random = level.getRandom();
 
+        Growth growth = new Growth(level, centerPos, rules);
         for (ConversionRule rule : rules) {
-            applyConversion(level, centerPos, rule, random);
+            applyConversion(level, centerPos, rule, growth, random);
         }
     }
 
-    private static void applyConversion(Level level, BlockPos centerPos, ConversionRule rule, RandomSource random) {
+    private static void applyConversion(Level level, BlockPos centerPos, ConversionRule rule, Growth growth, RandomSource random) {
         for (int attempt = 0; attempt < rule.getAttempts(); attempt++) {
             BlockPos targetPos = generateRandomPositionInSphere(centerPos, rule.getRadius(), random);
 
@@ -294,10 +301,112 @@ public class RubinationConverter {
             }
 
             if (random.nextDouble() < replacementChance) {
-                BlockState newState = transferProperties(currentState, rule.getOutputBlock().defaultBlockState());
-                setBlockKeepingContents(level, targetPos, newState, Block.UPDATE_ALL);
-                playEffects(level, centerPos, targetPos, random);
+                BlockPos grownPos = growth.pick(rule, random);
+                if (grownPos == null) return;
+                BlockState newState = transferProperties(level.getBlockState(grownPos), rule.getOutputBlock().defaultBlockState());
+                setBlockKeepingContents(level, grownPos, newState, Block.UPDATE_ALL);
+                growth.spread(grownPos);
+                playEffects(level, centerPos, grownPos, random);
             }
+        }
+    }
+
+    private static class Growth {
+        private final Level level;
+        private final BlockPos center;
+        private final List<ConversionRule> rules;
+        private final Map<Block, Set<BlockPos>> candidates = new HashMap<>();
+        private final Map<Block, Set<BlockPos>> frontier = new HashMap<>();
+        private final Map<BlockPos, Integer> touching = new HashMap<>();
+        private final Map<BlockPos, Double> weights = new HashMap<>();
+        private boolean scanned;
+
+        private Growth(Level level, BlockPos center, List<ConversionRule> rules) {
+            this.level = level;
+            this.center = center;
+            this.rules = rules;
+        }
+
+        private void scan() {
+            this.scanned = true;
+            double radius = 0.0;
+            for (ConversionRule rule : this.rules) {
+                radius = Math.max(radius, rule.getRadius());
+                this.candidates.computeIfAbsent(rule.getInputBlock(), block -> new LinkedHashSet<>());
+            }
+            Map<Block, Block> derubination = derubinationMap(this.level);
+            List<BlockPos> rubinated = new ArrayList<>();
+            int reach = (int) Math.ceil(radius);
+            for (BlockPos pos : BlockPos.betweenClosed(this.center.offset(-reach, -reach, -reach), this.center.offset(reach, reach, reach))) {
+                if (this.center.distSqr(pos) > radius * radius) continue;
+                Block block = this.level.getBlockState(pos).getBlock();
+                Set<BlockPos> matching = this.candidates.get(block);
+                if (matching != null) matching.add(pos.immutable());
+                if (derubination.containsKey(block)) rubinated.add(pos.immutable());
+            }
+            rubinated.forEach(this::spread);
+        }
+
+        private void spread(BlockPos source) {
+            Block sourceBlock = this.level.getBlockState(source).getBlock();
+            this.candidates.forEach((block, positions) -> {
+                if (block != sourceBlock) {
+                    positions.remove(source);
+                    this.frontier.computeIfAbsent(block, key -> new LinkedHashSet<>()).remove(source);
+                }
+            });
+            for (int x = -1; x <= 1; x++) {
+                for (int y = -1; y <= 1; y++) {
+                    for (int z = -1; z <= 1; z++) {
+                        int axes = Math.abs(x) + Math.abs(y) + Math.abs(z);
+                        if (axes == 0 || axes == 3) continue;
+                        BlockPos neighbor = source.offset(x, y, z);
+                        this.touching.merge(neighbor, 1, Integer::sum);
+                        this.candidates.forEach((block, positions) -> {
+                            if (positions.contains(neighbor)) {
+                                this.frontier.computeIfAbsent(block, key -> new LinkedHashSet<>()).add(neighbor);
+                            }
+                        });
+                    }
+                }
+            }
+        }
+
+        @Nullable
+        private BlockPos pick(ConversionRule rule, RandomSource random) {
+            if (!this.scanned) this.scan();
+            BlockPos connected = this.pickFrom(this.frontier.getOrDefault(rule.getInputBlock(), Set.of()), rule, random);
+            return connected != null ? connected : this.pickFrom(this.candidates.get(rule.getInputBlock()), rule, random);
+        }
+
+        @Nullable
+        private BlockPos pickFrom(Set<BlockPos> positions, ConversionRule rule, RandomSource random) {
+            List<BlockPos> valid = new ArrayList<>();
+            List<Double> totals = new ArrayList<>();
+            double total = 0.0;
+            for (BlockPos pos : positions) {
+                if (this.center.distSqr(pos) > rule.getRadius() * rule.getRadius()) continue;
+                if (!this.level.getBlockState(pos).is(rule.getInputBlock()) || !rule.checkCondition(this.level, pos)) continue;
+                int neighbors = Math.max(1, this.touching.getOrDefault(pos, 0));
+                total += this.weights.computeIfAbsent(pos, this::weigh) / (neighbors * neighbors);
+                valid.add(pos);
+                totals.add(total);
+            }
+            if (valid.isEmpty()) return null;
+            int index = Collections.binarySearch(totals, random.nextDouble() * total);
+            return valid.get(Math.min(valid.size() - 1, index < 0 ? -index - 1 : index));
+        }
+
+        private double weigh(BlockPos pos) {
+            double angle = Math.atan2(pos.getZ() - this.center.getZ(), pos.getX() - this.center.getX());
+            double straightness = Math.cos(4.0 * angle);
+            double weight = Math.exp(-Math.sqrt(this.center.distSqr(pos)) / GROWTH_DISTANCE_FALLOFF
+                    - GROWTH_STRAIGHT_BIAS * straightness * straightness);
+            for (Direction direction : Direction.values()) {
+                BlockPos neighbor = pos.relative(direction);
+                if (!this.level.getBlockState(neighbor).isSolidRender(this.level, neighbor)) return weight;
+            }
+            return weight * GROWTH_BURIED_WEIGHT;
         }
     }
 

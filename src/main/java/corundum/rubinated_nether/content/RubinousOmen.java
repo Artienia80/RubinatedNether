@@ -43,7 +43,7 @@ public final class RubinousOmen {
     }
 
     public static boolean isEligible(Player player) {
-        return !player.isSpectator() && !player.isCreative();
+        return !player.isSpectator();
     }
 
     public static List<Player> playersNear(ServerLevel level, BlockPos pos) {

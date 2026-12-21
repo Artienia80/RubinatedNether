@@ -5,7 +5,6 @@ import corundum.rubinated_nether.content.RNBlockEntities;
 import corundum.rubinated_nether.content.RNBlockStateProperties;
 import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNStats;
-import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.blocks.RubinationAltarBlock;
 import corundum.rubinated_nether.content.items.Rubination;
 import corundum.rubinated_nether.content.RNParticleTypes;
@@ -40,7 +39,6 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.Nameable;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -80,7 +78,6 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	public static final double PARTICIPANT_RANGE = 10.0;
 
 	private static final int REALM_BLACK_SHOW_TICKS = 3;
-	private static final String KEY_NOT_READY = "message.rubinated_nether.hyperrubination_not_ready";
 	private static final int VALIDATE_INTERVAL = 20;
 
 	private static final int CHECK_INTERVAL = 40;
@@ -254,30 +251,6 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		level.getChunkSource().addRegionTicket(TicketType.UNKNOWN, chunk, 2, chunk);
 	}
 
-	/** Returns the translation key explaining why the essence cannot be placed, or null when it can. */
-	@Nullable
-	public String essenceRefusal(@Nullable Player giver) {
-		if (this.level == null || this.ritualState != RitualState.EMPTY || !this.ritualItem.isEmpty()) return KEY_NOT_READY;
-		boolean creative = giver != null && giver.getAbilities().instabuild;
-		if (this.level.isClientSide) {
-			return creative || this.ready ? null : KEY_NOT_READY;
-		}
-		if (!creative && !RubinationConverter.hasEnoughRubinatedBlocks(this.level, this.worldPosition)) return KEY_NOT_READY;
-		return null;
-	}
-
-	/** The essence is personal: only the giver sees it above the altar and is drawn into the realm. */
-	public boolean acceptEssence(ServerPlayer giver) {
-		if (!(this.level instanceof ServerLevel level)) return false;
-		if (this.essenceRefusal(giver) != null) return false;
-		if (!this.essenceOwners.add(giver.getUUID())) return false;
-
-		level.playSound(null, this.worldPosition, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, 0.6F);
-		this.enterRealm(giver);
-		this.syncToClients();
-		return true;
-	}
-
 	public boolean overload(ServerPlayer player) {
 		if (!(this.level instanceof ServerLevel level)) return false;
 		if (this.ritualState != RitualState.EMPTY || !this.ritualItem.isEmpty() || player.isSpectator()) return false;
@@ -304,16 +277,6 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		return true;
 	}
 
-	/** Right click with the essence item: gives the player their own essence above the altar. Returns a refusal key, or null on success. */
-	@Nullable
-	public String giveEssence(ServerPlayer giver, ItemStack input) {
-		String refusal = this.essenceRefusal(giver);
-		if (refusal != null) return refusal;
-		if (!input.is(RNTags.Items.REALM_INPUT) || !(input.getItem() instanceof BlockItem blockItem)) return KEY_NOT_READY;
-		if (!blockItem.getBlock().defaultBlockState().is(RNTags.Blocks.REALM_INPUT)) return KEY_NOT_READY;
-		return this.acceptEssence(giver) ? null : KEY_NOT_READY;
-	}
-
 	/** Takes the player's own essence back. Players already in the realm stay in it. */
 	public ItemStack removeEssence(ServerPlayer player) {
 		if (!this.essenceOwners.remove(player.getUUID())) return ItemStack.EMPTY;
@@ -325,7 +288,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	public boolean letsOut(ItemStack held) {
 		if (this.ritualState != RitualState.EMPTY) return false;
 		if (held.isEmpty()) return true;
-		if (held.is(RNTags.Items.REALM_INPUT) || PocketwatchItem.isBroken(held)) return false;
+		if (PocketwatchItem.isBroken(held)) return false;
 		return !(this.level instanceof ServerLevel serverLevel && Hyperrubination.isEligible(serverLevel.registryAccess(), held));
 	}
 
