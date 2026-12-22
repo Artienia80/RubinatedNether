@@ -303,6 +303,13 @@ public class RNCommonSubscriber {
     }
 
     @SubscribeEvent
+    public static void registerRealmSanity(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToClient(corundum.rubinated_nether.networking.RealmSanityPayload.TYPE,
+                corundum.rubinated_nether.networking.RealmSanityPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> corundum.rubinated_nether.client.RealmSanityHud.set(payload.points())));
+    }
+
+    @SubscribeEvent
     public static void registerNullAbsence(RegisterPayloadHandlersEvent event) {
         event.registrar("1").playToServer(corundum.rubinated_nether.networking.NullAbsencePayload.TYPE,
                 corundum.rubinated_nether.networking.NullAbsencePayload.CODEC,
@@ -312,14 +319,29 @@ public class RNCommonSubscriber {
                             || !corundum.rubinated_nether.utils.RealmPresence.isIn(player)) {
                         return;
                     }
+                    double reach = player.blockInteractionRange() + 1.0;
                     net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
-                    double reach = player.blockInteractionRange() + 2.0;
-                    if (corundum.rubinated_nether.utils.RealmField.absences(eye.x, eye.y, eye.z, reach,
-                                    corundum.rubinated_nether.utils.RealmAnchors.positions(player.serverLevel())).stream()
-                            .anyMatch(absence -> absence.centre().distanceTo(eye) <= reach)) {
-                        corundum.rubinated_nether.utils.RealmPresence.expel(player);
+                    net.minecraft.server.level.ServerLevel level = player.serverLevel();
+                    var near = corundum.rubinated_nether.utils.RealmField.absences(eye.x, eye.y, eye.z, reach + 1.0,
+                                    corundum.rubinated_nether.utils.RealmAnchors.positions(level)).stream()
+                            .filter(absence -> !corundum.rubinated_nether.utils.TakenAbsences.isTaken(level, absence.cell()))
+                            .toList();
+                    var taken = corundum.rubinated_nether.utils.RealmField.aimed(near, eye,
+                            eye.add(player.getViewVector(1.0F).scale(reach)), 2.0);
+                    if (taken != null) {
+                        corundum.rubinated_nether.utils.TakenAbsences.take(level, taken.cell());
+                        player.getInventory().placeItemBackInInventory(new ItemStack(RNBlocks.NULL_ABSENCE.get()));
+                        level.playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.ITEM_PICKUP,
+                                net.minecraft.sounds.SoundSource.PLAYERS, 0.6F, 0.6F);
                     }
                 }));
+    }
+
+    @SubscribeEvent
+    public static void registerTakenAbsences(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToClient(corundum.rubinated_nether.networking.TakenAbsencesPayload.TYPE,
+                corundum.rubinated_nether.networking.TakenAbsencesPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> corundum.rubinated_nether.client.render.RealmAbsences.setTaken(payload.cells())));
     }
 
     @SubscribeEvent

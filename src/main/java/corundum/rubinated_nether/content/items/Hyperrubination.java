@@ -67,6 +67,9 @@ public final class Hyperrubination {
 		if (stack.getItem() instanceof StrongboxBlockItem) {
 			return new ItemStack(RNItems.SEXTANT.get());
 		}
+		if (stack.is(RNBlocks.NULL_ABSENCE.get().asItem())) {
+			return new ItemStack(RNBlocks.RUBINATE_ESSENCE.get());
+		}
 		if (VistaCompat.isLoaded()) {
 			return VistaRunicCassette.hyperrubinated(stack);
 		}

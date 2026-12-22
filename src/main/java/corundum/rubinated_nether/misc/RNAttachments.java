@@ -19,6 +19,10 @@ public class RNAttachments {
             "tarnish_level", () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).build()
     );
 
+    public static final Supplier<AttachmentType<Float>> SANITY = ATTACHMENT_TYPES.register(
+            "sanity", () -> AttachmentType.builder(() -> 20.0F).serialize(Codec.FLOAT).copyOnDeath().build()
+    );
+
     public static final Supplier<AttachmentType<Long>> SOUL_STARVED_SAND_STEP = ATTACHMENT_TYPES.register(
             "soul_starved_sand_step", () -> AttachmentType.builder(() -> Long.MIN_VALUE / 2).build()
     );

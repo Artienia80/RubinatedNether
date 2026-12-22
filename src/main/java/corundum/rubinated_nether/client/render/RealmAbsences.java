@@ -1,5 +1,6 @@
 package corundum.rubinated_nether.client.render;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.networking.RubinateRealmPayload;
 import net.minecraft.client.gui.screens.ReceivingLevelScreen;
@@ -14,7 +15,6 @@ import corundum.rubinated_nether.utils.RealmField;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -27,6 +27,19 @@ public final class RealmAbsences {
     private static ClientLevel cachedLevel;
     private static long cachedTime;
     private static List<RealmField.Absence> cached = List.of();
+    private static final LongOpenHashSet TAKEN = new LongOpenHashSet();
+
+    public static void setTaken(long[] cells) {
+        TAKEN.clear();
+        for (long cell : cells) {
+            TAKEN.add(cell);
+        }
+        cachedLevel = null;
+    }
+
+    private static List<RealmField.Absence> untaken(List<RealmField.Absence> absences) {
+        return absences.stream().filter(absence -> !TAKEN.contains(absence.cell())).toList();
+    }
 
     private RealmAbsences() {
     }
@@ -52,13 +65,15 @@ public final class RealmAbsences {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         jumpTicks = 0;
+        TAKEN.clear();
+        cachedLevel = null;
     }
 
     static List<RealmField.Absence> visible(ClientLevel level, Vec3 camera) {
         if (cachedLevel != level || cachedTime != level.getGameTime()) {
             cachedLevel = level;
             cachedTime = level.getGameTime();
-            cached = RealmField.absences(camera.x, camera.y, camera.z, VIEW_RANGE, RealmCompression.anchors());
+            cached = untaken(RealmField.absences(camera.x, camera.y, camera.z, VIEW_RANGE, RealmCompression.anchors()));
         }
         return cached;
     }
@@ -74,12 +89,6 @@ public final class RealmAbsences {
         double reach = player.blockInteractionRange();
         Vec3 eye = player.getEyePosition();
         Vec3 end = eye.add(player.getViewVector(1.0F).scale(reach));
-        for (RealmField.Absence absence : RealmField.absences(eye.x, eye.y, eye.z, reach + 1.0, RealmCompression.anchors())) {
-            AABB box = AABB.ofSize(absence.centre(), 1.0, 1.0, 1.0);
-            if (box.contains(eye) || box.clip(eye, end).isPresent()) {
-                return true;
-            }
-        }
-        return false;
+        return RealmField.aimed(untaken(RealmField.absences(eye.x, eye.y, eye.z, reach + 1.0, RealmCompression.anchors())), eye, end, 1.0) != null;
     }
 }

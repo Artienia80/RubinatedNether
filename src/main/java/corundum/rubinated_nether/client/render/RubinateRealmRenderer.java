@@ -1601,10 +1601,6 @@ public final class RubinateRealmRenderer {
 				head[headSize++] = key;
 				collectPosition(level, out, pos, flat);
 			}
-			if (level.getBlockEntity(altar) instanceof corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity altarEntity
-					&& RubinateEssenceRenderer.seesEssenceAt(altarEntity)) {
-				out.add(new Forced(essence, altar.above(), LightTexture.FULL_BRIGHT));
-			}
 		}
 		for (BlockPos pos : IMMUNE_BLOCKS) {
 			if (headHas(head, headSize, pos.asLong())) continue;

@@ -505,7 +505,6 @@ public class RNClientSubscriber {
                 || !corundum.rubinated_nether.client.render.RealmAbsences.isAimedAt(mc.player)) {
             return;
         }
-        corundum.rubinated_nether.client.render.RealmAbsences.expectJump();
         PacketDistributor.sendToServer(new corundum.rubinated_nether.networking.NullAbsencePayload());
         event.setCanceled(true);
     }

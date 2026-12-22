@@ -161,9 +161,10 @@ public class RubinateEssenceBlock extends Block implements LiquidBlockContainer,
         return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
     }
 
-    /** Right clicking a flame takes it. */
+    /** Right clicking a flame bare handed takes it. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         level.removeBlock(pos, false);
         player.getInventory().placeItemBackInInventory(new ItemStack(this));

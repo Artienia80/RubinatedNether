@@ -75,7 +75,7 @@ public final class EssenceEvaporationHandler {
 
     private static boolean scrub(ItemStack stack) {
         if (stack.isEmpty()) return false;
-        if (stack.is(RNBlocks.RUBINATE_ESSENCE.get().asItem()) || stack.is(RNBlocks.NULL_ABSENCE.get().asItem())) {
+        if (stack.is(RNBlocks.NULL_ABSENCE.get().asItem())) {
             stack.setCount(0);
             return true;
         }

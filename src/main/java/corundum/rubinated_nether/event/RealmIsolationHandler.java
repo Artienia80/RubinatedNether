@@ -6,9 +6,9 @@ import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.networking.RealmFloatPayload;
 import corundum.rubinated_nether.networking.RubinateRealmPayload;
 import corundum.rubinated_nether.utils.RealmAnchors;
-import corundum.rubinated_nether.utils.RealmField;
 import corundum.rubinated_nether.utils.RealmIsolation;
 import corundum.rubinated_nether.utils.RealmPresence;
+import corundum.rubinated_nether.utils.RealmSanity;
 import corundum.rubinated_nether.utils.RubinatedText;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -51,6 +51,7 @@ import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
@@ -71,11 +72,8 @@ import java.util.UUID;
 @EventBusSubscriber(modid = RubinatedNether.MODID)
 public class RealmIsolationHandler {
     private static final int TARGET_SWEEP_INTERVAL = 10;
-    private static final int NULL_DAMAGE_INTERVAL = 20;
-    private static final float NULL_DAMAGE = 1.0F;
     private static final double TARGET_SWEEP_RANGE = 64.0;
     private static final double LEASH_SWEEP_RANGE = 16.0;
-    private static DamageSource voidDamage;
     private static final Object NO_REALM = new Object();
     private static final Map<UUID, ServerPlayer> ENTERED = new HashMap<>();
     private static final Map<UUID, Boolean> PREVIOUS_MAYFLY = new HashMap<>();
@@ -105,16 +103,9 @@ public class RealmIsolationHandler {
             syncVisibility(player, last, current);
             player.serverLevel().getChunkSource().move(player);
         }
+        RealmSanity.tick(player, realmed);
         if (!realmed) {
             return;
-        }
-        if (player.tickCount % NULL_DAMAGE_INTERVAL == 0 && !RealmPresence.isExpelling(player) && breaksInNull(player)) {
-            voidDamage = new DamageSource(player.damageSources().wither().typeHolder());
-            player.hurt(voidDamage, NULL_DAMAGE);
-            voidDamage = null;
-            if (!player.isAlive()) {
-                return;
-            }
         }
         RealmAnchors.syncIfChanged(player);
         player.noPhysics = true;
@@ -128,16 +119,6 @@ public class RealmIsolationHandler {
         if (player.tickCount % TARGET_SWEEP_INTERVAL == 0) {
             clearTargets(player);
         }
-    }
-
-    private static boolean breaksInNull(ServerPlayer player) {
-        double x = player.getX();
-        double y = player.getY();
-        double z = player.getZ();
-        if (RealmField.nullDepth(x, y, z) < RealmField.BREAK_DEPTH) {
-            return false;
-        }
-        return RealmField.breaks(x, y, z, RealmAnchors.positions(player.serverLevel()));
     }
 
     @SubscribeEvent
@@ -165,6 +146,7 @@ public class RealmIsolationHandler {
             leave(player, false);
         }
         RealmPresence.forget(player);
+        RealmSanity.forget(player.getUUID());
     }
 
     @SubscribeEvent
@@ -319,12 +301,17 @@ public class RealmIsolationHandler {
         Entity cause = source.getEntity();
         Entity direct = source.getDirectEntity();
         if (RealmIsolation.isRealmed(victim)) {
-            boolean fromSameRealm = cause != null && cause != victim
-                    && !RealmIsolation.crosses(victim, cause) && !RealmIsolation.crosses(victim, direct);
-            if (!fromSameRealm && source != voidDamage && !source.is(DamageTypes.GENERIC_KILL)) {
+            if (!source.is(DamageTypes.GENERIC_KILL)) {
                 event.setCanceled(true);
             }
         } else if (RealmIsolation.crosses(victim, cause) || RealmIsolation.crosses(victim, direct)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onHeal(LivingHealEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && RealmIsolation.isRealmed(player)) {
             event.setCanceled(true);
         }
     }

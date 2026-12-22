@@ -1,5 +1,7 @@
 package corundum.rubinated_nether.utils;
 
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -320,7 +322,7 @@ public final class RealmField {
                     Vec3 centre = new Vec3(px, py / NULL_FLATTEN, pz);
                     if (centre.distanceToSqr(x, y, z) <= reach * reach
                             && depth(centre.x, centre.y, centre.z, anchors) >= BREAK_DEPTH) {
-                        out.add(new Absence(centre, blob.core));
+                        out.add(new Absence(centre, blob.core, BlockPos.asLong(cx, cy, cz)));
                     }
                 }
             }
@@ -328,7 +330,19 @@ public final class RealmField {
         return out;
     }
 
-    public record Absence(Vec3 centre, double core) {
+    /** cell identifies the absence for good, however far it drifts. */
+    public record Absence(Vec3 centre, double core, long cell) {
+    }
+
+    /** The first absence the sight line from eye to end passes through, or null. size is the width of its hit box. */
+    public static Absence aimed(List<Absence> absences, Vec3 eye, Vec3 end, double size) {
+        for (Absence absence : absences) {
+            AABB box = AABB.ofSize(absence.centre(), size, size, size);
+            if (box.contains(eye) || box.clip(eye, end).isPresent()) {
+                return absence;
+            }
+        }
+        return null;
     }
 
     public static double humeDepth(double x, double y, double z, long[] anchors) {

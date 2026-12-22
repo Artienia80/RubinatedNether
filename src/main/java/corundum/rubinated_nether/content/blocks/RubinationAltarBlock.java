@@ -181,28 +181,19 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 		}
 
 		ItemStack held = player.getItemInHand(hand);
-		if (player instanceof ServerPlayer owner && altar.ownsEssence(owner.getUUID())) {
-			boolean offering = !held.isEmpty()
-					&& (PocketwatchItem.isBroken(held)
-					|| (level instanceof ServerLevel sl && Hyperrubination.isEligible(sl.registryAccess(), held)));
-			if (!offering) {
-				if (owner.isShiftKeyDown()) {
-					ItemStack essence = altar.removeEssence(owner);
-					if (!essence.isEmpty()) {
-						owner.getInventory().placeItemBackInInventory(essence);
-					}
-					return InteractionResult.CONSUME;
-				}
-				if (altar.enterRealm(owner)) {
-					return InteractionResult.CONSUME;
-				}
-			}
-		}
-		if (held.isEmpty() || !(player instanceof ServerPlayer serverPlayer) || !(level instanceof ServerLevel serverLevel)) {
+		if (held.isEmpty() || !(player instanceof ServerPlayer serverPlayer) || !(level instanceof ServerLevel serverLevel)
+				|| !RealmPresence.isIn(serverPlayer)) {
 			return InteractionResult.PASS;
 		}
 
-		if (Hyperrubination.isConversionInput(held) && !altar.ownsEssence(serverPlayer.getUUID())) {
+		if (held.is(RNBlocks.RUBINATE_ESSENCE.get().asItem())) {
+			if (altar.offerEssence(serverPlayer) && !player.getAbilities().instabuild) {
+				held.shrink(1);
+			}
+			return InteractionResult.CONSUME;
+		}
+
+		if (Hyperrubination.isConversionInput(held) && !held.is(RNBlocks.NULL_ABSENCE.get().asItem()) && !altar.hasEssence()) {
 			return InteractionResult.PASS;
 		}
 
@@ -249,6 +240,10 @@ public class RubinationAltarBlock extends BaseEntityBlock {
 			RealmAnchors.unregister(level, pos);
 			if (level.getBlockEntity(pos) instanceof RubinationAltarBlockEntity altar) {
 				altar.dropRitualItem(level, pos);
+			}
+			if (level.getBlockState(pos.above()).is(RNBlocks.RUBINATE_ESSENCE.get())) {
+				level.removeBlock(pos.above(), false);
+				popResource(level, pos.above(), new ItemStack(RNBlocks.RUBINATE_ESSENCE.get()));
 			}
 		}
 		super.onRemove(state, level, pos, newState, movedByPiston);

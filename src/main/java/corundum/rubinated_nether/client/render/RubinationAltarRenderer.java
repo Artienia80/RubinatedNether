@@ -2,7 +2,6 @@ package corundum.rubinated_nether.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -33,9 +32,6 @@ public class RubinationAltarRenderer implements BlockEntityRenderer<RubinationAl
 	) {
 		Level level = blockEntity.getLevel();
 		if (level == null) return;
-		if (RubinateEssenceRenderer.seesEssenceAt(blockEntity) && !RubinateRealmRenderer.altarItemDrawnByRealm(blockEntity.getBlockPos().above())) {
-			RubinateEssenceRenderer.draw(poseStack, bufferSource, blockEntity.getBlockPos(), 1.0, RNBlocks.RUBINATE_ESSENCE.get().defaultBlockState(), level.getGameTime());
-		}
 		ItemStack stack = blockEntity.getRitualItem();
 		if (stack.isEmpty()) return;
 		if (RubinateRealmRenderer.altarItemDrawnByRealm(blockEntity.getBlockPos())) return;

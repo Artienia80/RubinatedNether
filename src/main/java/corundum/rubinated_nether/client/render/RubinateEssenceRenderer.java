@@ -7,7 +7,6 @@ import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.blocks.RubinateEssenceBlock;
 import corundum.rubinated_nether.content.blocks.entities.RubinateEssenceBlockEntity;
-import corundum.rubinated_nether.content.blocks.entities.RubinationAltarBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -18,7 +17,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.phys.Vec3;
@@ -46,11 +44,6 @@ public class RubinateEssenceRenderer implements BlockEntityRenderer<RubinateEsse
 		float height = (sprite.getV1() - sprite.getV0()) / kind.strip();
 		float top = sprite.getV0() + height * kind.frameAt(gameTime);
 		return new Frame(sprite.getU0(), top, sprite.getU1(), top + height);
-	}
-
-	public static boolean seesEssenceAt(RubinationAltarBlockEntity altar) {
-		Player player = Minecraft.getInstance().player;
-		return player != null && altar.ownsEssence(player.getUUID());
 	}
 
 	@Override

@@ -735,17 +735,25 @@ float nullShards(vec3 d, vec3 side, vec3 up, int layer) {
     float grid = ScaleB[layer].w * (0.30 + 0.10 * float(layer));
     float fall = 420.0 + 240.0 * float(layer);
     vec3 q = d * grid + vec3(0.0, GameTime * fall, 0.0);
-    vec3 c = floor(q);
-    uint h = hash3(uint(int(c.x)), uint(int(mod(c.y, fall))), uint(int(c.z)), PD[layer + 1]);
-    if (rnd(h) >= 0.09) {
-        return 0.0;
+    vec3 home = floor(q);
+    // A shard is longer than its cell, so also look in the neighbouring cells along its long axis
+    vec3 a = abs(up);
+    vec3 along = a.y >= a.x && a.y >= a.z ? vec3(0.0, 1.0, 0.0) : (a.x >= a.z ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0));
+    float v = 0.0;
+    for (int k = -1; k <= 1; k++) {
+        vec3 c = home + along * float(k);
+        uint h = hash3(uint(int(c.x)), uint(int(mod(c.y, fall))), uint(int(c.z)), PD[layer + 1]);
+        if (rnd(h) >= 0.09) {
+            continue;
+        }
+        uint hp = pcg(h + 5u);
+        vec3 o = q - c - (0.38 + 0.24 * (vec3(uvec3(hp, hp >> 10u, hp >> 20u) & 1023u) * (1.0 / 1023.0)));
+        float shape = abs(dot(o, side)) / 0.16 + abs(dot(o, up)) / 0.76;
+        float near = clamp(1.0 - abs(dot(o, d)) / 0.4, 0.0, 1.0);
+        float pulse = sin(GameTime * PI * 300.0 + rnd(pcg(h + 9u)) * PI);
+        v = max(v, clamp((1.0 - shape) * 3.0, 0.0, 1.0) * near * (0.15 + 0.85 * pulse * pulse));
     }
-    uint hp = pcg(h + 5u);
-    vec3 o = q - c - (0.38 + 0.24 * (vec3(uvec3(hp, hp >> 10u, hp >> 20u) & 1023u) * (1.0 / 1023.0)));
-    float shape = abs(dot(o, side)) / 0.16 + abs(dot(o, up)) / 0.38;
-    float near = clamp(1.0 - abs(dot(o, d)) / 0.4, 0.0, 1.0);
-    float pulse = sin(GameTime * PI * 300.0 + rnd(pcg(h + 9u)) * PI);
-    return clamp((1.0 - shape) * 3.0, 0.0, 1.0) * near * (0.15 + 0.85 * pulse * pulse);
+    return v;
 }
 
 vec3 nullThings(vec3 d, float broken) {
