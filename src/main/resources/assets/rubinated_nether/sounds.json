@@ -198,5 +198,37 @@
 				"stream": true
 			}
 		]
+	},
+	"enter_small": {
+		"sounds": [
+			{
+				"name": "rubinated_nether:enter_small",
+				"stream": true
+			}
+		]
+	},
+	"exit_small": {
+		"sounds": [
+			{
+				"name": "rubinated_nether:exit_small",
+				"stream": true
+			}
+		]
+	},
+	"enter_grand": {
+		"sounds": [
+			{
+				"name": "rubinated_nether:enter_grand",
+				"stream": true
+			}
+		]
+	},
+	"exit_grand": {
+		"sounds": [
+			{
+				"name": "rubinated_nether:exit_grand",
+				"stream": true
+			}
+		]
 	}
 }

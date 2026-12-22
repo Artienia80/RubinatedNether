@@ -18,6 +18,7 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import corundum.rubinated_nether.content.RNBlocks;
+import corundum.rubinated_nether.content.RNSoundEvents;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import corundum.rubinated_nether.content.blocks.RunestoneBlock;
@@ -139,6 +140,7 @@ public final class RubinateRealmRenderer {
 		private float startProgress;
 		private float[] revealFrozen;
 		private boolean intro;
+		private boolean silent;
 
 		private Event(BlockPos altar, ResourceKey<Level> dimension, long start, int duration, int mode, float fixedProgress) {
 			this.altar = altar;
@@ -323,9 +325,11 @@ public final class RubinateRealmRenderer {
 		boolean intro = false;
 		if (payload.mode() == RubinateRealmPayload.MODE_ENTER) {
 			intro = true;
-			payload = new RubinateRealmPayload(payload.altar(), payload.dimension(), payload.startTime(), payload.duration(), RubinateRealmPayload.MODE_HOLD);
+			payload = new RubinateRealmPayload(payload.altar(), payload.dimension(), payload.startTime(), payload.duration(), RubinateRealmPayload.MODE_HOLD, payload.sound());
 		}
-		if (!intro) INTRO_SOUNDS.clear();
+		if (payload.sound() != RubinateRealmPayload.SOUND_NONE) {
+			playTransition(intro, payload.sound() == RubinateRealmPayload.SOUND_GRAND);
+		}
 		if (payload.mode() == RubinateRealmPayload.MODE_RESET) {
 			ACTIVE.clear();
 			releaseTarget();
@@ -373,6 +377,7 @@ public final class RubinateRealmRenderer {
 			float progress = isReturning(previous) ? HOLD_PROGRESS : progressOf(previous, level.getGameTime());
 			Event collapse = new Event(payload.altar(), payload.dimension(), payload.startTime(), payload.duration(),
 					RubinateRealmPayload.MODE_COLLAPSE, progress);
+			collapse.silent = payload.sound() != RubinateRealmPayload.SOUND_NONE;
 			if (isReturning(previous)) {
 				collapse.revealFrozen = new float[realmReveal.length];
 				revealAt(level.getGameTime() - previous.start, collapse.revealFrozen, previous.intro);
@@ -387,7 +392,6 @@ public final class RubinateRealmRenderer {
 		Event started = new Event(payload.altar(), payload.dimension(), payload.startTime(), payload.duration(),
 				payload.mode(), blackHold || introHold ? 1.0F : HOLD_PROGRESS);
 		started.intro = introHold;
-		if (introHold) scheduleIntroSounds(payload.startTime());
 		if (previous != null && payload.mode() == RubinateRealmPayload.MODE_RITUAL) {
 			if (previous.mode == RubinateRealmPayload.MODE_HOLD) {
 				started.startProgress = isReturning(previous) ? HOLD_PROGRESS : previous.fixedProgress;
@@ -400,7 +404,7 @@ public final class RubinateRealmRenderer {
 
 	private static void advanceBreak(Event event, RandomSource random) {
 		event.breaks++;
-		playBreak(random);
+		if (!event.silent) playBreak(random);
 		if (event.mode == RubinateRealmPayload.MODE_RITUAL && event.breaks == BREAKS) {
 			spawnCompletionGlyphs(event.altar);
 		}
@@ -575,7 +579,7 @@ public final class RubinateRealmRenderer {
 		if (active && !muteApplied) {
 			SoundManager manager = Minecraft.getInstance().getSoundManager();
 			for (SoundInstance instance : new ArrayList<>(manager.soundEngine.instanceToChannel.keySet())) {
-				if (!RealmImmunity.isSoundImmune(instance)) {
+				if (instance != transitionSound && !RealmImmunity.isSoundImmune(instance)) {
 					manager.stop(instance);
 				}
 			}
@@ -638,7 +642,7 @@ public final class RubinateRealmRenderer {
 		scanVersion++;
 		ACTIVE.clear();
 		muteApplied = false;
-		INTRO_SOUNDS.clear();
+		transitionSound = null;
 		QUAD_CACHE.clear();
 		releaseForcedMesh();
 		hasScanned = false;
@@ -830,7 +834,6 @@ public final class RubinateRealmRenderer {
 		}
 		if (ACTIVE.isEmpty()) return;
 		double now = level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
-		fireIntroSounds(now);
 		ResourceKey<Level> dimension = level.dimension();
 		RandomSource random = level.random;
 		Iterator<Event> iterator = ACTIVE.iterator();
@@ -890,42 +893,6 @@ public final class RubinateRealmRenderer {
 			releaseTarget();
 		}
 	}
-	private record IntroSound(double at, Runnable action) {
-	}
-	private static final class IntroHum extends net.minecraft.client.resources.sounds.AbstractTickableSoundInstance {
-		private final int life;
-		private final float volumeFrom;
-		private final float volumeTo;
-		private final float pitchFrom;
-		private final float pitchTo;
-		private int age;
-		private IntroHum(int life, float volumeFrom, float volumeTo, float pitchFrom, float pitchTo) {
-			super(SoundEvents.BEACON_DEACTIVATE, SoundSource.MASTER, SoundInstance.createUnseededRandom());
-			this.life = life;
-			this.volumeFrom = volumeFrom;
-			this.volumeTo = volumeTo;
-			this.pitchFrom = pitchFrom;
-			this.pitchTo = pitchTo;
-			this.looping = false;
-			this.delay = 0;
-			this.relative = true;
-			this.attenuation = SoundInstance.Attenuation.NONE;
-			this.volume = volumeFrom;
-			this.pitch = pitchFrom;
-		}
-		@Override
-		public void tick() {
-			if (this.age >= this.life) {
-				this.stop();
-				return;
-			}
-			float u = this.life <= 1 ? 1.0F : (float) this.age / (this.life - 1);
-			float eased = u * u;
-			this.volume = Mth.lerp(eased, this.volumeFrom, this.volumeTo);
-			this.pitch = Mth.lerp(u, this.pitchFrom, this.pitchTo);
-			this.age++;
-		}
-	}
 	private static void playInstance(SoundInstance instance) {
 		ownSounds++;
 		try {
@@ -934,41 +901,14 @@ public final class RubinateRealmRenderer {
 			ownSounds--;
 		}
 	}
-	private static final List<IntroSound> INTRO_SOUNDS = new ArrayList<>();
-	private static void introSound(long start, double offset, SoundEvent sound, float pitch, float volume, int echoes) {
-		for (int k = 0; k <= echoes; k++) {
-			float echo = (float) Math.pow(0.58, k);
-			float p = pitch * (1.0F - 0.025F * k);
-			float v = volume * echo;
-			INTRO_SOUNDS.add(new IntroSound(start + offset + k * 3.5, () -> playUi(sound, p, v)));
-		}
-	}
-	private static void introHum(long start) {
-		int swell = (int) INTRO_SPHERE_TICKS;
-		INTRO_SOUNDS.add(new IntroSound(start, () -> playInstance(new IntroHum(swell, 0.1F, 1.0F, 0.45F, 0.75F))));
-		INTRO_SOUNDS.add(new IntroSound(start + 2.0, () -> playInstance(new IntroHum(swell - 2, 0.05F, 0.9F, 0.3F, 0.55F))));
-		introSound(start, INTRO_SPHERE_TICKS, SoundEvents.BEACON_DEACTIVATE, 0.5F, 1.0F, 5);
-	}
-	private static void scheduleIntroSounds(long start) {
-		INTRO_SOUNDS.clear();
-		introHum(start);
-		introSound(start, 30.0, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.5F, 0.9F, 4);
-		introSound(start, 30.0, SoundEvents.AMETHYST_BLOCK_CHIME, 0.7F, 0.8F, 4);
-		introSound(start, 47.0, SoundEvents.AMETHYST_BLOCK_CHIME, 0.95F, 0.7F, 4);
-		introSound(start, 64.0, SoundEvents.AMETHYST_BLOCK_CHIME, 1.25F, 0.65F, 4);
-		introSound(start, 81.0, SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F, 0.6F, 4);
-		introSound(start, 81.0, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.1F, 0.6F, 4);
-	}
-	private static void fireIntroSounds(double now) {
-		if (INTRO_SOUNDS.isEmpty()) return;
-		Iterator<IntroSound> iterator = INTRO_SOUNDS.iterator();
-		while (iterator.hasNext()) {
-			IntroSound sound = iterator.next();
-			if (now >= sound.at()) {
-				sound.action().run();
-				iterator.remove();
-			}
-		}
+	private static SoundInstance transitionSound;
+	private static void playTransition(boolean entering, boolean grand) {
+		SoundEvent sound = (entering
+				? (grand ? RNSoundEvents.ENTER_GRAND : RNSoundEvents.ENTER_SMALL)
+				: (grand ? RNSoundEvents.EXIT_GRAND : RNSoundEvents.EXIT_SMALL)).get();
+		if (transitionSound != null) Minecraft.getInstance().getSoundManager().stop(transitionSound);
+		transitionSound = SimpleSoundInstance.forUI(sound, 1.0F, 1.0F);
+		playInstance(transitionSound);
 	}
 	private static double tickInterval(double time, double origin, double rampTicks) {
 		double rampEnd = rampTicks - CHAOS_TICKS;

@@ -80,6 +80,14 @@ public class RNSoundEvents {
 
 	public static final DeferredHolder<SoundEvent, SoundEvent> REALM_LEY = register("realm_ley");
 
+	public static final DeferredHolder<SoundEvent, SoundEvent> ENTER_SMALL = register("enter_small");
+
+	public static final DeferredHolder<SoundEvent, SoundEvent> EXIT_SMALL = register("exit_small");
+
+	public static final DeferredHolder<SoundEvent, SoundEvent> ENTER_GRAND = register("enter_grand");
+
+	public static final DeferredHolder<SoundEvent, SoundEvent> EXIT_GRAND = register("exit_grand");
+
 	private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
 		return SOUNDS.register(
 				name,

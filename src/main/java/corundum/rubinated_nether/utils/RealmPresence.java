@@ -91,7 +91,7 @@ public final class RealmPresence {
         save(player, entry);
         if (announce) {
             ENTERED.put(player.getUUID(), level.getGameTime());
-            PacketDistributor.sendToPlayer(player, RubinateRealmPayload.enter(entry.origin(), entry.dimension(), level.getGameTime()));
+            PacketDistributor.sendToPlayer(player, RubinateRealmPayload.enter(entry.origin(), entry.dimension(), level.getGameTime(), RealmTransitionSounds.enter(player)));
         }
         return true;
     }
@@ -112,7 +112,7 @@ public final class RealmPresence {
         clearTag(player);
         if (animate) LEFT.put(player.getUUID(), player.level().getGameTime());
         if (entry != null && animate) {
-            PacketDistributor.sendToPlayer(player, RubinateRealmPayload.collapse(entry.origin(), entry.dimension(), player.level().getGameTime()));
+            PacketDistributor.sendToPlayer(player, RubinateRealmPayload.exit(entry.origin(), entry.dimension(), player.level().getGameTime(), RealmTransitionSounds.exit(player)));
         }
         return true;
     }
@@ -122,7 +122,7 @@ public final class RealmPresence {
         Entry entry = PRESENT.get(player.getUUID());
         long now = player.level().getGameTime();
         EXPELLING.put(player.getUUID(), now + RubinateRealmPayload.COLLAPSE_DURATION);
-        PacketDistributor.sendToPlayer(player, RubinateRealmPayload.collapse(entry.origin(), entry.dimension(), now));
+        PacketDistributor.sendToPlayer(player, RubinateRealmPayload.exit(entry.origin(), entry.dimension(), now, RealmTransitionSounds.exit(player)));
     }
 
     public static boolean isExpelling(Player player) {
