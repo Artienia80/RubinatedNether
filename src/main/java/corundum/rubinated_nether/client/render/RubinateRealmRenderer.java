@@ -328,7 +328,7 @@ public final class RubinateRealmRenderer {
 			payload = new RubinateRealmPayload(payload.altar(), payload.dimension(), payload.startTime(), payload.duration(), RubinateRealmPayload.MODE_HOLD, payload.sound());
 		}
 		if (payload.sound() != RubinateRealmPayload.SOUND_NONE) {
-			playTransition(intro, payload.sound() == RubinateRealmPayload.SOUND_GRAND);
+			playTransition(intro || payload.mode() == RubinateRealmPayload.MODE_RITUAL && !payload.isCancel(), payload.sound() == RubinateRealmPayload.SOUND_GRAND);
 		}
 		if (payload.mode() == RubinateRealmPayload.MODE_RESET) {
 			ACTIVE.clear();
@@ -940,6 +940,9 @@ public final class RubinateRealmRenderer {
 	}
 	public static void playNullGlass(RandomSource random, float volume) {
 		playUi(SoundEvents.GLASS_BREAK, 0.5F + random.nextFloat() * 0.6F, volume);
+	}
+	public static void playSanityGlass(RandomSource random) {
+		playUi(SoundEvents.GLASS_BREAK, 1.3F + random.nextFloat() * 0.3F, 0.35F);
 	}
 	private static void playBreak(RandomSource random) {
 		playUi(SoundEvents.GLASS_BREAK, 0.8F + random.nextFloat() * 0.4F, 1.0F);

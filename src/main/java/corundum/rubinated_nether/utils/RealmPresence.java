@@ -52,7 +52,8 @@ public final class RealmPresence {
             // Left the dimension the realm was entered in
             PRESENT.remove(player.getUUID(), entry);
             clearTag(serverPlayer);
-            PacketDistributor.sendToPlayer(serverPlayer, RubinateRealmPayload.cancel(entry.origin(), entry.dimension()));
+            PacketDistributor.sendToPlayer(serverPlayer, RubinateRealmPayload.cancel(entry.origin(), entry.dimension())
+                    .withSound(RealmTransitionSounds.exit(serverPlayer)));
         }
         return false;
     }
@@ -71,15 +72,23 @@ public final class RealmPresence {
 
     /** With announce false the caller is already playing its own realm animation (the hyperrubination ritual). */
     public static boolean enter(ServerPlayer player, BlockPos origin, boolean announce) {
-        return enter(player, origin, announce, false);
+        return enter(player, origin, announce, false, true);
     }
 
     /** Ignores the cooldown after leaving; for admin commands. */
     public static boolean forceEnter(ServerPlayer player, BlockPos origin) {
-        return enter(player, origin, true, true);
+        return enter(player, origin, true, true, true);
     }
 
-    private static boolean enter(ServerPlayer player, BlockPos origin, boolean announce, boolean force) {
+    public static boolean commandEnter(ServerPlayer player, BlockPos origin) {
+        return enter(player, origin, true, true, false);
+    }
+
+    public static boolean commandExit(ServerPlayer player) {
+        return release(player, true, false);
+    }
+
+    private static boolean enter(ServerPlayer player, BlockPos origin, boolean announce, boolean force, boolean audible) {
         if (!player.isAlive() || isIn(player)) return false;
         ServerLevel level = player.serverLevel();
         if (!force && announce) {
@@ -91,7 +100,8 @@ public final class RealmPresence {
         save(player, entry);
         if (announce) {
             ENTERED.put(player.getUUID(), level.getGameTime());
-            PacketDistributor.sendToPlayer(player, RubinateRealmPayload.enter(entry.origin(), entry.dimension(), level.getGameTime(), RealmTransitionSounds.enter(player)));
+            PacketDistributor.sendToPlayer(player, RubinateRealmPayload.enter(entry.origin(), entry.dimension(), level.getGameTime(),
+                    audible ? RealmTransitionSounds.enter(player) : RubinateRealmPayload.SOUND_NONE));
         }
         return true;
     }
@@ -105,6 +115,10 @@ public final class RealmPresence {
 
     /** Releases the player; with animate they see the realm break. False if they were not inside. */
     public static boolean release(ServerPlayer player, boolean animate) {
+        return release(player, animate, true);
+    }
+
+    private static boolean release(ServerPlayer player, boolean animate, boolean audible) {
         if (!isIn(player)) return false;
         Entry entry = PRESENT.remove(player.getUUID());
         EXPELLING.remove(player.getUUID());
@@ -112,7 +126,8 @@ public final class RealmPresence {
         clearTag(player);
         if (animate) LEFT.put(player.getUUID(), player.level().getGameTime());
         if (entry != null && animate) {
-            PacketDistributor.sendToPlayer(player, RubinateRealmPayload.exit(entry.origin(), entry.dimension(), player.level().getGameTime(), RealmTransitionSounds.exit(player)));
+            PacketDistributor.sendToPlayer(player, RubinateRealmPayload.exit(entry.origin(), entry.dimension(), player.level().getGameTime(),
+                    audible ? RealmTransitionSounds.exit(player) : RubinateRealmPayload.SOUND_NONE));
         }
         return true;
     }

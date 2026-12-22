@@ -14,6 +14,7 @@ import corundum.rubinated_nether.utils.RNConfig;
 import corundum.rubinated_nether.networking.RubinateRealmPayload;
 import corundum.rubinated_nether.utils.RNAdvancementAwards;
 import corundum.rubinated_nether.utils.RealmPresence;
+import corundum.rubinated_nether.utils.RealmTransitionSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -224,7 +225,8 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 				PacketDistributor.sendToPlayer(player, RubinateRealmPayload.cancel(this.worldPosition, level.dimension()));
 				PacketDistributor.sendToPlayer(player, RubinateRealmPayload.hold(this.worldPosition, level.dimension(), level.getGameTime()));
 			} else {
-				PacketDistributor.sendToPlayer(player, payload);
+				PacketDistributor.sendToPlayer(player, this.pulled.contains(id) && RealmPresence.isIn(player)
+						? payload.withSound(RealmTransitionSounds.exit(player)) : payload);
 			}
 		}
 		for (UUID id : this.pulled) {
@@ -321,10 +323,13 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 
 		if (needsEssence) level.removeBlock(this.worldPosition.above(), false);
 
-		this.sendToParticipants(level, new RubinateRealmPayload(this.worldPosition, level.dimension(), level.getGameTime(), RITUAL_TICKS));
+		RubinateRealmPayload ritual = new RubinateRealmPayload(this.worldPosition, level.dimension(), level.getGameTime(), RITUAL_TICKS);
 		for (UUID id : this.participants) {
 			ServerPlayer participant = level.getServer().getPlayerList().getPlayer(id);
-			if (participant != null) this.synced.put(id, participant);
+			if (participant == null) continue;
+			PacketDistributor.sendToPlayer(participant, this.pulled.contains(id)
+					? ritual.withSound(RealmTransitionSounds.enter(participant)) : ritual);
+			this.synced.put(id, participant);
 		}
 		level.playSound(null, this.worldPosition, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, 0.6F);
 		this.syncToClients();

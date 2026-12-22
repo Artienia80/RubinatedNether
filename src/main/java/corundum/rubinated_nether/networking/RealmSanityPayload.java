@@ -6,10 +6,13 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-public record RealmSanityPayload(int points) implements CustomPacketPayload {
+public record RealmSanityPayload(int full, int empty) implements CustomPacketPayload {
     public static final Type<RealmSanityPayload> TYPE = new Type<>(RubinatedNether.id("realm_sanity"));
-    public static final StreamCodec<ByteBuf, RealmSanityPayload> CODEC =
-            ByteBufCodecs.VAR_INT.map(RealmSanityPayload::new, RealmSanityPayload::points);
+    public static final RealmSanityPayload HIDDEN = new RealmSanityPayload(-1, 0);
+    public static final StreamCodec<ByteBuf, RealmSanityPayload> CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, RealmSanityPayload::full,
+            ByteBufCodecs.VAR_INT, RealmSanityPayload::empty,
+            RealmSanityPayload::new);
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

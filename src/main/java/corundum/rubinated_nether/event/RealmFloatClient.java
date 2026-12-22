@@ -12,7 +12,6 @@ import corundum.rubinated_nether.utils.RealmMusicZones;
 import net.minecraft.client.player.Input;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -35,10 +34,6 @@ public class RealmFloatClient {
     private static final double WALK_PER_SPEED = 2.158;
     private static final int PREFETCH_INTERVAL = 10;
     private static final double PREFETCH_TICKS = 100.0;
-    private static final double GLASS_START = 0.9;
-    private static final double GLASS_FULL = 0.95;
-    private static final double GLASS_CHANCE_MIN = 0.004;
-    private static final double GLASS_CHANCE_MAX = 0.025;
     private static boolean applied;
     private static boolean zonesSeeded;
     private static boolean phaseSeeded;
@@ -122,13 +117,6 @@ public class RealmFloatClient {
             RealmMusicController.setZones(
                     RealmMusicZones.nullAmount(player.getX(), player.getY(), player.getZ()),
                     RealmMusicZones.leyAmount(player.getX(), player.getY(), player.getZ()));
-        }
-        double nullDepth = RealmNull.current();
-        if (nullDepth > GLASS_START) {
-            double t = Mth.clamp((nullDepth - GLASS_START) / (GLASS_FULL - GLASS_START), 0.0, 1.0);
-            if (player.getRandom().nextDouble() < GLASS_CHANCE_MIN + (GLASS_CHANCE_MAX - GLASS_CHANCE_MIN) * t) {
-                RubinateRealmRenderer.playNullGlass(player.getRandom(), (float) (0.3 + 0.6 * t));
-            }
         }
         // Runs after the player has moved this tick, so xo/zo (start of tick) differ from getX/getZ.
         double dx = player.getX() - player.xo;

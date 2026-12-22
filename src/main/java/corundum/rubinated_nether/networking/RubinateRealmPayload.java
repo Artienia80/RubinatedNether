@@ -61,6 +61,10 @@ public record RubinateRealmPayload(BlockPos altar, ResourceKey<Level> dimension,
         return new RubinateRealmPayload(BlockPos.ZERO, Level.OVERWORLD, 0L, 0, MODE_RESET, SOUND_NONE);
     }
 
+    public RubinateRealmPayload withSound(int sound) {
+        return new RubinateRealmPayload(altar, dimension, startTime, duration, mode, sound);
+    }
+
     public boolean isCancel() {
         return duration <= 0;
     }

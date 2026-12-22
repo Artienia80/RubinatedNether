@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.client;
 
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.client.render.RubinateRealmRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -16,18 +17,24 @@ public final class RealmSanityHud {
     private static final ResourceLocation FULL = RubinatedNether.id("hud/sanity/full");
     private static final ResourceLocation HALF = RubinatedNether.id("hud/sanity/half");
     private static final ResourceLocation EMPTY = RubinatedNether.id("hud/sanity/empty");
-    private static int points = -1;
+    private static int full = -1;
+    private static int empty;
 
     private RealmSanityHud() {
     }
 
-    public static void set(int value) {
-        points = value;
+    public static void set(int newFull, int newEmpty) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (full >= 0 && newFull >= 0 && newFull - newEmpty < full - empty && minecraft.player != null) {
+            RubinateRealmRenderer.playSanityGlass(minecraft.player.getRandom());
+        }
+        full = newFull;
+        empty = newEmpty;
     }
 
     @SubscribeEvent
     public static void onHealthLayer(RenderGuiLayerEvent.Pre event) {
-        if (points < 0 || !VanillaGuiLayers.PLAYER_HEALTH.equals(event.getName())) {
+        if (full < 0 || !VanillaGuiLayers.PLAYER_HEALTH.equals(event.getName())) {
             return;
         }
         event.setCanceled(true);
@@ -39,7 +46,7 @@ public final class RealmSanityHud {
         int left = graphics.guiWidth() / 2 - 91;
         int top = graphics.guiHeight() - minecraft.gui.leftHeight;
         for (int i = 0; i < 10; i++) {
-            ResourceLocation sprite = points >= i * 2 + 2 ? FULL : points == i * 2 + 1 ? HALF : EMPTY;
+            ResourceLocation sprite = i < full ? FULL : i < 10 - empty ? HALF : EMPTY;
             graphics.blitSprite(sprite, left + i * 8, top, 9, 9);
         }
         minecraft.gui.leftHeight += 10;
@@ -47,6 +54,6 @@ public final class RealmSanityHud {
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
-        points = -1;
+        full = -1;
     }
 }
