@@ -327,6 +327,14 @@ public final class RealmField {
                 }
             }
         }
+        for (long key : RealmNullSpheres.centres()) {
+            Vec3 centre = Vec3.atCenterOf(BlockPos.of(key));
+            double reach = range + RealmNullSpheres.RADIUS;
+            if (centre.distanceToSqr(x, y, z) <= reach * reach) {
+                // The flipped top bit keeps a sphere's id clear of the blob cell ids
+                out.add(new Absence(centre, RealmNullSpheres.RADIUS, key ^ Long.MIN_VALUE));
+            }
+        }
         return out;
     }
 
@@ -350,11 +358,11 @@ public final class RealmField {
     }
 
     public static double nullDepth(double x, double y, double z) {
-        return nullBase(x, y, z, true);
+        return Math.max(RealmNullSpheres.depth(x, y, z), nullBase(x, y, z, true));
     }
 
     public static double nullDepthBlobs(double x, double y, double z) {
-        return nullBase(x, y, z, false);
+        return Math.max(RealmNullSpheres.depth(x, y, z), nullBase(x, y, z, false));
     }
 
     private static double nullBase(double x, double y, double z) {
@@ -416,6 +424,19 @@ public final class RealmField {
         int cz1 = Mth.floor((originZ + span + maxReach) / BLOB_CELL);
         int cy0 = Mth.floor((vy - maxReach - NULL_DRIFT * 0.5 * NULL_FLATTEN) / BLOB_CELL);
         int cy1 = Mth.floor((vy + maxReach + NULL_DRIFT * 0.5 * NULL_FLATTEN) / BLOB_CELL);
+        for (long key : RealmNullSpheres.centres()) {
+            BlockPos centre = BlockPos.of(key);
+            int i0 = Math.max(0, (int) Math.floor((centre.getX() - RealmNullSpheres.RADIUS - originX) / cell - 0.5));
+            int i1 = Math.min(res - 1, (int) Math.ceil((centre.getX() + RealmNullSpheres.RADIUS - originX) / cell + 0.5));
+            int j0 = Math.max(0, (int) Math.floor((centre.getZ() - RealmNullSpheres.RADIUS - originZ) / cell - 0.5));
+            int j1 = Math.min(res - 1, (int) Math.ceil((centre.getZ() + RealmNullSpheres.RADIUS - originZ) / cell + 0.5));
+            for (int j = j0; j <= j1; j++) {
+                for (int i = i0; i <= i1; i++) {
+                    int n = j * res + i;
+                    out[n] = Math.max(out[n], (float) RealmNullSpheres.depth(originX + (i + 0.5) * cell, y, originZ + (j + 0.5) * cell));
+                }
+            }
+        }
         for (int cx = cx0 + cursor[0]; cx <= cx1; cx++) {
             for (int cz = cz0; cz <= cz1; cz++) {
                 for (int cy = cy0; cy <= cy1; cy++) {
@@ -581,16 +602,17 @@ public final class RealmField {
     }
 
     public static double nullDepth(double x, double y, double z, long[] anchors) {
-        return clearSpurs(nullDepth(x, y, z), x, y, z, anchors);
+        return Math.max(RealmNullSpheres.depth(x, y, z), clearSpurs(nullBase(x, y, z), x, y, z, anchors));
     }
 
     public static double depthFrom(double base, double x, double y, double z, long[] anchors) {
+        double sphere = RealmNullSpheres.depth(x, y, z);
         if (base <= 0.0) {
-            return 0.0;
+            return sphere;
         }
         RealmProbe.Probe probe = RealmProbe.compute(x, y, z, anchors);
         double value = (probe.heat() - clearSpursWith(base, probe.spur())) * anchorMask(probe.distance());
-        return Math.max(0.0, -value);
+        return Math.max(sphere, -value);
     }
 
     private static double clearSpurs(double base, double x, double y, double z, long[] anchors) {
@@ -625,7 +647,9 @@ public final class RealmField {
 
     private static double valueFrom(RealmProbe.Probe probe, double x, double y, double z) {
         double nullDepth = clearSpursWith(nullBase(x, y, z), probe.spur());
-        return (probe.heat() - nullDepth) * anchorMask(probe.distance());
+        double value = (probe.heat() - nullDepth) * anchorMask(probe.distance());
+        double sphere = RealmNullSpheres.depth(x, y, z);
+        return sphere > 0.0 ? Math.min(value, -sphere) : value;
     }
 
     public static double depth(double x, double y, double z, long[] anchors) {
@@ -662,13 +686,13 @@ public final class RealmField {
     }
 
     public static boolean breaks(double x, double y, double z, long[] anchors) {
-        if (nullBase(x, y, z) < BREAK_DEPTH
-                || nullBase(x + BREAK_MARGIN, y, z) < BREAK_DEPTH
-                || nullBase(x - BREAK_MARGIN, y, z) < BREAK_DEPTH
-                || nullBase(x, y, z + BREAK_MARGIN) < BREAK_DEPTH
-                || nullBase(x, y, z - BREAK_MARGIN) < BREAK_DEPTH
-                || nullBase(x, y + BREAK_MARGIN_Y, z) < BREAK_DEPTH
-                || nullBase(x, y - BREAK_MARGIN_Y, z) < BREAK_DEPTH) {
+        if (nullDepth(x, y, z) < BREAK_DEPTH
+                || nullDepth(x + BREAK_MARGIN, y, z) < BREAK_DEPTH
+                || nullDepth(x - BREAK_MARGIN, y, z) < BREAK_DEPTH
+                || nullDepth(x, y, z + BREAK_MARGIN) < BREAK_DEPTH
+                || nullDepth(x, y, z - BREAK_MARGIN) < BREAK_DEPTH
+                || nullDepth(x, y + BREAK_MARGIN_Y, z) < BREAK_DEPTH
+                || nullDepth(x, y - BREAK_MARGIN_Y, z) < BREAK_DEPTH) {
             return false;
         }
         return depth(x, y, z, anchors) >= BREAK_DEPTH

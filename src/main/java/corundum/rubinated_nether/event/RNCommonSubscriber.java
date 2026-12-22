@@ -156,12 +156,32 @@ public class RNCommonSubscriber {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onWaystoneNullOffering(PlayerInteractEvent.RightClickBlock event) {
+        Player player = event.getEntity();
+        BlockPos pos = event.getPos();
+        ItemStack held = event.getItemStack();
+        if (!held.is(RNBlocks.NULL_ABSENCE.get().asItem())) return;
+        if (!(event.getLevel().getBlockState(pos).getBlock() instanceof WaystoneBlock)) return;
+        boolean inRealm = event.getLevel().isClientSide ? RealmFloat.isFloating(player) : RealmPresence.isIn(player);
+        if (!inRealm || player.isSpectator()
+                || !SextantItem.knows(player, GlobalPos.of(event.getLevel().dimension(), pos))
+                || corundum.rubinated_nether.utils.RealmNullSpheres.isCentre(pos)) return;
+        if (!event.getLevel().isClientSide && player.getServer() != null) {
+            corundum.rubinated_nether.utils.RealmNullSphereStore.add(player.getServer(), pos.immutable());
+            held.consume(1, player);
+        }
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onWaystonePortal(PlayerInteractEvent.RightClickBlock event) {
         Player player = event.getEntity();
         BlockPos pos = event.getPos();
         if (!(event.getLevel().getBlockState(pos).getBlock() instanceof WaystoneBlock)) return;
         GlobalPos waystone = GlobalPos.of(event.getLevel().dimension(), pos);
         if (!SextantItem.isBoundTo(event.getItemStack(), waystone) || player.isSecondaryUseActive()) return;
+        if (corundum.rubinated_nether.utils.RealmNullSpheres.isCentre(pos)) return;
         boolean inRealm = event.getLevel().isClientSide ? RealmFloat.isFloating(player) : RealmPresence.isIn(player);
         if (!event.getLevel().isClientSide && player instanceof ServerPlayer serverPlayer) {
             if (inRealm) {
@@ -415,6 +435,8 @@ public class RNCommonSubscriber {
                 (payload, ctx) -> ctx.enqueueWork(() -> RealmSeed.set(payload.seed())));
         registrar.playToClient(RealmClockPayload.TYPE, RealmClockPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> RealmClockClient.setOffset(payload.offset())));
+        registrar.playToClient(corundum.rubinated_nether.networking.NullSpheresPayload.TYPE, corundum.rubinated_nether.networking.NullSpheresPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> corundum.rubinated_nether.utils.RealmNullSpheres.set(payload.positions())));
         registrar.playToClient(RealmAnchorsPayload.TYPE, RealmAnchorsPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> RealmCompression.setAnchors(payload.positions())));
     }

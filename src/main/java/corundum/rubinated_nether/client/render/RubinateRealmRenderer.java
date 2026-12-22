@@ -1614,7 +1614,7 @@ public final class RubinateRealmRenderer {
 		}
 		for (BlockPos base : WAYSTONES) {
 			BlockState waystone = level.getBlockState(base);
-			if (!(waystone.getBlock() instanceof WaystoneBlock)) continue;
+			if (!(waystone.getBlock() instanceof WaystoneBlock) || corundum.rubinated_nether.utils.RealmNullSpheres.isCentre(base)) continue;
 			out.add(new Forced(RubinateEssenceBlock.waystoneState(essence, waystone.getValue(WaystoneBlock.RUBINATED)), base, LightTexture.FULL_BRIGHT));
 		}
 		return out;

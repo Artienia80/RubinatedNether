@@ -2,6 +2,7 @@ package corundum.rubinated_nether.utils;
 
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNBlocks;
+import corundum.rubinated_nether.networking.NullSpheresPayload;
 import corundum.rubinated_nether.networking.RealmAnchorsPayload;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
@@ -58,7 +59,8 @@ public final class RealmAnchors {
     public static void sync(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         Data data = data(level);
-        PacketDistributor.sendToPlayer(player, new RealmAnchorsPayload(data.entries.toLongArray()));
+        PacketDistributor.sendToPlayer(player, new NullSpheresPayload(RealmNullSpheres.centres()));
+        PacketDistributor.sendToPlayer(player, new RealmAnchorsPayload(data.positions()));
         SENT.put(player.getUUID(), stamp(level, data));
     }
 
@@ -76,7 +78,7 @@ public final class RealmAnchors {
 
     public static double nearestDistance(ServerLevel level, double x, double y, double z) {
         double best = Double.MAX_VALUE;
-        for (long key : data(level).entries) {
+        for (long key : data(level).positions()) {
             double dx = BlockPos.getX(key) + 0.5 - x;
             double dy = BlockPos.getY(key) + 0.5 - y;
             double dz = BlockPos.getZ(key) + 0.5 - z;
@@ -90,7 +92,7 @@ public final class RealmAnchors {
     }
 
     private static long stamp(ServerLevel level, Data data) {
-        return ((long) level.dimension().location().hashCode() << 32) | (data.version & 0xFFFFFFFFL);
+        return ((long) level.dimension().location().hashCode() << 32) | ((data.version + RealmNullSpheres.revision()) & 0xFFFFFFFFL);
     }
 
     private static Data data(ServerLevel level) {
@@ -133,11 +135,19 @@ public final class RealmAnchors {
         private int version;
         private long[] cached;
 
+        private int cachedRevision;
+
         private long[] positions() {
             long[] list = cached;
-            if (list == null) {
-                list = entries.toLongArray();
+            int revision = RealmNullSpheres.revision();
+            if (list == null || cachedRevision != revision) {
+                LongOpenHashSet live = new LongOpenHashSet(entries);
+                for (long centre : RealmNullSpheres.centres()) {
+                    live.remove(centre);
+                }
+                list = live.toLongArray();
                 cached = list;
+                cachedRevision = revision;
             }
             return list;
         }

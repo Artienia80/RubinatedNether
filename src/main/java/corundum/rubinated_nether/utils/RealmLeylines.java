@@ -704,6 +704,7 @@ public final class RealmLeylines {
             half[i] = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, width)) * 0.5;
         }
         RealmField.yieldLeylines(path[0], path[1], path[2], half);
+        RealmNullSpheres.push(path[0], path[1], path[2], half);
         for (int i = 0; i <= n; i++) {
             path[1][i] = fold(path[1][i]);
         }
@@ -1404,7 +1405,7 @@ public final class RealmLeylines {
     }
 
     public static double heat(double x, double y, double z, long[] anchors) {
-        return sample(x, y, z, anchors).heat();
+        return RealmNullSpheres.depth(x, y, z) > 0.0 ? 0.0 : sample(x, y, z, anchors).heat();
     }
 
     public static double away(double x, double y, double z) {
@@ -1412,6 +1413,10 @@ public final class RealmLeylines {
     }
 
     private static void accumulate(Edge e, double x, double y, double z, double[] acc) {
+        // A waystone's null sphere beats every leyline and spur: nothing of them reaches inside it
+        if (RealmNullSpheres.depth(x, y, z) > 0.0) {
+            return;
+        }
         if (x < e.minX - REACH || x > e.maxX + REACH || y < e.minY - REACH || y > e.maxY + REACH || z < e.minZ - REACH || z > e.maxZ + REACH) {
             return;
         }

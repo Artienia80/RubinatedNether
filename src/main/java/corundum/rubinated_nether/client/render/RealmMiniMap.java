@@ -318,6 +318,12 @@ public final class RealmMiniMap {
 				}
 				v.fieldLey[n] = (float) RealmCompression.leylineScale(r.heat[n]) * smoothstep(0.0F, 0.06F, value);
 				v.fieldNd[n] = Math.min(1.0F, Math.max(0.0F, -value));
+				// Applied last, so no leyline, spur or anchor can thin a waystone's null sphere
+				float sphere = (float) corundum.rubinated_nether.utils.RealmNullSpheres.depth(originX + (i + 0.5) * cell, y, z);
+				if (sphere > 0.0F) {
+					v.fieldLey[n] = 0.0F;
+					v.fieldNd[n] = Math.max(v.fieldNd[n], sphere);
+				}
 			}
 		}
 		v.fieldGen++;
