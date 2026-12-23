@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.TheEndPortalRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.Util;
@@ -233,6 +234,30 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 		for (int i = 0; i < 12; i += 3) {
 			consumer.addVertex(pose, vertices[i], vertices[i + 1], vertices[i + 2]);
 		}
+	}
+
+	public static void renderInterior(PoseStack poseStack, MultiBufferSource.BufferSource buffers, float[][] quads, Direction[] normals) {
+		boolean pack = ShaderHelper.isShaderPackInUse();
+		RenderType type = renderType();
+		VertexConsumer consumer = buffers.getBuffer(type);
+		PoseStack.Pose pose = poseStack.last();
+		float progress = pack ? portalProgress() : 0.0F;
+		for (int f = 0; f < quads.length; f++) {
+			float[] vertices = quads[f];
+			for (int i = 0; i < 4; i++) {
+				if (pack) {
+					consumer.addVertex(pose, vertices[i * 3], vertices[i * 3 + 1], vertices[i * 3 + 2])
+							.setColor(PACK_RED, PACK_GREEN, PACK_BLUE, 1.0F)
+							.setUv(PACK_UV[i][0] + progress, PACK_UV[i][1] + progress)
+							.setOverlay(OverlayTexture.NO_OVERLAY)
+							.setLight(LightTexture.FULL_BRIGHT)
+							.setNormal(pose, normals[f].getStepX(), normals[f].getStepY(), normals[f].getStepZ());
+				} else {
+					consumer.addVertex(pose.pose(), vertices[i * 3], vertices[i * 3 + 1], vertices[i * 3 + 2]);
+				}
+			}
+		}
+		buffers.endBatch(type);
 	}
 
 	public static void renderItem(PoseStack poseStack, MultiBufferSource bufferSource, ItemDisplayContext displayContext, RenderType forced, int packedLight, int packedOverlay) {

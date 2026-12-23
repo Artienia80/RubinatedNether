@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.blocks.RubinatedCofferBlock;
 import corundum.rubinated_nether.content.blocks.entities.CofferBlockEntity;
@@ -48,6 +49,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.model.IQuadTransformer;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fStack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -66,6 +68,21 @@ public final class AltarOverload {
     private static final float SHAKE_DEGREES = 0.6F;
     private static final float GLOW_SCALE = 1.002F;
     private static final int GLOW_RADIUS = 24;
+    private static final float INSET = 0.002F;
+    private static final float NEAR = 6.0F / 16.0F + INSET;
+    private static final float FAR = 10.0F / 16.0F - INSET;
+    private static final float FLOOR = 4.0F / 16.0F + INSET;
+    private static final float TOP = 14.0F / 16.0F;
+    private static final float[][] CAVITY = {
+            {NEAR, FLOOR, NEAR, NEAR, FLOOR, FAR, FAR, FLOOR, FAR, FAR, FLOOR, NEAR},
+            {NEAR, FLOOR, FAR, NEAR, FLOOR, NEAR, NEAR, TOP, NEAR, NEAR, TOP, FAR},
+            {FAR, FLOOR, NEAR, FAR, FLOOR, FAR, FAR, TOP, FAR, FAR, TOP, NEAR},
+            {NEAR, FLOOR, NEAR, FAR, FLOOR, NEAR, FAR, TOP, NEAR, NEAR, TOP, NEAR},
+            {FAR, FLOOR, FAR, NEAR, FLOOR, FAR, NEAR, TOP, FAR, FAR, TOP, FAR}
+    };
+    private static final Direction[] CAVITY_NORMALS = {
+            Direction.UP, Direction.EAST, Direction.WEST, Direction.SOUTH, Direction.NORTH
+    };
 
     private static final class Altar {
         float target;
@@ -264,6 +281,27 @@ public final class AltarOverload {
         RenderSystem.applyModelViewMatrix();
     }
 
+    private static void drawCavities(Minecraft mc, RenderLevelStageEvent event) {
+        Vec3 camera = event.getCamera().getPosition();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        Matrix4fStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        modelView.identity();
+        modelView.mul(event.getModelViewMatrix());
+        RenderSystem.applyModelViewMatrix();
+        PoseStack pose = new PoseStack();
+        for (Map.Entry<BlockPos, Altar> entry : ALTARS.entrySet()) {
+            BlockPos pos = entry.getKey();
+            if (!entry.getValue().tearing || !mc.level.getBlockState(pos).is(RNBlocks.RUBINATION_ALTAR.get())) continue;
+            pose.pushPose();
+            pose.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
+            PrimordialRubinateRenderer.renderInterior(pose, buffers, CAVITY, CAVITY_NORMALS);
+            pose.popPose();
+        }
+        modelView.popMatrix();
+        RenderSystem.applyModelViewMatrix();
+    }
+
     private static void rumble(Level level, BlockPos pos, long now) {
         RandomSource random = level.random;
         if (Math.floorMod(now, 30L) == 0L) {
@@ -354,6 +392,7 @@ public final class AltarOverload {
         RenderSystem.enableDepthTest();
         RenderSystem.disableBlend();
         drawGlows(Minecraft.getInstance(), event, partial);
+        drawCavities(Minecraft.getInstance(), event);
         drawParticles(Minecraft.getInstance(), event, partial);
         LIT_PARTICLES.clear();
     }
