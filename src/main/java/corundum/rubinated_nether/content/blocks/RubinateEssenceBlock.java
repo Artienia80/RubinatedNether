@@ -45,7 +45,9 @@ public class RubinateEssenceBlock extends Block implements LiquidBlockContainer,
     public enum Kind implements StringRepresentable {
         FLAME("flame", "block/rubinate_essence", 1, 0),
         WAYSTONE("waystone", "block/waystone_essence", 4, 1),
-        TRACKED_WAYSTONE("tracked_waystone", "block/waystone_essence", 4, 0);
+        TRACKED_WAYSTONE("tracked_waystone", "block/waystone_essence", 4, 0),
+        RUNESTONE_BOTTOM("runestone_bottom", "block/runestone_essence", 4, 0),
+        RUNESTONE_TOP("runestone_top", "block/runestone_essence", 4, 0);
 
         public static final int FRAME_TICKS = 10;
 

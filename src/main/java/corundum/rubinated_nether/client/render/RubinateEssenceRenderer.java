@@ -43,6 +43,10 @@ public class RubinateEssenceRenderer implements BlockEntityRenderer<RubinateEsse
 		}
 		float height = (sprite.getV1() - sprite.getV0()) / kind.strip();
 		float top = sprite.getV0() + height * kind.frameAt(gameTime);
+		if (kind == RubinateEssenceBlock.Kind.RUNESTONE_TOP || kind == RubinateEssenceBlock.Kind.RUNESTONE_BOTTOM) {
+			height /= 2.0F;
+			if (kind == RubinateEssenceBlock.Kind.RUNESTONE_BOTTOM) top += height;
+		}
 		return new Frame(sprite.getU0(), top, sprite.getU1(), top + height);
 	}
 

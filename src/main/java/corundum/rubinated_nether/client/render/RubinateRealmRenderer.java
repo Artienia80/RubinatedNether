@@ -1553,7 +1553,8 @@ public final class RubinateRealmRenderer {
 			BlockPos top = base.above();
 			BlockState state = level.getBlockState(top);
 			if (!(state.getBlock() instanceof RunestoneBlock) || state.getValue(RunestoneBlock.HALF) != DoubleBlockHalf.UPPER) continue;
-			out.add(new Forced(essence, top, LightTexture.FULL_BRIGHT));
+			out.add(new Forced(essence.setValue(RubinateEssenceBlock.KIND, RubinateEssenceBlock.Kind.RUNESTONE_BOTTOM), base, LightTexture.FULL_BRIGHT));
+			out.add(new Forced(essence.setValue(RubinateEssenceBlock.KIND, RubinateEssenceBlock.Kind.RUNESTONE_TOP), top, LightTexture.FULL_BRIGHT));
 		}
 		for (BlockPos base : WAYSTONES) {
 			BlockState waystone = level.getBlockState(base);

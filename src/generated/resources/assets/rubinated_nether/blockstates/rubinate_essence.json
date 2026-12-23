@@ -3,6 +3,12 @@
     "kind=flame": {
       "model": "rubinated_nether:block/rubinate_essence"
     },
+    "kind=runestone_bottom": {
+      "model": "rubinated_nether:block/rubinate_essence"
+    },
+    "kind=runestone_top": {
+      "model": "rubinated_nether:block/rubinate_essence"
+    },
     "kind=tracked_waystone": {
       "model": "rubinated_nether:block/waystone_essence"
     },
