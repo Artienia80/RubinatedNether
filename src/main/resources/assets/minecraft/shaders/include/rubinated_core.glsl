@@ -748,7 +748,7 @@ float nullShards(vec3 d, vec3 side, vec3 up, int layer) {
         }
         uint hp = pcg(h + 5u);
         vec3 o = q - c - (0.38 + 0.24 * (vec3(uvec3(hp, hp >> 10u, hp >> 20u) & 1023u) * (1.0 / 1023.0)));
-        float shape = abs(dot(o, side)) / 0.16 + abs(dot(o, up)) / 0.76;
+        float shape = (abs(dot(o, side)) + abs(dot(o, up))) / 0.17;
         float near = clamp(1.0 - abs(dot(o, d)) / 0.4, 0.0, 1.0);
         float pulse = sin(GameTime * PI * 300.0 + rnd(pcg(h + 9u)) * PI);
         v = max(v, clamp((1.0 - shape) * 3.0, 0.0, 1.0) * near * (0.15 + 0.85 * pulse * pulse));
@@ -756,9 +756,38 @@ float nullShards(vec3 d, vec3 side, vec3 up, int layer) {
     return v;
 }
 
+float nullMotes(vec3 d) {
+    float v = 0.0;
+    for (int layer = 0; layer < 1; layer++) {
+        float fall = 240.0 + 180.0 * float(layer);
+        vec3 q = d * (55.0 + 40.0 * float(layer)) + vec3(0.0, GameTime * fall, 0.0);
+        vec3 c = floor(q);
+        uint h = hash3(uint(int(c.x)), uint(int(mod(c.y, fall))), uint(int(c.z)), 1779033703u + uint(layer));
+        if (rnd(h) >= 0.18) {
+            continue;
+        }
+        uint hp = pcg(h + 5u);
+        vec3 j = 0.3 + 0.4 * (vec3(uvec3(hp, hp >> 10u, hp >> 20u) & 1023u) * (1.0 / 1023.0));
+        float al = clamp(1.0 - length(q - c - j) / 0.34, 0.0, 1.0);
+        v += al * (0.2 + 0.5 * rnd(pcg(h + 9u)));
+    }
+    return v;
+}
+
+float nullGlow(vec3 d, vec4 core) {
+    if (core.w <= 0.0) {
+        return 0.0;
+    }
+    float miss = length(core.xyz - d * max(dot(core.xyz, d), 0.0)) / 2.5;
+    float fall = max(1.0 - miss * miss, 0.0);
+    return fall * fall * sqrt(fall) * core.w;
+}
+
 vec3 nullThings(vec3 d, float broken) {
     float n = 0.0;
+    float glow = 0.0;
     for (int i = 0; i < 4; i++) {
+        glow += nullGlow(d, NullCoresA[i]) + nullGlow(d, NullCoresB[i]);
         n = max(n, max(nullCore(d, NullCoresA[i]), nullCore(d, NullCoresB[i])));
     }
     if (n <= 0.0 || broken >= 7.0) {
@@ -772,7 +801,7 @@ vec3 nullThings(vec3 d, float broken) {
     side = dot(side, side) > 1.0e-6 ? normalize(side) : vec3(1.0, 0.0, 0.0);
     vec3 up = cross(side, d);
     float shards = NO_DOTS ? 0.0 : (nullShards(d, side, up, 0) + 0.6 * nullShards(d, side, up, 1)) * RV_DOT;
-    return (NULL_BASE * RV_BG + NULL_DEEP * smoke + NULL_PURPLE * (shards * 1.4)) * n;
+    return (NULL_BASE * RV_BG + NULL_DEEP * smoke + NULL_PURPLE * (shards * 1.4 + (NO_DOTS ? 0.0 : nullMotes(d) * (0.25 + 0.75 * smoke) * RV_DOT))) * n + vec3(0.50, 0.18, 0.85) * (0.35 * glow);
 }
 
 vec3 rubinatedBackground(vec3 d) {

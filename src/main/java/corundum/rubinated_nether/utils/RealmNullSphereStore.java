@@ -27,6 +27,14 @@ public final class RealmNullSphereStore {
         }
     }
 
+    public static void remove(MinecraftServer server, BlockPos pos) {
+        Data data = data(server);
+        if (data.entries.remove(pos.asLong())) {
+            data.setDirty();
+            RealmNullSpheres.set(data.entries.toLongArray());
+        }
+    }
+
     private static Data data(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(Data.FACTORY, STORAGE);
     }

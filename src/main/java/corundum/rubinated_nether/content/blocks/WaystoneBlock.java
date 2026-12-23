@@ -6,6 +6,8 @@ import corundum.rubinated_nether.content.RNDataComponents;
 import corundum.rubinated_nether.content.RNRarity;
 import corundum.rubinated_nether.content.blocks.entities.WaystoneBlockEntity;
 import corundum.rubinated_nether.utils.RealmAnchors;
+import corundum.rubinated_nether.utils.RealmNullSpheres;
+import corundum.rubinated_nether.utils.RealmNullSphereStore;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -14,6 +16,7 @@ import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -41,11 +44,12 @@ import org.jetbrains.annotations.Nullable;
 public class WaystoneBlock extends Block implements EntityBlock {
 	public static final MapCodec<WaystoneBlock> CODEC = simpleCodec(WaystoneBlock::new);
 	public static final BooleanProperty RUBINATED = BooleanProperty.create("rubinated");
+	public static final BooleanProperty NULLED = BooleanProperty.create("nulled");
 	public static final int RUBINATED_MODEL_VALUE = 1;
 
 	public WaystoneBlock(Properties properties) {
 		super(properties);
-		this.registerDefaultState(this.stateDefinition.any().setValue(RUBINATED, false));
+		this.registerDefaultState(this.stateDefinition.any().setValue(RUBINATED, false).setValue(NULLED, false));
 	}
 
 	public static ItemStack rubinatedStack() {
@@ -69,6 +73,13 @@ public class WaystoneBlock extends Block implements EntityBlock {
 		if (name != null) {
 			stack.set(DataComponents.CUSTOM_NAME, name);
 		}
+		return stack;
+	}
+
+	public static ItemStack nulledStack(@Nullable Component name) {
+		ItemStack stack = stackOf(false, name);
+		stack.set(DataComponents.RARITY, RNRarity.RUBINATED_NETHER_NULLED.get());
+		stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(2));
 		return stack;
 	}
 
@@ -132,6 +143,9 @@ public class WaystoneBlock extends Block implements EntityBlock {
 
 	@Override
 	public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
+		if (state.getValue(NULLED)) {
+			return nulledStack(nameAt(level, pos));
+		}
 		return stackOf(state.getValue(RUBINATED), nameAt(level, pos), iconAt(level, pos));
 	}
 
@@ -178,6 +192,7 @@ public class WaystoneBlock extends Block implements EntityBlock {
 		if (!state.is(oldState.getBlock()) && level instanceof ServerLevel serverLevel) {
 			WaystoneChunkLoader.load(serverLevel, pos);
 			RealmAnchors.register(level, pos);
+			serverLevel.scheduleTick(pos, this, 1);
 		}
 	}
 
@@ -187,6 +202,21 @@ public class WaystoneBlock extends Block implements EntityBlock {
 		if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
 			WaystoneChunkLoader.unload(serverLevel, pos);
 			RealmAnchors.unregister(level, pos);
+			if (state.getValue(NULLED)) {
+				RealmNullSphereStore.remove(serverLevel.getServer(), pos);
+			}
+		}
+	}
+
+	@Override
+	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+		markNulled(level, pos);
+	}
+
+	public static void markNulled(ServerLevel level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		if (state.getBlock() instanceof WaystoneBlock && !state.getValue(NULLED) && RealmNullSpheres.isCentre(pos)) {
+			level.setBlock(pos, state.setValue(NULLED, true).setValue(RUBINATED, false), 3);
 		}
 	}
 
@@ -197,6 +227,6 @@ public class WaystoneBlock extends Block implements EntityBlock {
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(RUBINATED);
+		builder.add(RUBINATED, NULLED);
 	}
 }

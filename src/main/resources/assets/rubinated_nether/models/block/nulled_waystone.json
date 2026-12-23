@@ -1,0 +1,42 @@
+{
+  "parent": "minecraft:block/block",
+  "gui_light": "side",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "end": "rubinated_nether:block/nulled_waystone_top",
+    "side": "rubinated_nether:block/nulled_waystone_side",
+    "end_e": "rubinated_nether:block/nulled_waystone_top_e",
+    "side_e": "rubinated_nether:block/nulled_waystone_side_e",
+    "particle": "#side"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "down": {"texture": "#end", "cullface": "down"},
+        "up": {"texture": "#end", "cullface": "up"},
+        "north": {"texture": "#side", "cullface": "north"},
+        "south": {"texture": "#side", "cullface": "south"},
+        "west": {"texture": "#side", "cullface": "west"},
+        "east": {"texture": "#side", "cullface": "east"}
+      }
+    },
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "down": {"texture": "#end_e"},
+        "up": {"texture": "#end_e"},
+        "north": {"texture": "#side_e"},
+        "south": {"texture": "#side_e"},
+        "west": {"texture": "#side_e"},
+        "east": {"texture": "#side_e"}
+      },
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    }
+  ]
+}

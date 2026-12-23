@@ -6,6 +6,12 @@
         "custom_model_data": 1
       },
       "model": "rubinated_nether:block/rubinated_waystone"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "rubinated_nether:block/nulled_waystone"
     }
   ]
 }

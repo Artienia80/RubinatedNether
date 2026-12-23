@@ -164,10 +164,16 @@ public class RNCommonSubscriber {
         if (!(event.getLevel().getBlockState(pos).getBlock() instanceof WaystoneBlock)) return;
         boolean inRealm = event.getLevel().isClientSide ? RealmFloat.isFloating(player) : RealmPresence.isIn(player);
         if (!inRealm || player.isSpectator()
-                || !SextantItem.knows(player, GlobalPos.of(event.getLevel().dimension(), pos))
                 || corundum.rubinated_nether.utils.RealmNullSpheres.isCentre(pos)) return;
         if (!event.getLevel().isClientSide && player.getServer() != null) {
             corundum.rubinated_nether.utils.RealmNullSphereStore.add(player.getServer(), pos.immutable());
+            WaystoneBlock.markNulled((net.minecraft.server.level.ServerLevel) event.getLevel(), pos);
+            for (ServerPlayer online : player.getServer().getPlayerList().getPlayers()) {
+                for (int i = 0; i < online.getInventory().getContainerSize(); i++) {
+                    ItemStack stack = online.getInventory().getItem(i);
+                    if (stack.getItem() instanceof SextantItem) SextantItem.unbindNulled(player.getServer(), stack);
+                }
+            }
             held.consume(1, player);
         }
         event.setCancellationResult(InteractionResult.SUCCESS);

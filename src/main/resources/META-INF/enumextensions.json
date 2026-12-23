@@ -1,6 +1,15 @@
 {
   "entries": [
     {
+      "enum": "net/minecraft/world/item/Rarity",
+      "name": "RUBINATED_NETHER_NULLED",
+      "constructor": "(ILjava/lang/String;Ljava/util/function/UnaryOperator;)V",
+      "parameters": {
+        "class": "corundum/rubinated_nether/content/RNEnumExtensions",
+        "field": "NULLED_RARITY_ENUM_PROXY"
+      }
+    },
+    {
       "enum": "net/minecraft/world/inventory/RecipeBookType",
       "name": "RUBINATED_NETHER_FREEZER",
       "constructor": "()V",

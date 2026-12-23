@@ -1,5 +1,6 @@
 package corundum.rubinated_nether.misc;
 
+import corundum.rubinated_nether.utils.RubinatedText;
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.client.render.RealmImmunity;
 import corundum.rubinated_nether.client.render.RubinateRealmRenderer;
@@ -40,10 +41,25 @@ public enum RubinatedNameProvider implements IBlockComponentProvider {
             stack = accessor.getBlock().asItem().getDefaultInstance();
         }
         var state = accessor.getBlockState();
+        if (state.getBlock() instanceof WaystoneBlock && state.getValue(WaystoneBlock.NULLED)) {
+            Component custom = WaystoneBlock.nameAt(accessor.getLevel(), accessor.getPosition());
+            String plain = custom != null ? custom.getString() : state.getBlock().getName().getString();
+            MutableComponent nulled = RubinatedTextRenderer.useRubinatedLang() ? RubinatedText.applyRubin(plain) : Component.literal(plain);
+            tooltip.replace(JadeIds.CORE_OBJECT_NAME, nulled.withStyle(RNRarity.RUBINATED_NETHER_NULLED.get().getStyleModifier()));
+            return;
+        }
         if (state.getBlock() instanceof WaystoneBlock && WaystoneNameProvider.showsName(accessor)) {
             return;
         }
         boolean realm = RubinateRealmRenderer.isActive();
+        if (realm && state.getBlock() instanceof RunestoneBlock) {
+            String runestone = tooltip.getMessage(JadeIds.CORE_OBJECT_NAME);
+            if (!runestone.isBlank()) {
+                tooltip.replace(JadeIds.CORE_OBJECT_NAME, RubinatedText.applyRubin(runestone)
+                        .withStyle(RNRarity.RUBINATED_NETHER_RUBY.get().getStyleModifier()));
+            }
+            return;
+        }
         boolean immune = realm && RealmImmunity.isBlockImmune(state);
         if (realm && !immune) {
             return;
@@ -74,11 +90,19 @@ public enum RubinatedNameProvider implements IBlockComponentProvider {
 
     @Override
     public IElement getIcon(BlockAccessor accessor, IPluginConfig config, IElement currentIcon) {
+        if (accessor.getBlock() instanceof WaystoneBlock && accessor.getBlockState().getValue(WaystoneBlock.NULLED)) {
+            return RubinateRealmRenderer.isActive()
+                    ? RunestoneIconElement.waystoneAbsence()
+                    : IElementHelper.get().item(WaystoneBlock.nulledStack(null));
+        }
         if (accessor.getBlock() instanceof WaystoneBlock) {
             Item custom = WaystoneBlock.iconAt(accessor.getLevel(), accessor.getPosition());
             if (custom != null && WaystoneNameProvider.visible(accessor)) {
                 return IElementHelper.get().item(WaystoneBlock.displayStackOf(accessor.getBlockState().getValue(WaystoneBlock.RUBINATED), null, custom));
             }
+        }
+        if (RubinateRealmRenderer.isActive() && accessor.getBlock() instanceof RunestoneBlock) {
+            return RunestoneIconElement.runestone();
         }
         if (RubinateRealmRenderer.isActive() && accessor.getBlock() instanceof WaystoneBlock) {
             ItemStack essence = RNBlocks.RUBINATE_ESSENCE.get().asItem().getDefaultInstance();

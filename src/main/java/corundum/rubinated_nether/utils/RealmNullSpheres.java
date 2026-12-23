@@ -1,13 +1,13 @@
 package corundum.rubinated_nether.utils;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 
 import java.util.Arrays;
 
 public final class RealmNullSpheres {
-    public static final double RADIUS = 32.0;
-    private static final double PLATEAU = 6.0;
+    public static final double CORE = 60.0;
+    private static final double RAMP = RealmField.RAMP_BASE + RealmField.RAMP_SCALE * CORE;
+    public static final double RADIUS = CORE + RAMP;
     private static final double LEYLINE_REACH = 1.8;
     private static volatile long[] centres = new long[0];
     private static volatile int revision;
@@ -44,14 +44,13 @@ public final class RealmNullSpheres {
         double best = 0.0;
         for (long key : centres) {
             double dx = x - BlockPos.getX(key) - 0.5;
-            double dy = y - BlockPos.getY(key) - 0.5;
+            double dy = (y - BlockPos.getY(key) - 0.5) * RealmField.NULL_FLATTEN;
             double dz = z - BlockPos.getZ(key) - 0.5;
             double sq = dx * dx + dy * dy + dz * dz;
             if (sq >= RADIUS * RADIUS) {
                 continue;
             }
-            double t = Mth.clamp(1.0 - (Math.sqrt(sq) - PLATEAU) / (RADIUS - PLATEAU), 0.0, 1.0);
-            best = Math.max(best, t * t * (2.0 - t));
+            best = Math.max(best, RealmField.falloff(Math.sqrt(sq), CORE, RAMP));
         }
         return best;
     }
@@ -69,7 +68,7 @@ public final class RealmNullSpheres {
                 double dx = xs[i] - cx;
                 double dy = ys[i] - cy;
                 double dz = zs[i] - cz;
-                double clear = RADIUS + half[i] * 0.5 + 6.0;
+                double clear = CORE + half[i] * 0.5 + 6.0;
                 double reach = clear * LEYLINE_REACH;
                 double sq = dx * dx + dy * dy + dz * dz;
                 if (sq >= reach * reach) {

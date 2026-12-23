@@ -5,6 +5,7 @@ import corundum.rubinated_nether.content.RNRarity;
 import corundum.rubinated_nether.content.blocks.WaystoneBlock;
 import corundum.rubinated_nether.content.blocks.WaystoneChunkLoader;
 import corundum.rubinated_nether.utils.RNAdvancementAwards;
+import corundum.rubinated_nether.utils.RealmNullSpheres;
 import corundum.rubinated_nether.utils.SextantJourney;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -124,6 +125,9 @@ public class SextantItem extends BundleItem {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
+        if (RealmNullSpheres.isCentre(pos)) {
+            return InteractionResult.FAIL;
+        }
         ServerLevel serverLevel = (ServerLevel) level;
         ItemStack stack = context.getItemInHand();
         SextantData old = dataOf(stack);
@@ -197,12 +201,21 @@ public class SextantItem extends BundleItem {
         player.displayClientMessage(Component.literal(data.tracking() ? "Tracking " : "Bound to ").append(shown), true);
     }
 
+    public static void unbindNulled(MinecraftServer server, ItemStack stack) {
+        validate(server, stack);
+    }
+
     private static void validate(MinecraftServer server, ItemStack stack) {
         SextantData original = dataOf(stack);
         SextantData data = original;
         for (int i = data.bound().size() - 1; i >= 0; i--) {
             GlobalPos bound = data.bound().get(i);
             ServerLevel target = server.getLevel(bound.dimension());
+            if (RealmNullSpheres.isCentre(bound.pos())) {
+                if (target != null) WaystoneBlock.markNulled(target, bound.pos());
+                data = data.without(i);
+                continue;
+            }
             if (target == null) {
                 continue;
             }

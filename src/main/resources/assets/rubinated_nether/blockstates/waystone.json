@@ -1,10 +1,16 @@
 {
   "variants": {
-    "rubinated=false": {
+    "nulled=false,rubinated=false": {
       "model": "rubinated_nether:block/waystone"
     },
-    "rubinated=true": {
+    "nulled=false,rubinated=true": {
       "model": "rubinated_nether:block/rubinated_waystone"
+    },
+    "nulled=true,rubinated=false": {
+      "model": "rubinated_nether:block/nulled_waystone"
+    },
+    "nulled=true,rubinated=true": {
+      "model": "rubinated_nether:block/nulled_waystone"
     }
   }
 }

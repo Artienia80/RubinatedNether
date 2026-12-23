@@ -249,7 +249,7 @@ public final class RealmField {
         return PLATEAU_MIN + (PLATEAU_MAX - PLATEAU_MIN) * size;
     }
 
-    private static double falloff(double dist, double core, double ramp) {
+    static double falloff(double dist, double core, double ramp) {
         double inner = plateau(core);
         if (dist <= inner) {
             return 1.0;
@@ -332,7 +332,7 @@ public final class RealmField {
             double reach = range + RealmNullSpheres.RADIUS;
             if (centre.distanceToSqr(x, y, z) <= reach * reach) {
                 // The flipped top bit keeps a sphere's id clear of the blob cell ids
-                out.add(new Absence(centre, RealmNullSpheres.RADIUS, key ^ Long.MIN_VALUE));
+                out.add(new Absence(centre, RealmNullSpheres.CORE, key ^ Long.MIN_VALUE));
             }
         }
         return out;
@@ -345,6 +345,7 @@ public final class RealmField {
     /** The first absence the sight line from eye to end passes through, or null. size is the width of its hit box. */
     public static Absence aimed(List<Absence> absences, Vec3 eye, Vec3 end, double size) {
         for (Absence absence : absences) {
+            if (RealmNullSpheres.isCentre(BlockPos.containing(absence.centre()))) continue;
             AABB box = AABB.ofSize(absence.centre(), size, size, size);
             if (box.contains(eye) || box.clip(eye, end).isPresent()) {
                 return absence;

@@ -12,4 +12,5 @@ import net.neoforged.fml.common.asm.enumextension.NetworkedEnum;
 @NamedEnum(1)
 public class RNRarity {
 	public static final Supplier<Rarity> RUBINATED_NETHER_RUBY = Suppliers.memoize(() -> Rarity.valueOf("RUBINATED_NETHER_RUBY"));
+	public static final Supplier<Rarity> RUBINATED_NETHER_NULLED = Suppliers.memoize(() -> Rarity.valueOf("RUBINATED_NETHER_NULLED"));
 }

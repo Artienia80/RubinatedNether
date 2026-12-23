@@ -79,6 +79,10 @@ public final class RealmAbsences {
     }
 
     static float reveal(RealmField.Absence absence, Vec3 camera) {
+        if (corundum.rubinated_nether.utils.RealmNullSpheres.isCentre(net.minecraft.core.BlockPos.containing(absence.centre()))) {
+            double sphere = corundum.rubinated_nether.utils.RealmNullSpheres.RADIUS;
+            return (float) Mth.smoothstep(Mth.clamp((sphere - absence.centre().distanceTo(camera)) / (sphere * 0.25), 0.0, 1.0));
+        }
         double near = Mth.clamp(absence.core() * 0.15, 3.0, 12.0);
         double edge = Math.max(absence.core() * 0.6, near * 2.5);
         double inside = (edge - absence.centre().distanceTo(camera)) / (edge - near);

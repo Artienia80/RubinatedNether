@@ -1558,8 +1558,11 @@ public final class RubinateRealmRenderer {
 		}
 		for (BlockPos base : WAYSTONES) {
 			BlockState waystone = level.getBlockState(base);
-			if (!(waystone.getBlock() instanceof WaystoneBlock) || corundum.rubinated_nether.utils.RealmNullSpheres.isCentre(base)) continue;
-			out.add(new Forced(RubinateEssenceBlock.waystoneState(essence, waystone.getValue(WaystoneBlock.RUBINATED)), base, LightTexture.FULL_BRIGHT));
+			if (!(waystone.getBlock() instanceof WaystoneBlock)) continue;
+			BlockState shown = corundum.rubinated_nether.utils.RealmNullSpheres.isCentre(base)
+					? essence.setValue(RubinateEssenceBlock.KIND, RubinateEssenceBlock.Kind.WAYSTONE_ABSENCE)
+					: RubinateEssenceBlock.waystoneState(essence, waystone.getValue(WaystoneBlock.RUBINATED));
+			out.add(new Forced(shown, base, LightTexture.FULL_BRIGHT));
 		}
 		return out;
 	}
@@ -1761,40 +1764,6 @@ public final class RubinateRealmRenderer {
 		BufferUploader.drawWithShader(mesh);
 		RenderSystem.enableCull();
 	}
-	private static final float NULL_GLOW_RADIUS = 2.5F;
-	private static ShaderInstance glowShader;
-	public static void setGlowShader(ShaderInstance instance) {
-		glowShader = instance;
-	}
-	private static void drawNullGlow(View view, List<RealmField.Absence> absences) {
-		if (absences.isEmpty() || glowShader == null) return;
-		Vec3 camera = view.camera();
-		glowShader.safeGetUniform("InverseProjection").set(new Matrix4f(view.projection()).invert());
-		glowShader.safeGetUniform("InverseView").set(new Matrix4f(view.modelView()).invert());
-		RenderSystem.enableBlend();
-		RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
-		RenderSystem.disableDepthTest();
-		RenderSystem.depthMask(false);
-		RenderSystem.disableCull();
-		RenderSystem.setShader(() -> glowShader);
-		for (RealmField.Absence absence : absences) {
-			Vec3 centre = absence.centre().subtract(camera);
-			glowShader.safeGetUniform("Centre").set((float) centre.x, (float) centre.y, (float) centre.z);
-			glowShader.safeGetUniform("Radius").set(NULL_GLOW_RADIUS);
-			glowShader.safeGetUniform("Reveal").set(RealmAbsences.reveal(absence, camera));
-			BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-			builder.addVertex(-1.0F, -1.0F, 0.0F);
-			builder.addVertex(1.0F, -1.0F, 0.0F);
-			builder.addVertex(1.0F, 1.0F, 0.0F);
-			builder.addVertex(-1.0F, 1.0F, 0.0F);
-			BufferUploader.drawWithShader(builder.buildOrThrow());
-		}
-		RenderSystem.defaultBlendFunc();
-		RenderSystem.disableBlend();
-		RenderSystem.enableDepthTest();
-		RenderSystem.depthMask(true);
-		RenderSystem.enableCull();
-	}
 	private static void drawAbsences(View view, List<RealmField.Absence> absences) {
 		if (absences.isEmpty()) return;
 		Vec3 camera = view.camera();
@@ -1804,15 +1773,22 @@ public final class RubinateRealmRenderer {
 		float half = RubinateEssenceRenderer.HALF_WIDTH;
 		for (RealmField.Absence absence : absences) {
 			Vec3 centre = absence.centre();
+			boolean nulled = corundum.rubinated_nether.utils.RealmNullSpheres.isCentre(BlockPos.containing(centre));
+			double distance = centre.distanceTo(camera);
+			if (nulled && distance < 6.0) continue;
 			float reveal = RealmAbsences.reveal(absence, camera);
+			float size = nulled ? half * (float) Math.max(1.0, distance / 16.0) : half;
+			RubinateEssenceRenderer.Frame frame = nulled
+					? RubinateEssenceRenderer.frame(RNBlocks.RUBINATE_ESSENCE.get().defaultBlockState().setValue(RubinateEssenceBlock.KIND, RubinateEssenceBlock.Kind.WAYSTONE_ABSENCE), Minecraft.getInstance().level.getGameTime())
+					: new RubinateEssenceRenderer.Frame(sprite.getU0(), sprite.getV0(), sprite.getU1(), sprite.getV1());
 			stack.pushPose();
 			stack.translate(centre.x - camera.x, centre.y - camera.y, centre.z - camera.z);
 			stack.mulPose(Axis.YP.rotation((float) Math.atan2(camera.x - centre.x, camera.z - centre.z)));
 			PoseStack.Pose pose = stack.last();
-			builder.addVertex(pose, -half, -half, 0.0F).setUv(sprite.getU0(), sprite.getV1()).setColor(1.0F, 1.0F, 1.0F, reveal);
-			builder.addVertex(pose, half, -half, 0.0F).setUv(sprite.getU1(), sprite.getV1()).setColor(1.0F, 1.0F, 1.0F, reveal);
-			builder.addVertex(pose, half, half, 0.0F).setUv(sprite.getU1(), sprite.getV0()).setColor(1.0F, 1.0F, 1.0F, reveal);
-			builder.addVertex(pose, -half, half, 0.0F).setUv(sprite.getU0(), sprite.getV0()).setColor(1.0F, 1.0F, 1.0F, reveal);
+			builder.addVertex(pose, -size, -size, 0.0F).setUv(frame.u0(), frame.v1()).setColor(1.0F, 1.0F, 1.0F, reveal);
+			builder.addVertex(pose, size, -size, 0.0F).setUv(frame.u1(), frame.v1()).setColor(1.0F, 1.0F, 1.0F, reveal);
+			builder.addVertex(pose, size, size, 0.0F).setUv(frame.u1(), frame.v0()).setColor(1.0F, 1.0F, 1.0F, reveal);
+			builder.addVertex(pose, -size, size, 0.0F).setUv(frame.u0(), frame.v0()).setColor(1.0F, 1.0F, 1.0F, reveal);
 			stack.popPose();
 		}
 		RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
@@ -1822,7 +1798,8 @@ public final class RubinateRealmRenderer {
 		RenderSystem.disableCull();
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
-		BufferUploader.drawWithShader(builder.buildOrThrow());
+		var mesh = builder.build();
+		if (mesh != null) BufferUploader.drawWithShader(mesh);
 		RenderSystem.disableBlend();
 		RenderSystem.depthFunc(GL11.GL_LEQUAL);
 		RenderSystem.enableCull();
@@ -2038,7 +2015,6 @@ public final class RubinateRealmRenderer {
 		if (!translucentPass) {
 			drawAltarItems(level, view, altars);
 			drawEssences(level, view, entries);
-			drawNullGlow(view, absences);
 			drawAbsences(view, absences);
 		}
 

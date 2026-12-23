@@ -68,7 +68,7 @@ public class RNBlockStates extends BlockStateProvider {
 		this.getVariantBuilder(RNBlocks.RUBINATE_ESSENCE.get()).forAllStates(state -> {
 			RubinateEssenceBlock.Kind kind = state.getValue(RubinateEssenceBlock.KIND);
 			String model = switch (kind) {
-				case FLAME, RUNESTONE_BOTTOM, RUNESTONE_TOP -> "rubinate_essence";
+				case FLAME, RUNESTONE_BOTTOM, RUNESTONE_TOP, WAYSTONE_ABSENCE -> "rubinate_essence";
 				case WAYSTONE, TRACKED_WAYSTONE -> "waystone_essence";
 			};
 			return ConfiguredModel.builder().modelFile(this.essenceModel(model, model.equals("waystone_essence") ? 4 : 16)).build();

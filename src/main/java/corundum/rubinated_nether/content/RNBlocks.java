@@ -112,7 +112,7 @@ public class RNBlocks {
 			RNRarity.RUBINATED_NETHER_RUBY.get()
 	);
 
-	public static final DeferredBlock<NullAbsenceBlock> NULL_ABSENCE = registerBlockAndItem(
+	public static final DeferredBlock<NullAbsenceBlock> NULL_ABSENCE = registerBlockAndItemWithRarity(
 			"null_absence",
 			() -> new NullAbsenceBlock(
 					Block.Properties.of()
@@ -120,7 +120,8 @@ public class RNBlocks {
 							.noCollission()
 							.noOcclusion()
 							.instabreak()
-			)
+			),
+			RNRarity.RUBINATED_NETHER_NULLED.get()
 	);
 
 	public static final DeferredBlock<RotatedPillarBlock> MOLTEN_RUBY_BLOCK = registerBlockAndItem(

@@ -1,5 +1,7 @@
 package corundum.rubinated_nether.content;
 
+import net.minecraft.network.chat.Style;
+import java.util.function.UnaryOperator;
 import net.minecraft.ChatFormatting;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -27,5 +29,9 @@ public class RNEnumExtensions {
 
 	public static final EnumProxy<Rarity> RUBY_RARITY_ENUM_PROXY = new EnumProxy<>(
 			Rarity.class, 444, "rubinated_nether:ruby", ChatFormatting.DARK_RED
+	);
+
+	public static final EnumProxy<Rarity> NULLED_RARITY_ENUM_PROXY = new EnumProxy<>(
+			Rarity.class, 445, "rubinated_nether:nulled", (UnaryOperator<Style>) style -> style.withColor(0x962DEE)
 	);
 }

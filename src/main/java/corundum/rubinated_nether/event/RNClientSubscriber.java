@@ -287,14 +287,6 @@ public class RNClientSubscriber {
         event.registerShader(
                 new net.minecraft.client.renderer.ShaderInstance(
                         event.getResourceProvider(),
-                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "null_glow"),
-                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
-                ),
-                RubinateRealmRenderer::setGlowShader
-        );
-        event.registerShader(
-                new net.minecraft.client.renderer.ShaderInstance(
-                        event.getResourceProvider(),
                         ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "realm_veil"),
                         com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
                 ),

@@ -216,7 +216,8 @@ public class RubinatedTextRenderer {
     public static boolean isRubinated(ItemStack stack) {
         if (stack.isEmpty()) return false;
         Rarity rarity = stack.getOrDefault(DataComponents.RARITY, Rarity.COMMON);
-        return rarity.equals(RNRarity.RUBINATED_NETHER_RUBY.get());
+        return rarity.equals(RNRarity.RUBINATED_NETHER_RUBY.get())
+                || rarity.equals(RNRarity.RUBINATED_NETHER_NULLED.get());
     }
 
     public static MutableComponent restyleWithEnglishName(Component component, ItemStack stack) {
