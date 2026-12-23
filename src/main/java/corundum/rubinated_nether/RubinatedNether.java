@@ -250,6 +250,7 @@ public class RubinatedNether {
         FeatureLocateCommand.register(event.getDispatcher());
         RealmFieldCommand.register(event.getDispatcher());
         RealmCommand.register(event.getDispatcher());
+        corundum.rubinated_nether.content.commands.SanityCommand.register(event.getDispatcher());
     }
 
     public static ResourceLocation id(String s) {

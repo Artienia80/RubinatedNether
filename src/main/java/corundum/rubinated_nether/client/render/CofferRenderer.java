@@ -21,6 +21,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BrightnessCombiner;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
@@ -62,6 +63,14 @@ public class CofferRenderer implements BlockEntityRenderer<CofferBlockEntity> {
     @Override
     public void render(CofferBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource multiBufferSource, int packedLight, int packedOverlay) {
         if (RubinateRealmRenderer.isWorldBlockEntityHidden(blockEntity)) return;
+        this.draw(blockEntity, partialTick, poseStack, multiBufferSource, packedLight, packedOverlay, false);
+    }
+
+    void renderGlow(CofferBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource multiBufferSource) {
+        this.draw(blockEntity, partialTick, poseStack, multiBufferSource, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, true);
+    }
+
+    private void draw(CofferBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource multiBufferSource, int packedLight, int packedOverlay, boolean glowOnly) {
         Level level = blockEntity.getLevel();
         boolean flag = level != null;
 
@@ -75,7 +84,6 @@ public class CofferRenderer implements BlockEntityRenderer<CofferBlockEntity> {
             poseStack.translate(-0.5F, -0.5F, -0.5F);
 
             ResourceLocation texture = var12 instanceof RubinatedCofferBlock ? RUBINATED_COFFER_TEXTURE : COFFER_TEXTURE;
-            VertexConsumer vertexconsumer = multiBufferSource.getBuffer(RenderType.entityCutout(texture));
             DoubleBlockCombiner.NeighborCombineResult<? extends ChestBlockEntity> neighborcombineresult;
             neighborcombineresult = abstractchestblock.combine(blockstate, level, blockEntity.getBlockPos(), true);
             float f1 = neighborcombineresult.apply(ChestBlock.opennessCombiner(blockEntity)).get(partialTick);
@@ -83,10 +91,15 @@ public class CofferRenderer implements BlockEntityRenderer<CofferBlockEntity> {
             f1 = 1.0F - f1 * f1 * f1;
             int i = ((Int2IntFunction) neighborcombineresult.apply(new BrightnessCombiner())).applyAsInt(packedLight);
 
-            this.render(poseStack, vertexconsumer, this.lid, this.bottom, f1, i, packedOverlay);
+            if (!glowOnly) {
+                VertexConsumer vertexconsumer = multiBufferSource.getBuffer(RenderType.entityCutout(texture));
+                this.render(poseStack, vertexconsumer, this.lid, this.bottom, f1, i, packedOverlay);
+            }
 
             if (var12 instanceof RubinatedCofferBlock) {
-                VertexConsumer glow = multiBufferSource.getBuffer(RenderType.entityCutout(RUBINATED_COFFER_EMISSIVE_TEXTURE));
+                VertexConsumer glow = multiBufferSource.getBuffer(glowOnly
+                        ? RenderType.eyes(RUBINATED_COFFER_EMISSIVE_TEXTURE)
+                        : RenderType.entityCutout(RUBINATED_COFFER_EMISSIVE_TEXTURE));
                 this.render(poseStack, glow, this.lid, this.bottom, f1, LightTexture.FULL_BRIGHT, packedOverlay);
             }
 
