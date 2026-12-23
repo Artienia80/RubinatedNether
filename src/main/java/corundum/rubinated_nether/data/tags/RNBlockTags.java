@@ -760,6 +760,19 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.POLISHED_SHRINE_STONE_WALL.get()
 		);
 
+		this.tag(RNTags.Blocks.OVERLOAD_GLOWING).add(
+				RNBlocks.RUBINATED_CHISELED_SHRINE_STONE_BRICKS.get(),
+				RNBlocks.RUBINATED_SHRINE_STONE_BRICKS.get(),
+				RNBlocks.RUBINATED_SHRINE_STONE_TILES.get(),
+				RNBlocks.RUBINATED_SHRINE_STONE_PILLAR.get(),
+				RNBlocks.RUBINATED_SHRINE_STONE_COFFER.get(),
+				RNBlocks.RUBINATION_ALTAR.get(),
+				RNBlocks.WAYSTONE.get(),
+				RNBlocks.RUNESTONE.get(),
+				RNBlocks.BLEEDING_OBSIDIAN.get()
+
+		);
+
 		this.tag(RNTags.Blocks.SHRINE_STONE_BLOCKS).add(
 				RNBlocks.SHRINE_STONE.get(),
 				RNBlocks.POLISHED_SHRINE_STONE.get(),

@@ -3,9 +3,6 @@
     "kind=flame": {
       "model": "rubinated_nether:block/rubinate_essence"
     },
-    "kind=waystone_absence": {
-      "model": "rubinated_nether:block/rubinate_essence"
-    },
     "kind=runestone_bottom": {
       "model": "rubinated_nether:block/rubinate_essence"
     },
@@ -17,6 +14,9 @@
     },
     "kind=waystone": {
       "model": "rubinated_nether:block/waystone_essence"
+    },
+    "kind=waystone_absence": {
+      "model": "rubinated_nether:block/rubinate_essence"
     }
   }
 }

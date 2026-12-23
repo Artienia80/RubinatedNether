@@ -11,16 +11,19 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.content.RNTags;
 import corundum.rubinated_nether.content.blocks.RubinatedCofferBlock;
 import corundum.rubinated_nether.content.blocks.entities.CofferBlockEntity;
 import corundum.rubinated_nether.utils.RNConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -30,12 +33,10 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -44,7 +45,6 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.client.model.IQuadTransformer;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
@@ -52,7 +52,6 @@ import org.joml.Matrix4f;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -78,10 +77,12 @@ public final class AltarOverload {
         final List<Glow> glows = new ArrayList<>();
     }
 
-    private record Glow(BlockPos pos, List<BakedQuad> quads, boolean fluid) {
+    private record Glow(BlockPos pos, List<BakedQuad> quads) {
     }
 
     private static final Map<BlockPos, Altar> ALTARS = new HashMap<>();
+    private static final List<TextureSheetParticle> LIT_PARTICLES = new ArrayList<>();
+    private static boolean redrawing;
     private static Level world;
     private static ShaderInstance shader;
     private static RenderTarget depth;
@@ -91,6 +92,12 @@ public final class AltarOverload {
 
     public static void setShader(ShaderInstance instance) {
         shader = instance;
+    }
+
+    public static void keepLit(TextureSheetParticle particle) {
+        if (!redrawing && !ALTARS.isEmpty()) {
+            LIT_PARTICLES.add(particle);
+        }
     }
 
     public static void report(Level level, BlockPos pos, int charge) {
@@ -115,6 +122,7 @@ public final class AltarOverload {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         ALTARS.clear();
+        LIT_PARTICLES.clear();
         world = null;
     }
 
@@ -156,38 +164,31 @@ public final class AltarOverload {
         glows.clear();
         ClientLevel level = mc.level;
         RandomSource random = RandomSource.create();
-        Map<BlockState, Boolean> layered = new IdentityHashMap<>();
         for (BlockPos cursor : BlockPos.betweenClosed(
                 center.offset(-GLOW_RADIUS, -GLOW_RADIUS, -GLOW_RADIUS),
                 center.offset(GLOW_RADIUS, GLOW_RADIUS, GLOW_RADIUS))) {
             if (cursor.distSqr(center) > GLOW_RADIUS * GLOW_RADIUS) continue;
             BlockState state = level.getBlockState(cursor);
-            if (state.isAir() || buried(level, cursor)) continue;
+            if (!state.is(RNTags.Blocks.OVERLOAD_GLOWING) || buried(level, cursor)) continue;
             BlockPos pos = cursor.immutable();
-            FluidState fluid = state.getFluidState();
-            boolean glowingFluid = !fluid.isEmpty() && fluid.createLegacyBlock().getLightEmission(level, pos) > 0;
             if (state.getRenderShape() != RenderShape.MODEL) {
-                if (state.getBlock() instanceof RubinatedCofferBlock || glowingFluid) {
-                    glows.add(new Glow(pos, List.of(), glowingFluid));
+                if (state.getBlock() instanceof RubinatedCofferBlock) {
+                    glows.add(new Glow(pos, List.of()));
                 }
                 continue;
             }
             BakedModel model = mc.getBlockRenderer().getBlockModel(state);
-            boolean hasLayer = layered.computeIfAbsent(state, key -> hasEmissiveQuads(model, key, random));
-            boolean whole = !hasLayer && (state.getLightEmission(level, pos) > 0 || state.emissiveRendering(level, pos));
+            ModelData data = model.getModelData(level, pos, state, level.getModelData(pos));
             List<BakedQuad> quads = new ArrayList<>();
-            if (hasLayer || whole) {
-                ModelData data = model.getModelData(level, pos, state, level.getModelData(pos));
-                for (int side = 0; side <= Direction.values().length; side++) {
-                    Direction cull = side < Direction.values().length ? Direction.values()[side] : null;
-                    if (cull != null && !Block.shouldRenderFace(state, level, pos, cull, pos.relative(cull))) continue;
-                    random.setSeed(state.getSeed(pos));
-                    for (BakedQuad quad : model.getQuads(state, cull, random, data, null)) {
-                        if (whole || isEmissive(quad)) quads.add(quad);
-                    }
+            for (int side = 0; side <= Direction.values().length; side++) {
+                Direction cull = side < Direction.values().length ? Direction.values()[side] : null;
+                if (cull != null && !Block.shouldRenderFace(state, level, pos, cull, pos.relative(cull))) continue;
+                random.setSeed(state.getSeed(pos));
+                for (BakedQuad quad : model.getQuads(state, cull, random, data, null)) {
+                    if (isEmissive(quad)) quads.add(quad);
                 }
             }
-            if (!quads.isEmpty() || glowingFluid) glows.add(new Glow(pos, quads, glowingFluid));
+            if (!quads.isEmpty()) glows.add(new Glow(pos, quads));
         }
     }
 
@@ -199,49 +200,9 @@ public final class AltarOverload {
         return true;
     }
 
-    private static boolean hasEmissiveQuads(BakedModel model, BlockState state, RandomSource random) {
-        for (int side = 0; side <= Direction.values().length; side++) {
-            Direction cull = side < Direction.values().length ? Direction.values()[side] : null;
-            random.setSeed(42L);
-            for (BakedQuad quad : model.getQuads(state, cull, random, ModelData.EMPTY, null)) {
-                if (isEmissive(quad)) return true;
-            }
-        }
-        return false;
-    }
-
     private static boolean isEmissive(BakedQuad quad) {
         String name = quad.getSprite().contents().name().getPath();
         return name.endsWith("_e") || name.endsWith("_emissive") || quad.getVertices()[IQuadTransformer.UV2] != 0;
-    }
-
-    private static void drawFluid(Minecraft mc, PoseStack pose, VertexConsumer consumer, BlockPos pos) {
-        ClientLevel level = mc.level;
-        FluidState fluid = level.getBlockState(pos).getFluidState();
-        if (fluid.isEmpty()) return;
-        IClientFluidTypeExtensions extensions = IClientFluidTypeExtensions.of(fluid);
-        TextureAtlasSprite sprite = mc.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(extensions.getStillTexture(fluid, level, pos));
-        int color = extensions.getTintColor(fluid, level, pos);
-        float height = fluid.getHeight(level, pos);
-        for (Direction face : Direction.values()) {
-            if (level.getBlockState(pos.relative(face)).getFluidState().getType().isSame(fluid.getType())) continue;
-            float[][] corners = switch (face) {
-                case UP -> new float[][]{{0, height, 0}, {0, height, 1}, {1, height, 1}, {1, height, 0}};
-                case DOWN -> new float[][]{{0, 0, 1}, {0, 0, 0}, {1, 0, 0}, {1, 0, 1}};
-                case NORTH -> new float[][]{{1, height, 0}, {1, 0, 0}, {0, 0, 0}, {0, height, 0}};
-                case SOUTH -> new float[][]{{0, height, 1}, {0, 0, 1}, {1, 0, 1}, {1, height, 1}};
-                case WEST -> new float[][]{{0, height, 0}, {0, 0, 0}, {0, 0, 1}, {0, height, 1}};
-                case EAST -> new float[][]{{1, height, 1}, {1, 0, 1}, {1, 0, 0}, {1, height, 0}};
-            };
-            for (int i = 0; i < 4; i++) {
-                consumer.addVertex(pose.last(), corners[i][0], corners[i][1], corners[i][2])
-                        .setColor(color)
-                        .setUv(i < 2 ? sprite.getU0() : sprite.getU1(), i == 0 || i == 3 ? sprite.getV0() : sprite.getV1())
-                        .setOverlay(OverlayTexture.NO_OVERLAY)
-                        .setLight(LightTexture.FULL_BRIGHT)
-                        .setNormal(pose.last(), face.getStepX(), face.getStepY(), face.getStepZ());
-            }
-        }
     }
 
     private static void drawGlows(Minecraft mc, RenderLevelStageEvent event, float partial) {
@@ -255,15 +216,10 @@ public final class AltarOverload {
                 BlockPos pos = glow.pos();
                 if (!drawn.add(pos)) continue;
                 pose.pushPose();
-                pose.translate(pos.getX() + 0.5 - camera.x, pos.getY() + 0.5 - camera.y, pos.getZ() + 0.5 - camera.z);
-                pose.scale(GLOW_SCALE, GLOW_SCALE, GLOW_SCALE);
-                pose.translate(-0.5F, -0.5F, -0.5F);
-                if (glow.fluid()) {
-                    drawFluid(mc, pose, buffers.getBuffer(RenderType.eyes(InventoryMenu.BLOCK_ATLAS)), pos);
-                }
+                pose.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
                 if (!glow.quads().isEmpty()) {
                     BlockState state = mc.level.getBlockState(pos);
-                    VertexConsumer consumer = buffers.getBuffer(RenderType.eyes(InventoryMenu.BLOCK_ATLAS));
+                    VertexConsumer consumer = buffers.getBuffer(RNRenderTypes.OVERLOAD_GLOW);
                     for (BakedQuad quad : glow.quads()) {
                         int tint = quad.isTinted() ? mc.getBlockColors().getColor(state, mc.level, pos, quad.getTintIndex()) : -1;
                         consumer.putBulkData(pose.last(), quad,
@@ -272,12 +228,40 @@ public final class AltarOverload {
                     }
                 } else if (mc.level.getBlockEntity(pos) instanceof CofferBlockEntity coffer
                         && mc.getBlockEntityRenderDispatcher().getRenderer(coffer) instanceof CofferRenderer cofferRenderer) {
+                    pose.translate(0.5F, 0.5F, 0.5F);
+                    pose.scale(GLOW_SCALE, GLOW_SCALE, GLOW_SCALE);
+                    pose.translate(-0.5F, -0.5F, -0.5F);
                     cofferRenderer.renderGlow(coffer, partial, pose, buffers);
                 }
                 pose.popPose();
             }
         }
         buffers.endBatch();
+    }
+
+    private static void drawParticles(Minecraft mc, RenderLevelStageEvent event, float partial) {
+        if (LIT_PARTICLES.isEmpty()) return;
+        var modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        modelView.mul(event.getModelViewMatrix());
+        RenderSystem.applyModelViewMatrix();
+        mc.gameRenderer.lightTexture().turnOnLightLayer();
+        RenderSystem.enableDepthTest();
+        RenderSystem.setShader(GameRenderer::getParticleShader);
+        BufferBuilder builder = ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT.begin(Tesselator.getInstance(), mc.getTextureManager());
+        redrawing = true;
+        for (TextureSheetParticle particle : LIT_PARTICLES) {
+            particle.render(builder, event.getCamera(), partial);
+        }
+        redrawing = false;
+        var mesh = builder.build();
+        if (mesh != null) {
+            BufferUploader.drawWithShader(mesh);
+        }
+        RenderSystem.disableBlend();
+        mc.gameRenderer.lightTexture().turnOffLightLayer();
+        modelView.popMatrix();
+        RenderSystem.applyModelViewMatrix();
     }
 
     private static void rumble(Level level, BlockPos pos, long now) {
@@ -324,8 +308,9 @@ public final class AltarOverload {
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || shader == null
-                || ALTARS.isEmpty() || RubinateRealmRenderer.isActive()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+        if (shader == null || ALTARS.isEmpty() || RubinateRealmRenderer.isActive()) {
+            LIT_PARTICLES.clear();
             return;
         }
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
@@ -369,5 +354,7 @@ public final class AltarOverload {
         RenderSystem.enableDepthTest();
         RenderSystem.disableBlend();
         drawGlows(Minecraft.getInstance(), event, partial);
+        drawParticles(Minecraft.getInstance(), event, partial);
+        LIT_PARTICLES.clear();
     }
 }

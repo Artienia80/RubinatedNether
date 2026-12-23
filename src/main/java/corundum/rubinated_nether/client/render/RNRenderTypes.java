@@ -189,6 +189,22 @@ public class RNRenderTypes extends RenderType {
 					.createCompositeState(false)
 	);
 
+	public static final RenderType OVERLOAD_GLOW = RenderType.create(
+			"rubinated_nether:overload_glow",
+			DefaultVertexFormat.NEW_ENTITY,
+			VertexFormat.Mode.QUADS,
+			1536,
+			false,
+			true,
+			CompositeState.builder()
+					.setShaderState(RENDERTYPE_EYES_SHADER)
+					.setTextureState(new TextureStateShard(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS, false, false))
+					.setTransparencyState(LIGHTNING_TRANSPARENCY)
+					.setLayeringState(VIEW_OFFSET_Z_LAYERING)
+					.setWriteMaskState(COLOR_WRITE)
+					.createCompositeState(false)
+	);
+
 	private static RenderType createRenderType(String name, ResourceLocation texture) {
 		return RenderType.create(
 				RubinatedNether.MODID + ":" + name,

@@ -1,5 +1,8 @@
 package corundum.rubinated_nether.client.particles;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import corundum.rubinated_nether.client.render.AltarOverload;
+import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -7,11 +10,13 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.particles.SimpleParticleType;
+import corundum.rubinated_nether.content.RNParticleTypes;
 
 public class RubinationAltarParticle extends TextureSheetParticle {
 	private final double xStart;
 	private final double yStart;
 	private final double zStart;
+	private boolean overloadImmune;
 
 	RubinationAltarParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
 		super(level, x, y, z);
@@ -54,6 +59,14 @@ public class RubinationAltarParticle extends TextureSheetParticle {
 		}
 	}
 
+	@Override
+	public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
+		super.render(buffer, camera, partialTicks);
+		if (this.overloadImmune) {
+			AltarOverload.keepLit(this);
+		}
+	}
+
 	public ParticleRenderType getRenderType() {
 		return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
 	}
@@ -87,6 +100,7 @@ public class RubinationAltarParticle extends TextureSheetParticle {
 		) {
 			var rubinationAltarParticle = new RubinationAltarParticle(level, x, y, z, xSpeed, ySpeed, zSpeed);
 			rubinationAltarParticle.pickSprite(this.sprite);
+			rubinationAltarParticle.overloadImmune = type == RNParticleTypes.RUBINATE.get();
 			return rubinationAltarParticle;
 		}
 	}

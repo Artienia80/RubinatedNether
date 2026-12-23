@@ -1,5 +1,8 @@
 package corundum.rubinated_nether.client.particles;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import corundum.rubinated_nether.client.render.AltarOverload;
+import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -63,6 +66,12 @@ public class RubySpiritParticle extends TextureSheetParticle {
 
         // Smooth size increase over time
         this.quadSize = this.baseSize * (1.0F + ageRatio * 0.3F);
+    }
+
+    @Override
+    public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
+        super.render(buffer, camera, partialTicks);
+        AltarOverload.keepLit(this);
     }
 
     @Override

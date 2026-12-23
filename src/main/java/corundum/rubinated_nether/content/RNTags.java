@@ -46,6 +46,7 @@ public final class RNTags {
 		public static final TagKey<Block> GRATES = createTag(Registries.BLOCK, "grates");
 
 		public static final TagKey<Block> SPRINGS = createTag(Registries.BLOCK, "springs");
+		public static final TagKey<Block> OVERLOAD_GLOWING = createTag(Registries.BLOCK, "overload_glowing");
 
 		/** Blocks that only drop themselves to shears / silk touch. The chainsaw breaks these like an axe unless it has Dampening. */
 		public static final TagKey<Block> CHAINSAW_NO_SELF_DROP = createTag(Registries.BLOCK, "chainsaw_no_self_drop");

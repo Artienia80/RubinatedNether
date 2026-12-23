@@ -1,5 +1,8 @@
 package corundum.rubinated_nether.client.particles;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import corundum.rubinated_nether.client.render.AltarOverload;
+import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -96,6 +99,12 @@ public class RubinGlyphParticle extends TextureSheetParticle {
         if (this.age > fadeStart) {
             this.alpha = Mth.clamp(1.0F - (this.age - fadeStart) / (float) FADE_TICKS, 0.0F, 1.0F);
         }
+    }
+
+    @Override
+    public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
+        super.render(buffer, camera, partialTicks);
+        AltarOverload.keepLit(this);
     }
 
     @Override
