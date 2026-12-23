@@ -544,7 +544,8 @@ float runeValueBaseRaw(vec3 d, int layer, float occ, uint salt) {
     }
 
     uint hg = pcg(hc + 1u);
-    int gi = int(((hg >> 16) * 59u) >> 16);
+    uint pick = hg >> 16;
+    int gi = pick < 6554u ? int((pick * 32u) / 6554u) : 32 + int(((pick - 6554u) * 27u) / 58982u);
     uvec2 gm = GLYPHS[gi];
     uvec4 hm = HALO[gi];
     float br = 0.55 + 0.45 * float(hg & 65535u) * (1.0 / 65536.0);
@@ -894,7 +895,8 @@ float runeValueFastRaw(vec3 d, int layer, float occ, uint salt) {
     }
 
     uint hg = pcg(hc + 1u);
-    int gi = int(((hg >> 16) * 59u) >> 16);
+    uint pick = hg >> 16;
+    int gi = pick < 6554u ? int((pick * 32u) / 6554u) : 32 + int(((pick - 6554u) * 27u) / 58982u);
     uvec2 gm = GLYPHS[gi];
     uvec4 hm = HALO[gi];
     float br = 0.55 + 0.45 * float(hg & 65535u) * (1.0 / 65536.0);

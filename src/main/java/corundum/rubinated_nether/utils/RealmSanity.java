@@ -69,6 +69,13 @@ public final class RealmSanity {
         return (float) (DRAIN_INTERVAL / Mth.lerp(t, EDGE_TICKS, CORE_TICKS));
     }
 
+    public static int set(ServerPlayer player, int value) {
+        RealmSanityState state = RealmSanityState.of(value);
+        STRAIN.remove(player.getUUID());
+        player.setData(RNAttachments.SANITY, state);
+        return state.value();
+    }
+
     public static void forget(UUID id) {
         SENT.remove(id);
         INSIDE.remove(id);

@@ -27,6 +27,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -187,8 +188,15 @@ public class RubinationConverter {
     public static boolean isOverloaded(Level level, BlockPos centerPos) {
         int threshold = Math.max(1, RNConfig.altarRubinationCost) * 2;
         int[] count = {0};
-        forEachRubinatedBlock(level, centerPos, ALTAR_SCAN_RADIUS, pos -> ++count[0] <= threshold);
-        return count[0] > threshold;
+        forEachRubinatedBlock(level, centerPos, ALTAR_SCAN_RADIUS, pos -> ++count[0] < threshold);
+        return count[0] >= threshold;
+    }
+
+    public static int altarCharge(Level level, BlockPos centerPos) {
+        int cap = Math.max(1, RNConfig.altarRubinationCost) * 2;
+        int[] count = {0};
+        forEachRubinatedBlock(level, centerPos, ALTAR_SCAN_RADIUS, pos -> ++count[0] < cap);
+        return count[0];
     }
 
     @Nullable
@@ -335,7 +343,7 @@ public class RubinationConverter {
                 this.candidates.computeIfAbsent(rule.getInputBlock(), block -> new LinkedHashSet<>());
             }
             Map<Block, Block> derubination = derubinationMap(this.level);
-            List<BlockPos> rubinated = new ArrayList<>();
+            Set<BlockPos> rubinated = new LinkedHashSet<>();
             int reach = (int) Math.ceil(radius);
             for (BlockPos pos : BlockPos.betweenClosed(this.center.offset(-reach, -reach, -reach), this.center.offset(reach, reach, reach))) {
                 if (this.center.distSqr(pos) > radius * radius) continue;
@@ -344,7 +352,32 @@ public class RubinationConverter {
                 if (matching != null) matching.add(pos.immutable());
                 if (derubination.containsKey(block)) rubinated.add(pos.immutable());
             }
-            rubinated.forEach(this::spread);
+            this.spread(this.center);
+            ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+            queue.add(this.center);
+            while (!queue.isEmpty()) {
+                BlockPos from = queue.poll();
+                for (BlockPos near : BlockPos.betweenClosed(from.offset(-1, -1, -1), from.offset(1, 1, 1))) {
+                    if (from.distManhattan(near) == 3 || !rubinated.remove(near)) continue;
+                    BlockPos found = near.immutable();
+                    this.spread(found);
+                    queue.add(found);
+                }
+            }
+        }
+
+        private List<BlockPos> nearest(Set<BlockPos> positions, ConversionRule rule) {
+            List<BlockPos> closest = new ArrayList<>();
+            double best = rule.getRadius() * rule.getRadius();
+            for (BlockPos pos : positions) {
+                double distance = this.center.distSqr(pos);
+                if (distance > best) continue;
+                if (!this.level.getBlockState(pos).is(rule.getInputBlock()) || !rule.checkCondition(this.level, pos)) continue;
+                if (distance < best) closest.clear();
+                best = distance;
+                closest.add(pos);
+            }
+            return closest;
         }
 
         private void spread(BlockPos source) {
@@ -376,7 +409,9 @@ public class RubinationConverter {
         private BlockPos pick(ConversionRule rule, RandomSource random) {
             if (!this.scanned) this.scan();
             BlockPos connected = this.pickFrom(this.frontier.getOrDefault(rule.getInputBlock(), Set.of()), rule, random);
-            return connected != null ? connected : this.pickFrom(this.candidates.get(rule.getInputBlock()), rule, random);
+            if (connected != null) return connected;
+            List<BlockPos> closest = this.nearest(this.candidates.get(rule.getInputBlock()), rule);
+            return closest.isEmpty() ? null : closest.get(random.nextInt(closest.size()));
         }
 
         @Nullable

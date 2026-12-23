@@ -29,7 +29,6 @@ public class RNParticleTags extends TagsProvider<ParticleType<?>> {
 				BuiltInRegistries.PARTICLE_TYPE.getResourceKey(RNParticleTypes.RUBY_SPIRIT.get()).orElseThrow(),
 				BuiltInRegistries.PARTICLE_TYPE.getResourceKey(RNParticleTypes.RUBINOUS_OMEN_SPIRIT.get()).orElseThrow(),
 				BuiltInRegistries.PARTICLE_TYPE.getResourceKey(RNParticleTypes.RUBINATE.get()).orElseThrow(),
-				BuiltInRegistries.PARTICLE_TYPE.getResourceKey(RNParticleTypes.RUBIN_GLYPH.get()).orElseThrow(),
 				BuiltInRegistries.PARTICLE_TYPE.getResourceKey(RNParticleTypes.RIPPLE.get()).orElseThrow());
 	}
 }

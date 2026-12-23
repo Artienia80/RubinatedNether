@@ -46,7 +46,7 @@ public final class RubinatedText {
 
     private static final BigInteger THIRTY_TWO = BigInteger.valueOf(32);
 
-    private static final Pattern NUMBER = Pattern.compile("(?<![%\\d])(?<!\\d\\.)(?>\\d+(?:,\\d{3})*)(?!\\.\\d)(?!\\d)");
+    private static final Pattern NUMBER = Pattern.compile("(?<![%\\d])(?<!\\d\\.)(?>\\d+(?:,\\d{3})*)(?!\\.\\d)(?![\\d\\uE0F2\\uE0F3])");
 
     private static final int MAX_NUMBER_DIGITS = 60;
 

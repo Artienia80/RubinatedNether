@@ -49,9 +49,15 @@ public final class RubinatedCurseText {
 
         if (level != 1 || ench.getMaxLevel() != 1) {
             result.append(CommonComponents.SPACE)
-                    .append(Component.translatable("enchantment.level." + level).withStyle(baseStyle));
+                    .append(levelText(level).withStyle(baseStyle));
         }
 
         return result;
+    }
+
+    public static MutableComponent levelText(int level) {
+        return RubinatedText.useRubinatedLang()
+                ? RubinatedText.applyRubin(Integer.toString(level))
+                : Component.translatable("enchantment.level." + level);
     }
 }

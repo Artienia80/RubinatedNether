@@ -147,6 +147,12 @@ public class RubinationMenu extends AbstractContainerMenu {
             return InteractionResult.CONSUME;
         }
 
+        if (player instanceof ServerPlayer waiting
+                && level.getBlockEntity(blockPos) instanceof RubinationAltarBlockEntity altar
+                && altar.swallowsOffering(waiting)) {
+            return InteractionResult.CONSUME;
+        }
+
         if (!player.getAbilities().instabuild) {
             heldItem.shrink(1);
         }
@@ -177,12 +183,19 @@ public class RubinationMenu extends AbstractContainerMenu {
         }
 
         RubinationConverter.RubinateAreaOffering(level, blockPos);
+        refreshAltar(level, blockPos);
 
         if (player instanceof ServerPlayer serverPlayer && RubinationConverter.hasEnoughRubinatedBlocks(level, blockPos)) {
             RNAdvancementAwards.award(serverPlayer, "embodiment_of_scarlet_devil", "impossible");
         }
 
         return InteractionResult.CONSUME;
+    }
+
+    private static void refreshAltar(Level level, BlockPos blockPos) {
+        if (level.getBlockEntity(blockPos) instanceof RubinationAltarBlockEntity altar) {
+            altar.refreshCharge();
+        }
     }
 
     public static void BlessPlayer(Player player, int durationTicks) {
@@ -305,6 +318,7 @@ public class RubinationMenu extends AbstractContainerMenu {
                     level.random.nextFloat() * 0.1F + 0.9F
             );
             RubinationConverter.RubinateAreaKey(level, blockPos);
+            refreshAltar(level, blockPos);
             success[0] = true;
         });
 

@@ -89,6 +89,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	private static final double SIDEWAYS_SPREAD = 0.6;
 
 	private boolean ready;
+	private int charge;
 
 	private RitualState ritualState = RitualState.EMPTY;
 	private ItemStack ritualItem = ItemStack.EMPTY;
@@ -135,13 +136,24 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 		int r = RubinationConverter.ALTAR_SCAN_RADIUS;
 		if (!level.hasChunksAt(pos.offset(-r, -r, -r), pos.offset(r, r, r))) return;
 
-		boolean nowReady = RubinationConverter.hasEnoughRubinatedBlocks(level, pos);
-		if (nowReady != this.ready) {
-			this.ready = nowReady;
-			this.setChanged();
-			level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
-			level.updateNeighbourForOutputSignal(pos, state.getBlock());
-		}
+		this.refreshCharge();
+	}
+
+	public void refreshCharge() {
+		if (this.level == null || this.level.isClientSide) return;
+		int nowCharge = RubinationConverter.altarCharge(this.level, this.worldPosition);
+		boolean nowReady = nowCharge >= RNConfig.altarRubinationCost;
+		if (nowReady == this.ready && nowCharge == this.charge) return;
+		boolean readyChanged = nowReady != this.ready;
+		this.ready = nowReady;
+		this.charge = nowCharge;
+		this.syncToClients();
+		if (readyChanged) this.level.updateNeighbourForOutputSignal(this.worldPosition, this.getBlockState().getBlock());
+	}
+
+	public boolean swallowsOffering(ServerPlayer player) {
+		return this.level != null && !player.isSpectator() && RubinousOmen.hasOmen(player)
+				&& RubinationConverter.isOverloaded(this.level, this.worldPosition);
 	}
 
 	private void tickRitual(ServerLevel level, BlockPos pos, BlockState state) {
@@ -368,8 +380,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 			}
 			if (!this.creativeRitual) {
 				RubinationConverter.derubinateBlocks(level, pos, RubinationConverter.ALTAR_SCAN_RADIUS, repair ? Math.max(1, RNConfig.altarRubinationCost) : Integer.MAX_VALUE);
-				this.ready = false;
-				level.updateNeighbourForOutputSignal(pos, state.getBlock());
+				this.refreshCharge();
 			}
 		}
 		this.creativeRitual = false;
@@ -468,6 +479,8 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	}
 
 	private void clientTick(Level level, BlockPos pos) {
+		corundum.rubinated_nether.client.render.AltarOverload.report(level, pos, this.charge);
+
 		if (!this.ready) {
 			if (!this.emitters.isEmpty()) this.emitters.clear();
 			this.scanCooldown = 0;
@@ -514,6 +527,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
 		this.ready = tag.getBoolean("Ready");
+		this.charge = tag.getInt("Charge");
 		this.loadRitual(tag, registries);
 		this.synced.clear();
 	}
@@ -559,6 +573,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
 		tag.putBoolean("Ready", this.ready);
+		tag.putInt("Charge", this.charge);
 		this.saveRitual(tag, registries);
 	}
 
@@ -570,6 +585,7 @@ public class RubinationAltarBlockEntity extends BlockEntity implements Nameable 
 	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
 		CompoundTag tag = super.getUpdateTag(registries);
 		tag.putBoolean("Ready", this.ready);
+		tag.putInt("Charge", this.charge);
 		tag.putInt("RitualState", this.ritualState.ordinal());
 		if (!this.ritualItem.isEmpty()) {
 			tag.put("RitualItem", this.ritualItem.save(registries));

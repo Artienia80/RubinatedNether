@@ -287,6 +287,14 @@ public class RNClientSubscriber {
         event.registerShader(
                 new net.minecraft.client.renderer.ShaderInstance(
                         event.getResourceProvider(),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "altar_overload"),
+                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
+                ),
+                corundum.rubinated_nether.client.render.AltarOverload::setShader
+        );
+        event.registerShader(
+                new net.minecraft.client.renderer.ShaderInstance(
+                        event.getResourceProvider(),
                         ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "realm_veil"),
                         com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
                 ),

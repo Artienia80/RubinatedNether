@@ -15,6 +15,15 @@ public record RealmSanityState(int full, int empty, int insideTicks, int outside
             Codec.INT.optionalFieldOf("cooldown", 0).forGetter(RealmSanityState::cooldown)
     ).apply(instance, RealmSanityState::new));
 
+    public static RealmSanityState of(int value) {
+        int clamped = Math.max(-ICONS, Math.min(ICONS, value));
+        return new RealmSanityState(Math.max(clamped, 0), Math.max(-clamped, 0), 0, 0, 0);
+    }
+
+    public int value() {
+        return full - empty;
+    }
+
     public int half() {
         return ICONS - full - empty;
     }

@@ -62,7 +62,8 @@ public class RubinGlyphParticle extends TextureSheetParticle {
         this.gCol = GREEN;
         this.bCol = BLUE;
         this.alpha = 1.0F;
-        this.pickSprite(sprites);
+        int glyph = this.random.nextInt(10) == 0 ? this.random.nextInt(32) : 32 + this.random.nextInt(27);
+        this.setSprite(sprites.get(glyph, 58));
     }
 
     @Override

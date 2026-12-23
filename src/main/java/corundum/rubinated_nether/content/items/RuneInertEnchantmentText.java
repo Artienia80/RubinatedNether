@@ -52,7 +52,7 @@ public final class RuneInertEnchantmentText {
 
             if (level != 1 || ench.getMaxLevel() != 1) {
                 result.append(CommonComponents.SPACE)
-                        .append(Component.translatable("enchantment.level." + level).withStyle(baseStyle));
+                        .append(corundum.rubinated_nether.utils.RubinatedCurseText.levelText(level).withStyle(baseStyle));
             }
 
             return result;
