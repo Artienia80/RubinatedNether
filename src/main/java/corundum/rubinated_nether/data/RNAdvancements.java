@@ -1,5 +1,7 @@
 package corundum.rubinated_nether.data;
 
+import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.critereon.ImpossibleTrigger;
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNItems;
@@ -499,35 +501,16 @@ public class RNAdvancements extends AdvancementProvider {
 											.setY(MinMaxBounds.Doubles.atMost(-250314))))
 					.save(consumer, RubinatedNether.id("rubinous_omen"), existingFileHelper);
 
-			ItemStack fighterIcon = naturalGearbox.copy();
-			fighterIcon.set(DataComponents.RARITY, RNRarity.RUBINATED_NETHER_RUBY.get());
-			fighterIcon.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-			fighterIcon.set(RNDataComponents.HYPERRUBINATED.get(), true);
-
-			AdvancementHolder fighter = Advancement.Builder.advancement()
+			AdvancementHolder excess = Advancement.Builder.advancement()
 					.parent(rubinousOmen)
-					.display(fighterIcon,
-							Component.translatable("advancements.rubinated_nether.fighter.title"),
-							Component.translatable("advancements.rubinated_nether.fighter.description"),
+					.display(RNItems.OVERLOAD_ICON.get(),
+							Component.translatable("advancements.rubinated_nether.dont_know_when_to_stop.title"),
+							Component.translatable("advancements.rubinated_nether.dont_know_when_to_stop.description"),
 							null,
 							AdvancementType.TASK, true, true, false)
 					.requirements(AdvancementRequirements.Strategy.AND)
-					.addCriterion("fighter",
-							PlayerTrigger.TriggerInstance.located(
-									LocationPredicate.Builder.location()
-											.setY(MinMaxBounds.Doubles.atMost(-250314))))
-					.save(consumer, RubinatedNether.id("fighter"), existingFileHelper);
-
-			AdvancementHolder reward = Advancement.Builder.advancement()
-					.parent(fighter)
-					.display(RNBlocks.RUBINATE_ESSENCE.get(),
-							Component.translatable("advancements.rubinated_nether.reward.title"),
-							Component.translatable("advancements.rubinated_nether.reward.description"),
-							null,
-							AdvancementType.TASK, true, true, false)
-					.requirements(AdvancementRequirements.Strategy.AND)
-					.addCriterion("reward", InventoryChangeTrigger.TriggerInstance.hasItems(RNBlocks.RUBINATE_ESSENCE.get()))
-					.save(consumer, RubinatedNether.id("reward"), existingFileHelper);
+					.addCriterion("overload", CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance()))
+					.save(consumer, RubinatedNether.id("dont_know_when_to_stop"), existingFileHelper);
 
 			ItemStack hyperrubinatedIcon = new ItemStack(Items.NETHERITE_SWORD);
 			hyperrubinatedIcon.set(DataComponents.RARITY, RNRarity.RUBINATED_NETHER_RUBY.get());
@@ -535,7 +518,7 @@ public class RNAdvancements extends AdvancementProvider {
 			hyperrubinatedIcon.set(RNDataComponents.HYPERRUBINATED.get(), true);
 
 			AdvancementHolder rubinateRealm = Advancement.Builder.advancement()
-					.parent(reward)
+					.parent(excess)
 					.display(RNBlocks.PRIMORDIAL_RUBINATE.get(),
 							Component.translatable("advancements.rubinated_nether.rubinate_realm.title"),
 							Component.translatable("advancements.rubinated_nether.rubinate_realm.description"),
@@ -548,8 +531,41 @@ public class RNAdvancements extends AdvancementProvider {
 											.setY(MinMaxBounds.Doubles.atMost(-250314))))
 					.save(consumer, RubinatedNether.id("rubinate_realm"), existingFileHelper);
 
-			AdvancementHolder hyperrubinatedItem = Advancement.Builder.advancement()
+			AdvancementHolder dragons = Advancement.Builder.advancement()
 					.parent(rubinateRealm)
+					.display(RNBlocks.PRIMORDIAL_NULL.get(),
+							Component.translatable("advancements.rubinated_nether.here_be_dragons.title"),
+							Component.translatable("advancements.rubinated_nether.here_be_dragons.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("venture", CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance()))
+					.save(consumer, RubinatedNether.id("here_be_dragons"), existingFileHelper);
+
+			AdvancementHolder singularity = Advancement.Builder.advancement()
+					.parent(dragons)
+					.display(RNBlocks.NULL_ABSENCE.get(),
+							Component.translatable("advancements.rubinated_nether.singularity.title"),
+							Component.translatable("advancements.rubinated_nether.singularity.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("harvest", CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance()))
+					.save(consumer, RubinatedNether.id("singularity"), existingFileHelper);
+
+			AdvancementHolder reward = Advancement.Builder.advancement()
+					.parent(singularity)
+					.display(RNBlocks.RUBINATE_ESSENCE.get(),
+							Component.translatable("advancements.rubinated_nether.reward.title"),
+							Component.translatable("advancements.rubinated_nether.reward.description"),
+							null,
+							AdvancementType.TASK, true, true, false)
+					.requirements(AdvancementRequirements.Strategy.AND)
+					.addCriterion("reward", CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance()))
+					.save(consumer, RubinatedNether.id("reward"), existingFileHelper);
+
+			AdvancementHolder hyperrubinatedItem = Advancement.Builder.advancement()
+					.parent(reward)
 					.display(hyperrubinatedIcon,
 							Component.translatable("advancements.rubinated_nether.hyperrubinated_item.title"),
 							Component.translatable("advancements.rubinated_nether.hyperrubinated_item.description"),

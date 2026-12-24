@@ -9,7 +9,6 @@ import corundum.rubinated_nether.content.TarnishStage;
 import corundum.rubinated_nether.content.blocks.GearboxBlock;
 import corundum.rubinated_nether.content.blocks.TarnishingBronze;
 import corundum.rubinated_nether.content.entity.BronzeEntity;
-import corundum.rubinated_nether.utils.RNAdvancementAwards;
 import corundum.rubinated_nether.utils.TickableBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -18,7 +17,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -32,7 +30,6 @@ import net.minecraft.world.level.SpawnData;
 import net.minecraft.world.level.Spawner;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -200,22 +197,8 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
     }
 
     private void onWaveCleared(ServerLevel level) {
-        Vec3 lastDeathPos = this.lastBronzeDeathPos;
         this.lastKiller = null;
         this.lastBronzeDeathPos = null;
-
-        if (rubinousRun && bronzesSpawned >= totalBronzes && lastDeathPos != null) {
-            Vec3 gearboxCenter = Vec3.atCenterOf(this.worldPosition);
-            AABB nearbyGearboxPlayers = AABB.ofSize(gearboxCenter, 32.0, 32.0, 32.0);
-            for (Player nearby : level.getEntitiesOfClass(Player.class, nearbyGearboxPlayers, p -> !corundum.rubinated_nether.utils.RealmIsolation.isRealmed(p))) {
-                if (nearby.distanceToSqr(lastDeathPos) <= 256.0
-                        && nearby.distanceToSqr(gearboxCenter) <= 256.0
-                        && nearby instanceof ServerPlayer serverPlayer) {
-                    RNAdvancementAwards.award(serverPlayer, "fighter", "fighter");
-                }
-            }
-        }
-
     }
 
     @Override

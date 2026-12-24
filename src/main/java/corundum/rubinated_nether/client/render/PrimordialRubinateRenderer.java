@@ -2,6 +2,7 @@ package corundum.rubinated_nether.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.blocks.entities.PrimordialRubinateBlockEntity;
 import corundum.rubinated_nether.utils.RNConfig;
 import corundum.rubinated_nether.utils.RNConfig.PrimordialRenderMode;
@@ -80,7 +81,18 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 		if (type == RNRenderTypes.PRIMORDIAL_RUBINATE_FAB) return RNRenderTypes.getPrimordialRubinateFabShader();
 		if (type == RNRenderTypes.PRIMORDIAL_RUBINATE_FANCY) return RNRenderTypes.getPrimordialRubinateFancyShader();
 		if (type == RNRenderTypes.PRIMORDIAL_RUBINATE_FAST) return RNRenderTypes.getPrimordialRubinateFastShader();
+		if (type == RNRenderTypes.PRIMORDIAL_NULL_FAB) return RNRenderTypes.getPrimordialNullFabShader();
+		if (type == RNRenderTypes.PRIMORDIAL_NULL_FANCY) return RNRenderTypes.getPrimordialNullFancyShader();
+		if (type == RNRenderTypes.PRIMORDIAL_NULL_FAST) return RNRenderTypes.getPrimordialNullFastShader();
 		return null;
+	}
+
+	private static RenderType nullType() {
+		return switch (effectiveMode()) {
+			case FAST -> RNRenderTypes.PRIMORDIAL_NULL_FAST;
+			case FANCY -> RNRenderTypes.PRIMORDIAL_NULL_FANCY;
+			default -> RNRenderTypes.PRIMORDIAL_NULL_FAB;
+		};
 	}
 
 	public static void updateFrame() {
@@ -108,6 +120,10 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 		if (fancy != null) fancy.safeGetUniform("BaseTan").set(baseTan);
 		ShaderInstance fast = RNRenderTypes.getPrimordialRubinateFastShader();
 		if (fast != null) fast.safeGetUniform("BaseTan").set(baseTan);
+		for (ShaderInstance shader : new ShaderInstance[]{RNRenderTypes.getPrimordialNullFabShader(),
+				RNRenderTypes.getPrimordialNullFancyShader(), RNRenderTypes.getPrimordialNullFastShader()}) {
+			if (shader != null) shader.safeGetUniform("BaseTan").set(baseTan);
+		}
 	}
 
 	@Override
@@ -134,7 +150,8 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 		Block self = blockEntity.getBlockState().getBlock();
 
 		Matrix4f pose = poseStack.last().pose();
-		VertexConsumer consumer = bufferSource.getBuffer(frameValid ? frameType : renderType());
+		boolean isNull = blockEntity.getBlockState().is(RNBlocks.PRIMORDIAL_NULL.get()) && !ShaderHelper.isShaderPackInUse();
+		VertexConsumer consumer = bufferSource.getBuffer(isNull ? nullType() : frameValid ? frameType : renderType());
 		boolean cull = frameValid && frameCull && !cameraInside(pos);
 		boolean pack = frameValid ? framePack : ShaderHelper.isShaderPackInUse();
 		float progress = pack ? portalProgress() : 0.0F;
@@ -260,7 +277,7 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 		buffers.endBatch(type);
 	}
 
-	public static void renderItem(PoseStack poseStack, MultiBufferSource bufferSource, ItemDisplayContext displayContext, RenderType forced, int packedLight, int packedOverlay) {
+	public static void renderItem(PoseStack poseStack, MultiBufferSource bufferSource, ItemDisplayContext displayContext, RenderType forced, boolean isNull, int packedLight, int packedOverlay) {
 		if (ShaderHelper.isShaderPackInUse() && displayContext != ItemDisplayContext.GUI) {
 			VertexConsumer packConsumer = bufferSource.getBuffer(packType());
 			float progress = portalProgress();
@@ -270,7 +287,7 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 			return;
 		}
 		Matrix4f pose = poseStack.last().pose();
-		RenderType type = forced != null ? forced : modeType();
+		RenderType type = forced != null ? forced : isNull ? nullType() : modeType();
 		VertexConsumer consumer = bufferSource.getBuffer(type);
 		for (int f = 0; f < FACES.length; f++) {
 			addFace(consumer, pose, f);

@@ -17,7 +17,7 @@ public final class RealmField {
     public static final double BREAK_MARGIN_Y = 0.5;
     public static final double NULL_FLATTEN = 2.5;
     public static final double BLOB_CELL = 260.0;
-    public static final double BLOB_CHANCE = 0.3;
+    public static final double BLOB_CHANCE = 0.5;
     public static final double CORE_MIN = 14.0;
     public static final double CORE_MAX = 120.0;
     public static final double PLATEAU_MIN = 4.0;

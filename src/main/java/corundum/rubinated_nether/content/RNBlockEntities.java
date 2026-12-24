@@ -47,7 +47,8 @@ public class RNBlockEntities {
 			"primordial_rubinate",
 			() -> BlockEntityType.Builder.of(
 					PrimordialRubinateBlockEntity::new,
-					RNBlocks.PRIMORDIAL_RUBINATE.get()
+					RNBlocks.PRIMORDIAL_RUBINATE.get(),
+					RNBlocks.PRIMORDIAL_NULL.get()
 			).build(
 					Util.fetchChoiceType(References.BLOCK_ENTITY, "primordial_rubinate")
 			)

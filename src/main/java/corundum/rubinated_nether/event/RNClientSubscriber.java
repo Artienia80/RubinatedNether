@@ -311,6 +311,30 @@ public class RNClientSubscriber {
         event.registerShader(
                 new net.minecraft.client.renderer.ShaderInstance(
                         event.getResourceProvider(),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_null_fab"),
+                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
+                ),
+                RNRenderTypes::setPrimordialNullFabShader
+        );
+        event.registerShader(
+                new net.minecraft.client.renderer.ShaderInstance(
+                        event.getResourceProvider(),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_null_fancy"),
+                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
+                ),
+                RNRenderTypes::setPrimordialNullFancyShader
+        );
+        event.registerShader(
+                new net.minecraft.client.renderer.ShaderInstance(
+                        event.getResourceProvider(),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_null_fast"),
+                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
+                ),
+                RNRenderTypes::setPrimordialNullFastShader
+        );
+        event.registerShader(
+                new net.minecraft.client.renderer.ShaderInstance(
+                        event.getResourceProvider(),
                         ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "primordial_rubinate_fab"),
                         com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
                 ),
@@ -662,7 +686,7 @@ public class RNClientSubscriber {
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
                 return corundum.rubinated_nether.client.render.PrimordialRubinateItemRenderer.INSTANCE;
             }
-        }, RNBlocks.PRIMORDIAL_RUBINATE.get().asItem());
+        }, RNBlocks.PRIMORDIAL_RUBINATE.get().asItem(), RNBlocks.PRIMORDIAL_NULL.get().asItem());
 
         event.registerItem(new IClientItemExtensions() {
             @Override

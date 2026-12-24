@@ -1,0 +1,26 @@
+{
+  "parent": "rubinated_nether:here_be_dragons",
+  "criteria": {
+    "harvest": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.rubinated_nether.singularity.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "rubinated_nether:null_absence"
+    },
+    "title": {
+      "translate": "advancements.rubinated_nether.singularity.title"
+    }
+  },
+  "requirements": [
+    [
+      "harvest"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

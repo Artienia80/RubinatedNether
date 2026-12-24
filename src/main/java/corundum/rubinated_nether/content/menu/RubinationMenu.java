@@ -189,6 +189,10 @@ public class RubinationMenu extends AbstractContainerMenu {
             RNAdvancementAwards.award(serverPlayer, "embodiment_of_scarlet_devil", "impossible");
         }
 
+        if (player instanceof ServerPlayer serverPlayer && RubinationConverter.isOverloaded(level, blockPos)) {
+            RNAdvancementAwards.award(serverPlayer, "dont_know_when_to_stop", "overload");
+        }
+
         return InteractionResult.CONSUME;
     }
 

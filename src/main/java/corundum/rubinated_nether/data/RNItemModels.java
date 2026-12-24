@@ -62,7 +62,9 @@ public class RNItemModels extends ItemModelProvider {
 		// Block items
 		for (var block : RNBlocks.STAINED_FROSTED_GLASS.values())
 			simpleBlockItem(block.get());
-		primordialRubinateItem();
+		primordialRubinateItem("primordial_rubinate", "block/primordial_rubinate");
+		primordialRubinateItem("primordial_null", "block/null_absence");
+		cubeAll("overload_icon", modLoc("item/overload_icon"));
 		withExistingParent("soul_muscari", mcLoc("item/generated"))
 				.texture("layer0", modLoc("block/soul_muscari"));
 		ItemModelBuilder waystoneEssence = withExistingParent("waystone_essence", mcLoc("item/generated"))
@@ -474,10 +476,10 @@ public class RNItemModels extends ItemModelProvider {
 		);
 	}
 
-	private void primordialRubinateItem() {
-		ItemModelBuilder wrapper = getBuilder("primordial_rubinate")
+	private void primordialRubinateItem(String name, String particle) {
+		ItemModelBuilder wrapper = getBuilder(name)
 				.parent(new ModelFile.UncheckedModelFile(mcLoc("builtin/entity")))
-				.texture("particle", modLoc("block/primordial_rubinate"));
+				.texture("particle", modLoc(particle));
 
 		wrapper.transforms()
 				.transform(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND)

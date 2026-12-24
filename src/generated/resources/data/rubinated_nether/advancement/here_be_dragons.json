@@ -1,0 +1,26 @@
+{
+  "parent": "rubinated_nether:rubinate_realm",
+  "criteria": {
+    "venture": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.rubinated_nether.here_be_dragons.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "rubinated_nether:primordial_null"
+    },
+    "title": {
+      "translate": "advancements.rubinated_nether.here_be_dragons.title"
+    }
+  },
+  "requirements": [
+    [
+      "venture"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

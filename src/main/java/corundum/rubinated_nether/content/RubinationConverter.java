@@ -44,8 +44,10 @@ public class RubinationConverter {
 
     private static final double MIN_REPLACEMENT_CHANCE = 0.0;
     private static final double MAX_REPLACEMENT_CHANCE = 1.0;
-    private static final double GROWTH_DISTANCE_FALLOFF = 5.0;
-    private static final double GROWTH_STRAIGHT_BIAS = 5.0;
+    private static final double GROWTH_DISTANCE_FALLOFF = 3.0;
+    private static final double GROWTH_STRAIGHT_BIAS = 2.5;
+    private static final double GROWTH_CONNECTED_BOOST = 200.0;
+    private static final int MIN_OFFERING_CONVERSIONS = 5;
     private static final double GROWTH_BURIED_WEIGHT = 0.1;
 
     public static class ConversionRule {
@@ -278,17 +280,36 @@ public class RubinationConverter {
     }
 
     public static void applyConversions(Level level, BlockPos centerPos, List<ConversionRule> rules) {
+        applyConversions(level, centerPos, rules, 0);
+    }
+
+    public static void applyConversions(Level level, BlockPos centerPos, List<ConversionRule> rules, int minimum) {
         if (level.isClientSide) return;
 
         RandomSource random = level.getRandom();
 
         Growth growth = new Growth(level, centerPos, rules);
+        int converted = 0;
         for (ConversionRule rule : rules) {
-            applyConversion(level, centerPos, rule, growth, random);
+            converted += applyConversion(level, centerPos, rule, growth, random);
+        }
+        while (converted < minimum && convert(level, centerPos, rules, growth, random)) {
+            converted++;
         }
     }
 
-    private static void applyConversion(Level level, BlockPos centerPos, ConversionRule rule, Growth growth, RandomSource random) {
+    private static boolean convert(Level level, BlockPos centerPos, List<ConversionRule> rules, Growth growth, RandomSource random) {
+        Pick pick = growth.pick(rules, random);
+        if (pick == null) return false;
+        BlockState newState = transferProperties(level.getBlockState(pick.pos()), pick.rule().getOutputBlock().defaultBlockState());
+        setBlockKeepingContents(level, pick.pos(), newState, Block.UPDATE_ALL);
+        growth.spread(pick.pos());
+        playEffects(level, centerPos, pick.pos(), random);
+        return true;
+    }
+
+    private static int applyConversion(Level level, BlockPos centerPos, ConversionRule rule, Growth growth, RandomSource random) {
+        int converted = 0;
         for (int attempt = 0; attempt < rule.getAttempts(); attempt++) {
             BlockPos targetPos = generateRandomPositionInSphere(centerPos, rule.getRadius(), random);
 
@@ -309,14 +330,14 @@ public class RubinationConverter {
             }
 
             if (random.nextDouble() < replacementChance) {
-                BlockPos grownPos = growth.pick(rule, random);
-                if (grownPos == null) return;
-                BlockState newState = transferProperties(level.getBlockState(grownPos), rule.getOutputBlock().defaultBlockState());
-                setBlockKeepingContents(level, grownPos, newState, Block.UPDATE_ALL);
-                growth.spread(grownPos);
-                playEffects(level, centerPos, grownPos, random);
+                if (!convert(level, centerPos, List.of(rule), growth, random)) break;
+                converted++;
             }
         }
+        return converted;
+    }
+
+    private record Pick(ConversionRule rule, BlockPos pos) {
     }
 
     private static class Growth {
@@ -366,20 +387,6 @@ public class RubinationConverter {
             }
         }
 
-        private List<BlockPos> nearest(Set<BlockPos> positions, ConversionRule rule) {
-            List<BlockPos> closest = new ArrayList<>();
-            double best = rule.getRadius() * rule.getRadius();
-            for (BlockPos pos : positions) {
-                double distance = this.center.distSqr(pos);
-                if (distance > best) continue;
-                if (!this.level.getBlockState(pos).is(rule.getInputBlock()) || !rule.checkCondition(this.level, pos)) continue;
-                if (distance < best) closest.clear();
-                best = distance;
-                closest.add(pos);
-            }
-            return closest;
-        }
-
         private void spread(BlockPos source) {
             Block sourceBlock = this.level.getBlockState(source).getBlock();
             this.candidates.forEach((block, positions) -> {
@@ -406,26 +413,25 @@ public class RubinationConverter {
         }
 
         @Nullable
-        private BlockPos pick(ConversionRule rule, RandomSource random) {
+        private Pick pick(List<ConversionRule> choices, RandomSource random) {
             if (!this.scanned) this.scan();
-            BlockPos connected = this.pickFrom(this.frontier.getOrDefault(rule.getInputBlock(), Set.of()), rule, random);
-            if (connected != null) return connected;
-            List<BlockPos> closest = this.nearest(this.candidates.get(rule.getInputBlock()), rule);
-            return closest.isEmpty() ? null : closest.get(random.nextInt(closest.size()));
-        }
-
-        @Nullable
-        private BlockPos pickFrom(Set<BlockPos> positions, ConversionRule rule, RandomSource random) {
-            List<BlockPos> valid = new ArrayList<>();
+            List<Pick> valid = new ArrayList<>();
             List<Double> totals = new ArrayList<>();
             double total = 0.0;
-            for (BlockPos pos : positions) {
-                if (this.center.distSqr(pos) > rule.getRadius() * rule.getRadius()) continue;
-                if (!this.level.getBlockState(pos).is(rule.getInputBlock()) || !rule.checkCondition(this.level, pos)) continue;
-                int neighbors = Math.max(1, this.touching.getOrDefault(pos, 0));
-                total += this.weights.computeIfAbsent(pos, this::weigh) / (neighbors * neighbors);
-                valid.add(pos);
-                totals.add(total);
+            for (ConversionRule rule : choices) {
+                Set<BlockPos> connected = this.frontier.getOrDefault(rule.getInputBlock(), Set.of());
+                for (BlockPos pos : this.candidates.get(rule.getInputBlock())) {
+                    if (this.center.distSqr(pos) > rule.getRadius() * rule.getRadius()) continue;
+                    if (!this.level.getBlockState(pos).is(rule.getInputBlock()) || !rule.checkCondition(this.level, pos)) continue;
+                    double weight = this.weights.computeIfAbsent(pos, this::weigh);
+                    if (connected.contains(pos)) {
+                        int neighbors = Math.max(1, this.touching.getOrDefault(pos, 0));
+                        weight *= GROWTH_CONNECTED_BOOST / (neighbors * neighbors);
+                    }
+                    total += weight;
+                    valid.add(new Pick(rule, pos));
+                    totals.add(total);
+                }
             }
             if (valid.isEmpty()) return null;
             int index = Collections.binarySearch(totals, random.nextDouble() * total);
@@ -436,7 +442,7 @@ public class RubinationConverter {
             double angle = Math.atan2(pos.getZ() - this.center.getZ(), pos.getX() - this.center.getX());
             double straightness = Math.cos(4.0 * angle);
             double weight = Math.exp(-Math.sqrt(this.center.distSqr(pos)) / GROWTH_DISTANCE_FALLOFF
-                    - GROWTH_STRAIGHT_BIAS * straightness * straightness);
+                    - GROWTH_STRAIGHT_BIAS * (1.0 - straightness * straightness));
             for (Direction direction : Direction.values()) {
                 BlockPos neighbor = pos.relative(direction);
                 if (!this.level.getBlockState(neighbor).isSolidRender(this.level, neighbor)) return weight;
@@ -594,7 +600,7 @@ public class RubinationConverter {
     }
 
     public static void RubinateAreaOffering(Level level, BlockPos altarPos) {
-        applyConversions(level, altarPos, buildResonanceRules(level, true));
+        applyConversions(level, altarPos, buildResonanceRules(level, true), MIN_OFFERING_CONVERSIONS);
     }
 
     public static void RubinateAreaKey(Level level, BlockPos altarPos) {

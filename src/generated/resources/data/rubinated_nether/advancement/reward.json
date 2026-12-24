@@ -1,15 +1,8 @@
 {
-  "parent": "rubinated_nether:fighter",
+  "parent": "rubinated_nether:singularity",
   "criteria": {
     "reward": {
-      "conditions": {
-        "items": [
-          {
-            "items": "rubinated_nether:rubinate_essence"
-          }
-        ]
-      },
-      "trigger": "minecraft:inventory_changed"
+      "trigger": "minecraft:impossible"
     }
   },
   "display": {

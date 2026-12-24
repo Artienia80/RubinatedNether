@@ -97,6 +97,18 @@ public class RNBlocks {
 			RNRarity.RUBINATED_NETHER_RUBY.get()
 	);
 
+	public static final DeferredBlock<Block> PRIMORDIAL_NULL = registerBlockAndItemWithRarity(
+			"primordial_null",
+			() -> new PrimordialRubinateBlock(
+					Block.Properties.ofFullCopy(Blocks.CRYING_OBSIDIAN)
+							.mapColor(MapColor.COLOR_PURPLE)
+							.strength(-1.0F, 3600000.0F)
+							.pushReaction(PushReaction.BLOCK)
+							.lightLevel($ -> 12)
+			),
+			RNRarity.RUBINATED_NETHER_NULLED.get()
+	);
+
 	public static final DeferredBlock<Block> RUBINATE_ESSENCE = registerBlockAndItemWithRarity(
 			"rubinate_essence",
 			() -> new RubinateEssenceBlock(

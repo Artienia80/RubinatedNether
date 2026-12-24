@@ -65,6 +65,7 @@ public class RNBlockStates extends BlockStateProvider {
 
 		this.simpleBlock(RNBlocks.RUBY_BLOCK.get());
 		this.simpleBlock(RNBlocks.PRIMORDIAL_RUBINATE.get());
+		this.simpleBlock(RNBlocks.PRIMORDIAL_NULL.get(), models().cubeAll("primordial_null", modLoc("block/null_absence")));
 		this.getVariantBuilder(RNBlocks.RUBINATE_ESSENCE.get()).forAllStates(state -> {
 			RubinateEssenceBlock.Kind kind = state.getValue(RubinateEssenceBlock.KIND);
 			String model = switch (kind) {

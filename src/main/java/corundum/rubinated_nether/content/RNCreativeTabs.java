@@ -401,6 +401,7 @@ public class RNCreativeTabs {
 		private static void injectOperatorUtilities(BuildCreativeModeTabContentsEvent event) {
 			if (event.getTabKey() != CreativeModeTabs.OP_BLOCKS) return;
 			event.accept(RNBlocks.PRIMORDIAL_RUBINATE.get().asItem().getDefaultInstance(), BOTH_TABS);
+			event.accept(RNBlocks.PRIMORDIAL_NULL.get().asItem().getDefaultInstance(), BOTH_TABS);
 			event.accept(RNItems.END_GATEWAY.get().getDefaultInstance(), BOTH_TABS);
 		}
 		private static void injectIngredients(BuildCreativeModeTabContentsEvent event) {

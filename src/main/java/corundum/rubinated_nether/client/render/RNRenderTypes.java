@@ -135,6 +135,54 @@ public class RNRenderTypes extends RenderType {
 			primordialColorPass("primordial_rubinate_fast", () -> primordialFastShader)
 	);
 
+	private static ShaderInstance primordialNullFabShader;
+
+	public static void setPrimordialNullFabShader(ShaderInstance shader) {
+		primordialNullFabShader = shader;
+	}
+
+	public static ShaderInstance getPrimordialNullFabShader() {
+		return primordialNullFabShader;
+	}
+
+	public static final RenderType PRIMORDIAL_NULL_FAB = new DepthFirst(
+			"rubinated_nether:primordial_null_fab",
+			PRIMORDIAL_DEPTH_PASS,
+			primordialColorPass("primordial_null_fab", () -> primordialNullFabShader)
+	);
+
+	private static ShaderInstance primordialNullFancyShader;
+
+	public static void setPrimordialNullFancyShader(ShaderInstance shader) {
+		primordialNullFancyShader = shader;
+	}
+
+	public static ShaderInstance getPrimordialNullFancyShader() {
+		return primordialNullFancyShader;
+	}
+
+	public static final RenderType PRIMORDIAL_NULL_FANCY = new DepthFirst(
+			"rubinated_nether:primordial_null_fancy",
+			PRIMORDIAL_DEPTH_PASS,
+			primordialColorPass("primordial_null_fancy", () -> primordialNullFancyShader)
+	);
+
+	private static ShaderInstance primordialNullFastShader;
+
+	public static void setPrimordialNullFastShader(ShaderInstance shader) {
+		primordialNullFastShader = shader;
+	}
+
+	public static ShaderInstance getPrimordialNullFastShader() {
+		return primordialNullFastShader;
+	}
+
+	public static final RenderType PRIMORDIAL_NULL_FAST = new DepthFirst(
+			"rubinated_nether:primordial_null_fast",
+			PRIMORDIAL_DEPTH_PASS,
+			primordialColorPass("primordial_null_fast", () -> primordialNullFastShader)
+	);
+
 	public static final RenderType LASER_BEAM = createRenderType(
 			"laser_beam",
 			BronzeLaserRenderer.LASER_TEXTURE

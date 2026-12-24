@@ -1,0 +1,26 @@
+{
+  "parent": "rubinated_nether:rubinous_omen",
+  "criteria": {
+    "overload": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.rubinated_nether.dont_know_when_to_stop.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "rubinated_nether:overload_icon"
+    },
+    "title": {
+      "translate": "advancements.rubinated_nether.dont_know_when_to_stop.title"
+    }
+  },
+  "requirements": [
+    [
+      "overload"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

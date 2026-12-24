@@ -295,6 +295,9 @@ public class RNItems {
 	public static final DeferredItem<Item> RUBINOUS_OMEN_ICON = ITEMS.register("rubinous_omen_icon",
 			() -> new Item(new Item.Properties()));
 
+	public static final DeferredItem<Item> OVERLOAD_ICON = ITEMS.register("overload_icon",
+			() -> new Item(new Item.Properties()));
+
 	public static final DeferredItem<Item> DOWSING_ICON = ITEMS.register("dowsing_icon",
 			() -> new Item(new Item.Properties()));
 

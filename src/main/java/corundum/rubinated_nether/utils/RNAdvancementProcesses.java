@@ -45,9 +45,11 @@ public final class RNAdvancementProcesses {
 
 	public static final Process FATE = register(frame("fate", List.of(
 			"rubinous_omen",
-			"fighter",
-			"reward",
+			"dont_know_when_to_stop",
 			"rubinate_realm",
+			"here_be_dragons",
+			"singularity",
+			"reward",
 			"hyperrubinated_item",
 			"everything_must_come_to_an_end"
 	)));

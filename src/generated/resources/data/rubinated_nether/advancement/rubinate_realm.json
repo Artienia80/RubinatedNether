@@ -1,5 +1,5 @@
 {
-  "parent": "rubinated_nether:reward",
+  "parent": "rubinated_nether:dont_know_when_to_stop",
   "criteria": {
     "rubinate_realm": {
       "conditions": {

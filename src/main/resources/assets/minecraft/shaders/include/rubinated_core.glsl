@@ -670,19 +670,35 @@ const vec3[] AXIS = vec3[](
     vec3(0.8760, -0.3750, 0.3034)
 );
 
+vec3 SCREEN_UP = vec3(0.0, 1.0, 0.0);
+vec3 DOT_UP = vec3(0.0, 1.0, 0.0);
+
+float dotSquare(vec3 p, vec3 fj, float rr, float soft) {
+    vec3 n = normalize(p);
+    vec3 up = DOT_UP - n * dot(DOT_UP, n);
+    up = dot(up, up) > 1.0e-6 ? normalize(up) : vec3(1.0, 0.0, 0.0);
+    vec3 side = cross(n, up);
+    float depth = dot(fj, n);
+    float size = sqrt(max(rr * rr - depth * depth, 0.0)) * 0.85;
+    return clamp((size - max(abs(dot(fj, side)), abs(dot(fj, up)))) * soft, 0.0, 1.0);
+}
+
 float dotVal(vec3 p, int layer, float k, float G) {
     vec3 q = p * G;
     vec3 c = floor(q);
     uint ht = hash3(uint(int(c.x)), uint(int(c.y)), uint(int(c.z)), PD[layer]);
 
     float v = 0.0;
+    bool solid = false;
     if (rnd(ht) < 0.30) {
         v = min(0.004 - log(1.0 - rnd(pcg(ht + 1u))) * 0.045, 0.12) * nullHazeK();
     }
     if (!NO_DOTS) {
         uint hb = pcg(ht + 3u);
         if (float(hb & 65535u) < 0.026 * 65536.0) {
-            v = max(v, (0.25 + 0.65 * float(hb >> 16) * (1.0 / 65536.0)) * nullDotK());
+            float lit = (0.25 + 0.65 * float(hb >> 16) * (1.0 / 65536.0)) * nullDotK();
+            solid = lit > v;
+            v = max(v, lit);
         }
     }
     if (v <= 0.0) {
@@ -693,6 +709,9 @@ float dotVal(vec3 p, int layer, float k, float G) {
     vec3 j = 0.25 + 0.5 * (vec3(uvec3(hp, hp >> 10u, hp >> 20u) & 1023u) + 0.5) * (1.0 / 1024.0);
     vec3 fj = f - j;
     float rr = 0.25 + 0.25 / k;
+    if (solid) {
+        return v * dotSquare(p, fj, rr, 2.0 * k);
+    }
     float dist2 = dot(fj, fj);
     if (dist2 >= rr * rr) {
         return 0.0;
@@ -784,6 +803,18 @@ float nullGlow(vec3 d, vec4 core) {
     return fall * fall * sqrt(fall) * core.w;
 }
 
+vec3 nullField(vec3 d, float zoom) {
+    float angle = GameTime * TAU * 3.0;
+    vec3 turned = vec3(d.x * cos(angle) - d.z * sin(angle), d.y, d.x * sin(angle) + d.z * cos(angle));
+    float cloud = nullNoise(turned * (3.5 * zoom)) * 0.65 + nullNoise(turned * (8.0 * zoom)) * 0.35;
+    float smoke = smoothstep(0.42, 0.78, cloud) * RV_HAZE;
+    vec3 side = cross(d, vec3(0.0, 1.0, 0.0));
+    side = dot(side, side) > 1.0e-6 ? normalize(side) : vec3(1.0, 0.0, 0.0);
+    vec3 up = cross(side, d);
+    float shards = NO_DOTS ? 0.0 : (nullShards(d, side, up, 0) + 0.6 * nullShards(d, side, up, 1)) * RV_DOT;
+    return (NULL_BASE * RV_BG + NULL_DEEP * smoke + NULL_PURPLE * (shards * 1.4 + (NO_DOTS ? 0.0 : nullMotes(d) * (0.25 + 0.75 * smoke) * RV_DOT)));
+}
+
 vec3 nullThings(vec3 d, float broken) {
     float n = 0.0;
     float glow = 0.0;
@@ -794,15 +825,7 @@ vec3 nullThings(vec3 d, float broken) {
     if (n <= 0.0 || broken >= 7.0) {
         return vec3(0.0);
     }
-    float angle = GameTime * TAU * 3.0;
-    vec3 turned = vec3(d.x * cos(angle) - d.z * sin(angle), d.y, d.x * sin(angle) + d.z * cos(angle));
-    float cloud = nullNoise(turned * 3.5) * 0.65 + nullNoise(turned * 8.0) * 0.35;
-    float smoke = smoothstep(0.42, 0.78, cloud) * RV_HAZE;
-    vec3 side = cross(d, vec3(0.0, 1.0, 0.0));
-    side = dot(side, side) > 1.0e-6 ? normalize(side) : vec3(1.0, 0.0, 0.0);
-    vec3 up = cross(side, d);
-    float shards = NO_DOTS ? 0.0 : (nullShards(d, side, up, 0) + 0.6 * nullShards(d, side, up, 1)) * RV_DOT;
-    return (NULL_BASE * RV_BG + NULL_DEEP * smoke + NULL_PURPLE * (shards * 1.4 + (NO_DOTS ? 0.0 : nullMotes(d) * (0.25 + 0.75 * smoke) * RV_DOT))) * n + vec3(0.50, 0.18, 0.85) * (0.35 * glow);
+    return nullField(d, 1.0) * n + vec3(0.50, 0.18, 0.85) * (0.35 * glow);
 }
 
 vec3 rubinatedBackground(vec3 d) {
@@ -927,10 +950,14 @@ float hazeSample(vec3 d, int hi, vec4 sp, float k0, float k1) {
         vec3 axisProjection = a * dot(a, d);
         float k = SCALE[hi];
         float G = ScaleB[SCALE_IDX[hi]].w;
+        vec3 upCross = cross(a, SCREEN_UP);
+        vec3 upProjection = a * dot(a, SCREEN_UP);
         if (k0 > 0.0) {
+            DOT_UP = SCREEN_UP * sp.x + upCross * sp.y + upProjection * (1.0 - sp.x);
             haze += k0 * dotVal(d * sp.x + axisCrossD * sp.y + axisProjection * (1.0 - sp.x), hi, k, G);
         }
         if (k1 > 0.0) {
+            DOT_UP = SCREEN_UP * sp.z + upCross * sp.w + upProjection * (1.0 - sp.z);
             haze += k1 * dotVal(d * sp.z + axisCrossD * sp.w + axisProjection * (1.0 - sp.z), hi, k, G);
         }
     }
@@ -971,6 +998,9 @@ float dotValFast(vec3 p, int layer, float k, float G) {
     vec3 j = 0.25 + 0.5 * (vec3(uvec3(hp, hp >> 10u, hp >> 20u) & 1023u) + 0.5) * (1.0 / 1024.0);
     vec3 fj = q - c - j;
     float rr = 0.25 + 0.25 / k;
+    if (!NO_DOTS) {
+        return v * dotSquare(p, fj, rr, 2.0 * k);
+    }
     float rr2 = rr * rr;
     float dist2 = dot(fj, fj);
     if (dist2 >= rr2) {
@@ -988,6 +1018,7 @@ float fastHazeAt(vec3 d, int g) {
     vec3 a = AXIS[hi];
     vec2 r = Rot[g];
     vec3 p = d * r.x + cross(a, d) * r.y + a * (dot(a, d) * (1.0 - r.x));
+    DOT_UP = SCREEN_UP * r.x + cross(a, SCREEN_UP) * r.y + a * (dot(a, SCREEN_UP) * (1.0 - r.x));
     return dotValFast(p, hi, k, ScaleB[SCALE_IDX[hi]].w);
 }
 

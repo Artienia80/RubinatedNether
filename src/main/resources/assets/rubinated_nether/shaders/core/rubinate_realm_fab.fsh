@@ -97,6 +97,7 @@ void main() {
     NO_DOTS = Broken >= 6.0;
     vec4 rayClip = InvProjMat * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
     vec3 d = normalize((InvViewMat * vec4(normalize(rayClip.xyz / rayClip.w), 0.0)).xyz);
+    SCREEN_UP = normalize((InvViewMat * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
     setNullDepth(max(max(NullFieldOn > 0.0 ? nullDepthAlong(NullField, NullCamera, d) * NullFieldOn : 0.0, voidDepthAlong(VoidPlanes, d)), nullSelf(NullDepth)));
     traceLeylines(NullField, NullCamera, LeyField, LeyCamera, d, NullFieldOn);
     setReveal(Reveal);

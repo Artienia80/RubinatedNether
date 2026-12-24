@@ -1,5 +1,5 @@
 {
-  "parent": "rubinated_nether:rubinate_realm",
+  "parent": "rubinated_nether:reward",
   "criteria": {
     "hyperrubinated_item": {
       "conditions": {

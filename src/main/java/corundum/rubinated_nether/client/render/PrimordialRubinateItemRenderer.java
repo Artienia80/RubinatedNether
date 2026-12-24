@@ -24,6 +24,7 @@ public class PrimordialRubinateItemRenderer extends BlockEntityWithoutLevelRende
     public void renderByItem(ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack,
                              MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         PrimordialRubinateRenderer.renderItem(poseStack, bufferSource, displayContext,
-                this.endGateway ? RenderType.endGateway() : null, packedLight, packedOverlay);
+                this.endGateway ? RenderType.endGateway() : null,
+                stack.is(corundum.rubinated_nether.content.RNBlocks.PRIMORDIAL_NULL.get().asItem()), packedLight, packedOverlay);
     }
 }

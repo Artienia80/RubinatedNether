@@ -357,10 +357,25 @@ public class RNCommonSubscriber {
                     if (taken != null) {
                         corundum.rubinated_nether.utils.TakenAbsences.take(level, taken.cell());
                         player.getInventory().placeItemBackInInventory(new ItemStack(RNBlocks.NULL_ABSENCE.get()));
+                        RNAdvancementAwards.award(player, "singularity", "harvest");
                         level.playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.ITEM_PICKUP,
                                 net.minecraft.sounds.SoundSource.PLAYERS, 0.6F, 0.6F);
                     }
                 }));
+    }
+
+    @SubscribeEvent
+    public static void onNullspaceVenture(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)
+                || player.tickCount % 20 != 0 || player.isSpectator()
+                || !corundum.rubinated_nether.utils.RealmPresence.isIn(player)) {
+            return;
+        }
+        double level = corundum.rubinated_nether.utils.RealmField.value(player.getX(), player.getY(), player.getZ(),
+                corundum.rubinated_nether.utils.RealmAnchors.positions(player.serverLevel()));
+        if (level <= -0.65) {
+            RNAdvancementAwards.award(player, "here_be_dragons", "venture");
+        }
     }
 
     @SubscribeEvent
