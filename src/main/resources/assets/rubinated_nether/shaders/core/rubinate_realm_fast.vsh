@@ -12,8 +12,8 @@ flat out vec2 Rot[3];
 flat out vec4 ScaleA[3];
 flat out vec4 ScaleB[3];
 
-#moj_import <rubinated_spin.glsl>
-#moj_import <rubinated_scales.glsl>
+#define ANIM_SPIN
+#moj_import <rubinated_anim.glsl>
 
 void main() {
     gl_Position = vec4(Position.xy, 0.0, 1.0);

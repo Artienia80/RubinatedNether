@@ -38,6 +38,9 @@ out vec4 fragColor;
 
 #define GUIDED
 #moj_import <rubinated_core.glsl>
+#moj_import <realm_expanse.glsl>
+#moj_import <realm_null.glsl>
+#moj_import <realm_leyline.glsl>
 
 void extraRune(inout vec3 color, vec3 rotated, uint salt, int grp, int j) {
     int i = grp * 8 + j;

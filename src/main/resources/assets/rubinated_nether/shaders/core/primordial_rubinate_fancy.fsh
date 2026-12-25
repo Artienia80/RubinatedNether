@@ -19,6 +19,8 @@ flat in vec4 ScaleB[3];
 out vec4 fragColor;
 
 #moj_import <rubinated_core.glsl>
+#moj_import <realm_expanse.glsl>
+#moj_import <realm_null.glsl>
 
 const float BLOCK_OCC = 0.5;
 

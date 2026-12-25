@@ -17,8 +17,8 @@ flat out vec4 Spin[4];
 flat out vec4 ScaleA[3];
 flat out vec4 ScaleB[3];
 
-#moj_import <rubinated_drift.glsl>
-#moj_import <rubinated_scales.glsl>
+#define ANIM_DRIFT
+#moj_import <rubinated_anim.glsl>
 
 invariant gl_Position;
 

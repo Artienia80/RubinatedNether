@@ -15,9 +15,9 @@ flat out vec4 ScaleA[3];
 flat out vec4 ScaleB[3];
 flat out vec4 ExtraO[6];
 
-#moj_import <rubinated_drift.glsl>
-#moj_import <rubinated_scales.glsl>
-#moj_import <rubinated_extra.glsl>
+#define ANIM_DRIFT
+#define ANIM_EXTRA
+#moj_import <rubinated_anim.glsl>
 
 void main() {
     gl_Position = vec4(Position.xy, 0.0, 1.0);

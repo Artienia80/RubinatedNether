@@ -1,3 +1,84 @@
+float NULLD = 0.0;
+const float NULL_REACH = 320.0;
+const float NULL_FOG = 40.0;
+#if defined(FAST)
+const int NULL_STEPS = 8;
+#elif defined(FANCY)
+const int NULL_STEPS = 12;
+#else
+const int NULL_STEPS = 20;
+#endif
+
+const uint BG = 4137349425u;
+// Own-position depth only forces a global fade once the player is nearly in the core;
+// before that the per-direction ray depth decides, so the world side keeps its dots.
+float nullSelf(float own) {
+    return own * smoothstep(0.55, 0.95, own);
+}
+
+void setNullDepth(float v) {
+    NULLD = v;
+    NK_RUNE = 1.0 - smoothstep(0.10, 0.50, v);
+    NK_DOT = 1.0 - smoothstep(0.35, 0.88, v);
+    NK_HAZE = 1.0 - smoothstep(0.50, 0.97, v);
+    NK_VOID = 1.0 - smoothstep(0.60, 0.995, v);
+}
+
+float nullDepthAlong(sampler2D field, vec3 camera, vec3 d) {
+    float stride = NULL_REACH / float(NULL_STEPS);
+    float deepest = 0.0;
+    float jitter = nullJitter();
+    for (int i = 0; i < NULL_STEPS; i++) {
+        float s = (float(i) + jitter) * stride;
+        // weight is exactly 0 once abs(d.y) * s reaches 224, and s only grows, so every later step contributes nothing.
+        if (abs(d.y) * s >= 224.0) {
+            break;
+        }
+        float weight = (1.0 - smoothstep(176.0, 224.0, abs(d.y) * s)) * (1.0 - smoothstep(256.0, NULL_REACH, s));
+        deepest = max(deepest, fieldCell(field, camera + d * (s / NULL_CELL), jitter).r * weight);
+    }
+    return deepest;
+}
+
+const vec3 NULL_PURPLE = vec3(0.6200, 0.1600, 1.0000);
+const vec3 NULL_BASE = vec3(0.0550, 0.0100, 0.1100);
+const vec3 NULL_DEEP = vec3(0.0900, 0.0150, 0.1900);
+
+uniform mat4 NullCoresA;
+uniform mat4 NullCoresB;
+uniform mat4 NullWellsA;
+uniform mat4 NullWellsB;
+
+float wellMiss(vec3 d, vec3 centre) {
+    vec3 c = centre * vec3(1.0, 2.5, 1.0);
+    vec3 r = normalize(d * vec3(1.0, 2.5, 1.0));
+    return length(c - r * max(dot(c, r), 0.0));
+}
+
+float nullWell(vec3 d, vec4 well) {
+    if (well.w <= 0.0) {
+        return 0.0;
+    }
+    float radius = floor(well.w) * 0.1;
+    return 1.0 - clamp((wellMiss(d, well.xyz) - radius) / 48.0, 0.0, 1.0);
+}
+
+float nullWells(vec3 d) {
+    float deepest = 0.0;
+    for (int i = 0; i < 4; i++) {
+        deepest = max(deepest, max(nullWell(d, NullWellsA[i]), nullWell(d, NullWellsB[i])));
+    }
+    return deepest;
+}
+
+float nullCore(vec3 d, vec4 core) {
+    if (core.w <= 0.0) {
+        return 0.0;
+    }
+    float miss = length(core.xyz - d * max(dot(core.xyz, d), 0.0));
+    return (1.0 - smoothstep(2.8, 8.0, miss)) * core.w;
+}
+
 float nullMotes(vec3 d) {
     float v = 0.0;
     for (int layer = 0; layer < 1; layer++) {
@@ -95,3 +176,16 @@ vec3 nullField(vec3 d, float zoom) {
 }
 #endif
 #endif
+
+vec3 nullThings(vec3 d, float broken) {
+    float n = 0.0;
+    float glow = 0.0;
+    for (int i = 0; i < 4; i++) {
+        glow += nullGlow(d, NullCoresA[i]) + nullGlow(d, NullCoresB[i]);
+        n = max(n, max(nullCore(d, NullCoresA[i]), nullCore(d, NullCoresB[i])));
+    }
+    if (n <= 0.0 || broken >= 7.0) {
+        return vec3(0.0);
+    }
+    return nullField(d, 1.0) * n + vec3(0.50, 0.18, 0.85) * (0.35 * glow);
+}
