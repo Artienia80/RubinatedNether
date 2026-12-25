@@ -88,112 +88,19 @@ float NULLD = 0.0;
 const float NULL_CELL = 16.0;
 const float NULL_REACH = 320.0;
 const float NULL_FOG = 40.0;
+#if defined(FAST)
+const int NULL_STEPS = 8;
+#elif defined(FANCY)
+const int NULL_STEPS = 12;
+#else
 const int NULL_STEPS = 20;
+#endif
 const int NULL_NY = 32;
 const int NULL_COLS = 8;
 const float NULL_NX = 48.0;
 const float NULL_NZ = 48.0;
 const float NULL_PAD = 50.0;
-const vec2 NULL_ATLAS = vec2(400.0, 200.0);
-
-float nullSlice(sampler2D field, int slot, vec2 xz) {
-    vec2 origin = vec2(float(slot % NULL_COLS) * NULL_PAD, float(slot / NULL_COLS) * NULL_PAD);
-    return textureLod(field, (origin + 1.0 + xz) / NULL_ATLAS, 0.0).r;
-}
-
-float nullCell(sampler2D field, vec3 p) {
-    vec2 xz = vec2(mod(p.x, NULL_NX), mod(p.z, NULL_NZ));
-    float uy = p.y - 0.5;
-    float base = floor(uy);
-    int k0 = int(mod(base, float(NULL_NY)));
-    int k1 = (k0 + 1) % NULL_NY;
-    return mix(nullSlice(field, k0, xz), nullSlice(field, k1, xz), uy - base);
-}
-
-float nullJitter() {
-    return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-}
-
-
-float nullDepthAlong(sampler2D field, vec3 camera, vec3 d) {
-    float stride = NULL_REACH / float(NULL_STEPS);
-    float deepest = 0.0;
-    float jitter = nullJitter();
-    for (int i = 0; i < NULL_STEPS; i++) {
-        float s = (float(i) + jitter) * stride;
-        // weight is exactly 0 once abs(d.y) * s reaches 224, and s only grows, so every later step contributes nothing.
-        if (abs(d.y) * s >= 224.0) {
-            break;
-        }
-        float weight = (1.0 - smoothstep(176.0, 224.0, abs(d.y) * s)) * (1.0 - smoothstep(256.0, NULL_REACH, s));
-        deepest = max(deepest, nullCell(field, camera + d * (s / NULL_CELL)) * weight);
-    }
-    return deepest;
-}
-
-const float LEY_NEAR = 320.0;
-const float LEY_REACH = 1100.0;
-const float LEY_DIM_FROM = 300.0;
-const float LEY_FAR_CELL = 48.0;
-const int LEY_NEAR_STEPS = 40;
-const int LEY_FAR_STEPS = 32;
-float LEY_FRONT = 0.0;
-float LEY_BEHIND = 0.0;
-
-float leySlice(sampler2D field, int slot, vec2 xz) {
-    vec2 origin = vec2(float(slot % NULL_COLS) * NULL_PAD, float(slot / NULL_COLS) * NULL_PAD);
-    return textureLod(field, (origin + 1.0 + xz) / NULL_ATLAS, 0.0).g;
-}
-
-float leyCell(sampler2D field, vec3 p) {
-    vec2 xz = vec2(mod(p.x, NULL_NX), mod(p.z, NULL_NZ));
-    float uy = p.y - 0.5;
-    float base = floor(uy);
-    int k0 = int(mod(base, float(NULL_NY)));
-    int k1 = (k0 + 1) % NULL_NY;
-    return mix(leySlice(field, k0, xz), leySlice(field, k1, xz), uy - base);
-}
-
-float leyFarCell(sampler2D field, vec3 p) {
-    return nullCell(field, p);
-}
-
-float leyFade(float s) {
-    return 1.0 - clamp((s - LEY_DIM_FROM) / (LEY_REACH - LEY_DIM_FROM), 0.0, 1.0);
-}
-
-void traceLeylines(sampler2D field, vec3 camera, sampler2D farField, vec3 farCamera, vec3 d, float on) {
-    LEY_FRONT = 0.0;
-    LEY_BEHIND = 0.0;
-    if (on <= 0.0) {
-        return;
-    }
-    float cover = 0.0;
-    float stride = LEY_NEAR / float(LEY_NEAR_STEPS);
-    for (int i = 0; i < LEY_NEAR_STEPS; i++) {
-        float s = (float(i) + 0.5) * stride;
-        if (abs(d.y) * s >= 224.0) {
-            break;
-        }
-        vec3 p = camera + d * (s / NULL_CELL);
-        cover = max(cover, smoothstep(0.1, 0.6, nullCell(field, p)));
-        float h = leyCell(field, p) * leyFade(s);
-        LEY_FRONT = max(LEY_FRONT, h * (1.0 - cover));
-        LEY_BEHIND = max(LEY_BEHIND, h * cover);
-    }
-    stride = (LEY_REACH - LEY_NEAR) / float(LEY_FAR_STEPS);
-    for (int i = 0; i < LEY_FAR_STEPS; i++) {
-        float s = LEY_NEAR + (float(i) + 0.5) * stride;
-        if (abs(d.y) * s >= 640.0) {
-            break;
-        }
-        float h = leyFarCell(farField, farCamera + d * (s / LEY_FAR_CELL)) * leyFade(s);
-        LEY_FRONT = max(LEY_FRONT, h * (1.0 - cover));
-        LEY_BEHIND = max(LEY_BEHIND, h * cover);
-    }
-    LEY_FRONT *= on;
-    LEY_BEHIND *= on;
-}
+#moj_import <rubinated_field.glsl>
 
 // Own-position depth only forces a global fade once the player is nearly in the core;
 // before that the per-direction ray depth decides, so the world side keeps its dots.
@@ -672,102 +579,7 @@ float leyField(float u, float len) {
     return x < 2.0 ? mix(LEY_FIELD.y, LEY_FIELD.z, x - 1.0) : mix(LEY_FIELD.z, LEY_FIELD.w, x - 2.0);
 }
 
-float leyShellDots(vec3 d, vec3 from, vec3 axis, vec3 side, vec3 up, float offset, float len, float radius, float t, float k, float miss2, float shift) {
-    float half2 = radius * radius - miss2;
-    if (half2 <= 0.0) {
-        return 0.0;
-    }
-    float h = sqrt(half2 / k);
-    float facing = smoothstep(0.03, 0.2, sqrt(half2) / radius * sqrt(k));
-    float rows = max(2.0 * floor(radius * 2.0 * 3.14159265 / 7.0 + 0.5), 2.0);
-    float result = 0.0;
-    for (int i = 0; i < 2; i++) {
-        float s = i == 0 ? t - h : t + h;
-        if (s <= 1.0) {
-            continue;
-        }
-        vec3 p = d * s - from;
-        float u = dot(p, axis);
-        if (u < 0.0 || u >= len) {
-            continue;
-        }
-        float turn = atan(dot(p, up), dot(p, side)) / 6.28318530 + 0.5;
-        vec2 at = vec2((offset + u) * 2.0, turn * rows * 7.0);
-        float near = smoothstep(1.0, 7.0, s) * leyFade(s) * (1.0 - smoothstep(500.0, 700.0, s));
-        result = max(result, near * leyDrift(at, s * 2.0, 7.0, 12000.0, shift) * leyField(u, len));
-    }
-    return result * facing;
-}
-
-vec2 leyStrand(vec3 d, vec4 from, vec4 to) {
-    if (to.w == 0.0) {
-        return vec2(0.0);
-    }
-    LEY_WAY = sign(to.w);
-    to.w = abs(to.w);
-    vec3 axis = to.xyz - from.xyz;
-    float len = length(axis);
-    axis /= len;
-    float b = dot(d, axis);
-    float along = dot(axis, from.xyz);
-    float line = length(from.xyz - axis * along);
-    float reachTo = length(from.xyz - axis * clamp(along, -len, 0.0));
-    float inside = (1.0 - smoothstep(1.0, 1.6, line / to.w)) * (1.0 - smoothstep(3.0 * to.w, 6.0 * to.w, reachTo));
-    float k = max(1.0 - b * b, 1.0e-5);
-    float t = (dot(d, from.xyz) - b * along) / k;
-    float v = dot(from.xyz, normalize(cross(d, axis)));
-    if (abs(v) >= to.w) {
-        return vec2(0.0);
-    }
-    vec2 outer = vec2(0.0);
-    float u = t * b - along;
-    float past = max(max(-u, u - len), 0.0);
-    if (inside < 1.0 && k >= 1.0e-4 && t > 8.0 && past < to.w) {
-        float across = (v * v + past * past) / (to.w * to.w);
-        if (across < 1.0) {
-            float body = (1.0 - across) * (1.0 - across) * smoothstep(8.0, 48.0, t) * leyFade(t) * (1.0 - smoothstep(500.0, 700.0, t));
-            vec2 at = vec2(from.w + u, v);
-            float dots = 0.0;
-            if (u >= 0.0 && u < len) {
-                dots = max(leyDrift(at, t, 7.0, 6000.0, 0.0), 0.7 * leyDrift(at + vec2(3.0, 2.0), t, 11.0, 4200.0, 17.0));
-            }
-            float swell = leySwell(at.x);
-            outer = vec2(dots, swell) * body * leyField(u, len);
-        }
-    }
-    if (inside <= 0.0) {
-        return outer;
-    }
-    vec2 inner = vec2(0.0);
-    float across = v * v / (to.w * to.w);
-    if (across < 1.0) {
-        float h = sqrt((to.w * to.w - v * v) / k);
-        float lo = max(t - h, 0.0);
-        float hi = t + h;
-        if (abs(b) > 1.0e-4) {
-            float s0 = along / b;
-            float s1 = (along + len) / b;
-            lo = max(lo, min(s0, s1));
-            hi = min(hi, max(s0, s1));
-        } else if (along > 0.0 || along < -len) {
-            hi = lo;
-        }
-        if (hi > lo) {
-            float seen = clamp((hi - lo) / min(2.0 * h, 4.0 * to.w), 0.0, 1.0);
-            float mid = lo + min(0.5 * (hi - lo), 2.0 * to.w);
-            float x = from.w + mid * b - along;
-            float swell = leySwell(x);
-            inner.y = swell * (1.0 - across) * (1.0 - across) * seen * leyFade(mid) * (1.0 - smoothstep(500.0, 700.0, mid)) * leyField(x - from.w, len);
-        }
-    }
-    vec3 side = normalize(cross(axis, abs(axis.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
-    vec3 up = cross(axis, side);
-    float miss2 = v * v;
-    float dots = leyShellDots(d, from.xyz, axis, side, up, from.w, len, to.w * 0.95, t, k, miss2, 0.0);
-    dots = max(dots, 0.85 * leyShellDots(d, from.xyz, axis, side, up, from.w, len, to.w * 0.68, t, k, miss2, 17.0));
-    inner.x = 0.75 * dots;
-    return mix(outer, inner, inside);
-}
+#moj_import <rubinated_strand.glsl>
 
 vec2 leyStrands(vec3 d) {
     vec2 level = vec2(0.0);
@@ -920,81 +732,7 @@ float nullCore(vec3 d, vec4 core) {
     return (1.0 - smoothstep(2.8, 8.0, miss)) * core.w;
 }
 
-float nullNoise(vec3 p) {
-    vec3 c = floor(p);
-    vec3 f = p - c;
-    f = f * f * (3.0 - 2.0 * f);
-    float v[8];
-    for (int i = 0; i < 8; i++) {
-        ivec3 o = ivec3(c) + ivec3(i & 1, (i >> 1) & 1, i >> 2);
-        v[i] = rnd(hash3(uint(o.x), uint(o.y), uint(o.z), BG));
-    }
-    return mix(mix(mix(v[0], v[1], f.x), mix(v[2], v[3], f.x), f.y), mix(mix(v[4], v[5], f.x), mix(v[6], v[7], f.x), f.y), f.z);
-}
-
-float nullShards(vec3 d, vec3 side, vec3 up, int layer) {
-    float grid = ScaleB[layer].w * (0.30 + 0.10 * float(layer));
-    float fall = 420.0 + 240.0 * float(layer);
-    vec3 q = d * grid + vec3(0.0, GameTime * fall, 0.0);
-    vec3 home = floor(q);
-    // A shard is longer than its cell, so also look in the neighbouring cells along its long axis
-    vec3 a = abs(up);
-    vec3 along = a.y >= a.x && a.y >= a.z ? vec3(0.0, 1.0, 0.0) : (a.x >= a.z ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0));
-    float v = 0.0;
-    for (int k = -1; k <= 1; k++) {
-        vec3 c = home + along * float(k);
-        uint h = hash3(uint(int(c.x)), uint(int(mod(c.y, fall))), uint(int(c.z)), PD[layer + 1]);
-        if (rnd(h) >= 0.09) {
-            continue;
-        }
-        uint hp = pcg(h + 5u);
-        vec3 o = q - c - (0.38 + 0.24 * (vec3(uvec3(hp, hp >> 10u, hp >> 20u) & 1023u) * (1.0 / 1023.0)));
-        float shape = (abs(dot(o, side)) + abs(dot(o, up))) / 0.17;
-        float near = clamp(1.0 - abs(dot(o, d)) / 0.4, 0.0, 1.0);
-        float pulse = sin(GameTime * PI * 300.0 + rnd(pcg(h + 9u)) * PI);
-        v = max(v, clamp((1.0 - shape) * 3.0, 0.0, 1.0) * near * (0.15 + 0.85 * pulse * pulse));
-    }
-    return v;
-}
-
-float nullMotes(vec3 d) {
-    float v = 0.0;
-    for (int layer = 0; layer < 1; layer++) {
-        float fall = 240.0 + 180.0 * float(layer);
-        vec3 q = d * (55.0 + 40.0 * float(layer)) + vec3(0.0, GameTime * fall, 0.0);
-        vec3 c = floor(q);
-        uint h = hash3(uint(int(c.x)), uint(int(mod(c.y, fall))), uint(int(c.z)), 1779033703u + uint(layer));
-        if (rnd(h) >= 0.18) {
-            continue;
-        }
-        uint hp = pcg(h + 5u);
-        vec3 j = 0.3 + 0.4 * (vec3(uvec3(hp, hp >> 10u, hp >> 20u) & 1023u) * (1.0 / 1023.0));
-        float al = clamp(1.0 - length(q - c - j) / 0.34, 0.0, 1.0);
-        v += al * (0.2 + 0.5 * rnd(pcg(h + 9u)));
-    }
-    return v;
-}
-
-float nullGlow(vec3 d, vec4 core) {
-    if (core.w <= 0.0) {
-        return 0.0;
-    }
-    float miss = length(core.xyz - d * max(dot(core.xyz, d), 0.0)) / 2.5;
-    float fall = max(1.0 - miss * miss, 0.0);
-    return fall * fall * sqrt(fall) * core.w;
-}
-
-vec3 nullField(vec3 d, float zoom) {
-    float angle = GameTime * TAU * 3.0;
-    vec3 turned = vec3(d.x * cos(angle) - d.z * sin(angle), d.y, d.x * sin(angle) + d.z * cos(angle));
-    float cloud = nullNoise(turned * (3.5 * zoom)) * 0.65 + nullNoise(turned * (8.0 * zoom)) * 0.35;
-    float smoke = smoothstep(0.42, 0.78, cloud) * RV_HAZE;
-    vec3 side = cross(d, vec3(0.0, 1.0, 0.0));
-    side = dot(side, side) > 1.0e-6 ? normalize(side) : vec3(1.0, 0.0, 0.0);
-    vec3 up = cross(side, d);
-    float shards = NO_DOTS ? 0.0 : (nullShards(d, side, up, 0) + 0.6 * nullShards(d, side, up, 1)) * RV_DOT;
-    return (NULL_BASE * RV_BG + NULL_DEEP * smoke + NULL_PURPLE * (shards * 1.4 + (NO_DOTS ? 0.0 : nullMotes(d) * (0.25 + 0.75 * smoke) * RV_DOT)));
-}
+#moj_import <rubinated_nullfx.glsl>
 
 vec3 nullThings(vec3 d, float broken) {
     float n = 0.0;
