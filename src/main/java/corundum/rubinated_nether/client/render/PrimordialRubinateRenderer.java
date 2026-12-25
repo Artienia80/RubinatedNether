@@ -89,7 +89,7 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 
 	private static RenderType nullType() {
 		return switch (effectiveMode()) {
-			case FAST -> RNRenderTypes.PRIMORDIAL_NULL_FAST;
+			case FAST, FALLBACK -> RNRenderTypes.PRIMORDIAL_NULL_FAST;
 			case FANCY -> RNRenderTypes.PRIMORDIAL_NULL_FANCY;
 			default -> RNRenderTypes.PRIMORDIAL_NULL_FAB;
 		};
@@ -240,7 +240,7 @@ public class PrimordialRubinateRenderer implements BlockEntityRenderer<Primordia
 
 	private static RenderType modeType() {
 		return switch (effectiveMode()) {
-			case FAST -> RNRenderTypes.PRIMORDIAL_RUBINATE_FAST;
+			case FAST, FALLBACK -> RNRenderTypes.PRIMORDIAL_RUBINATE_FAST;
 			case FANCY -> RNRenderTypes.PRIMORDIAL_RUBINATE_FANCY;
 			default -> RNRenderTypes.PRIMORDIAL_RUBINATE_FAB;
 		};

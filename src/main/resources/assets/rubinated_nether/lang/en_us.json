@@ -1062,6 +1062,7 @@
   "rubinated_nether.midnightconfig.enum.TabDisplay.BOTH": "Both Tabs",
   "rubinated_nether.midnightconfig.primordialRendering": "Primordial Rubinate Rendering",
   "rubinated_nether.midnightconfig.enum.PrimordialRenderMode.AUTO": "Auto (Follows Graphics Setting)",
+  "rubinated_nether.midnightconfig.enum.PrimordialRenderMode.FALLBACK": "Always Fallback",
   "rubinated_nether.midnightconfig.enum.PrimordialRenderMode.FAST": "Always Fast",
   "rubinated_nether.midnightconfig.enum.PrimordialRenderMode.FANCY": "Always Fancy",
   "rubinated_nether.midnightconfig.enum.PrimordialRenderMode.FAB": "Always Fabulous",

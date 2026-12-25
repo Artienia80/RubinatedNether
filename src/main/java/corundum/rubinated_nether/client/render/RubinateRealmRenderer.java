@@ -187,6 +187,7 @@ public final class RubinateRealmRenderer {
 	private static ShaderInstance fabShader;
 	private static ShaderInstance fancyShader;
 	private static ShaderInstance fastShader;
+	private static ShaderInstance fallbackShader;
 	private static TextureTarget depthCopy;
 	private static TextureTarget depthBefore;
 	private static TextureTarget depthTerrain;
@@ -245,8 +246,15 @@ public final class RubinateRealmRenderer {
 		warmed = false;
 	}
 
+	public static void setFallbackShader(ShaderInstance instance) {
+		fallbackShader = instance;
+		shader = null;
+		warmed = false;
+	}
+
 	private static void selectShader() {
 		ShaderInstance wanted = switch (PrimordialRubinateRenderer.realmMode()) {
+			case FALLBACK -> fallbackShader;
 			case FAST -> fastShader;
 			case FANCY -> fancyShader;
 			default -> fabShader;

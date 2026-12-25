@@ -259,6 +259,7 @@ public class RNConfig extends MidnightConfig {
 
 	public enum PrimordialRenderMode {
 		AUTO,
+		FALLBACK,
 		FAST,
 		FANCY,
 		FAB

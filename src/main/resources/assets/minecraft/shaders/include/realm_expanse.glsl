@@ -734,10 +734,14 @@ vec3 rubinatedLayers(vec3 d, float culled, float broken) {
     if (broken < 7.0) {
         fastHazeLayer(color, d, 0);
         fastHazeLayer(color, d, 1);
+#ifndef FALLBACK
         fastHazeLayer(color, d, 2);
+#endif
     }
     fastRuneLayer(color, d, culled, 0);
+#ifndef FALLBACK
     fastRuneLayer(color, d, culled, 1);
+#endif
     return color;
 }
 #elif defined(FANCY)

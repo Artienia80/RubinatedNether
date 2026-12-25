@@ -388,6 +388,14 @@ public class RNClientSubscriber {
                 ),
                 RubinateRealmRenderer::setFastShader
         );
+        event.registerShader(
+                new net.minecraft.client.renderer.ShaderInstance(
+                        event.getResourceProvider(),
+                        ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "rubinate_realm_fallback"),
+                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION
+                ),
+                RubinateRealmRenderer::setFallbackShader
+        );
     }
 
     @SubscribeEvent
