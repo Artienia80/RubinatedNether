@@ -1201,6 +1201,13 @@ public final class RubinateRealmRenderer {
 		if (ahead == null || ahead[4] > 0.5) return end;
 		return new Vec3(ahead[0], ahead[1], ahead[2]);
 	}
+	static Vec3 guideHeading() {
+		return new Vec3(guideX, guideY, guideZ);
+	}
+	static List<double[]> guideRoute() {
+		BlockPos pos = RealmPathClient.trackedTarget(Minecraft.getInstance().player);
+		return pos != null && pos.equals(RealmPath.target()) ? RealmPath.points() : null;
+	}
 	private static void applyGuide() {
 		long now = System.nanoTime();
 		float dt = guideNanos == 0L ? 0.0F : Math.min((now - guideNanos) * 1.0E-9F, 0.1F);

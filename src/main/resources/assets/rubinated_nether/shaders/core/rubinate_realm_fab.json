@@ -39,8 +39,6 @@
         { "name": "BaseTan", "type": "float", "count": 1, "values": [ 0.5774 ] },
         { "name": "Guide", "type": "float", "count": 4, "values": [ 0.0, 0.0, 1.0, 0.0 ] },
         { "name": "GuidePhase", "type": "float", "count": 1, "values": [ 0.0 ] },
-        { "name": "LeyTravel", "type": "float", "count": 1, "values": [ 0.0 ] },
-        { "name": "LeyFlow", "type": "float", "count": 4, "values": [ 0.0, 0.0, 1.0, 0.0 ] },
         { "name": "LeyFrom0", "type": "matrix4x4", "count": 16, "values": [ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 ] },
         { "name": "LeyFrom1", "type": "matrix4x4", "count": 16, "values": [ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 ] },
         { "name": "LeyFrom2", "type": "matrix4x4", "count": 16, "values": [ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 ] },

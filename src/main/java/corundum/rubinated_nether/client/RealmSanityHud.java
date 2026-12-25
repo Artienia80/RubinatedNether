@@ -5,6 +5,7 @@ import corundum.rubinated_nether.client.render.RubinateRealmRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -19,17 +20,19 @@ public final class RealmSanityHud {
     private static final ResourceLocation EMPTY = RubinatedNether.id("hud/sanity/empty");
     private static int full = -1;
     private static int empty;
+    private static boolean exposed;
 
     private RealmSanityHud() {
     }
 
-    public static void set(int newFull, int newEmpty) {
+    public static void set(int newFull, int newEmpty, boolean newExposed) {
         Minecraft minecraft = Minecraft.getInstance();
         if (full >= 0 && newFull >= 0 && newFull - newEmpty < full - empty && minecraft.player != null) {
             RubinateRealmRenderer.playSanityGlass(minecraft.player.getRandom());
         }
         full = newFull;
         empty = newEmpty;
+        exposed = newExposed;
     }
 
     @SubscribeEvent
@@ -45,9 +48,11 @@ public final class RealmSanityHud {
         GuiGraphics graphics = event.getGuiGraphics();
         int left = graphics.guiWidth() / 2 - 91;
         int top = graphics.guiHeight() - minecraft.gui.leftHeight;
+        RandomSource random = RandomSource.create(minecraft.gui.getGuiTicks() * 312871L);
         for (int i = 0; i < 10; i++) {
             ResourceLocation sprite = i < full ? FULL : i < 10 - empty ? HALF : EMPTY;
-            graphics.blitSprite(sprite, left + i * 8, top, 9, 9);
+            int y = exposed ? top + random.nextInt(2) : top;
+            graphics.blitSprite(sprite, left + i * 8, y, 9, 9);
         }
         minecraft.gui.leftHeight += 10;
     }

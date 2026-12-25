@@ -332,7 +332,7 @@ public class RNCommonSubscriber {
     public static void registerRealmSanity(RegisterPayloadHandlersEvent event) {
         event.registrar("1").playToClient(corundum.rubinated_nether.networking.RealmSanityPayload.TYPE,
                 corundum.rubinated_nether.networking.RealmSanityPayload.CODEC,
-                (payload, ctx) -> ctx.enqueueWork(() -> corundum.rubinated_nether.client.RealmSanityHud.set(payload.full(), payload.empty())));
+                (payload, ctx) -> ctx.enqueueWork(() -> corundum.rubinated_nether.client.RealmSanityHud.set(payload.full(), payload.empty(), payload.exposed())));
     }
 
     @SubscribeEvent

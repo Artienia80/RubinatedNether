@@ -162,24 +162,63 @@ public final class RealmField {
                         if (lattice(cx, cy, cz, salt) >= chance) {
                             continue;
                         }
-                        double core = low * Math.pow(1.0 - 0.9 * lattice(cx, cy, cz, salt + 1), -1.0 / CORE_RARITY);
-                        core *= 1.0 + NULL_SIZE_DRIFT * RealmDrift.signed(k + 7.0, cx, cy, cz, salt + 2);
-                        double x = (cx + 0.1 + 0.8 * lattice(cx, cy, cz, salt + 3)) * size + NULL_DRIFT * RealmDrift.signed(k, cx, cy, cz, salt + 3);
-                        double y = (cy + 0.1 + 0.8 * lattice(cx, cy, cz, salt + 4)) * size + NULL_DRIFT * 0.5 * NULL_FLATTEN * RealmDrift.signed(k, cx, cy, cz, salt + 4);
-                        double z = (cz + 0.1 + 0.8 * lattice(cx, cy, cz, salt + 5)) * size + NULL_DRIFT * RealmDrift.signed(k, cx, cy, cz, salt + 5);
+                        Blob blob = giantBlob(tier, cx, cy, cz, k);
+                        double core = blob.core;
+                        double x = blob.x;
+                        double y = blob.y;
+                        double z = blob.z;
                         double reach = core + (RAMP_BASE + RAMP_SCALE * core) * 1.3 + margin;
                         double ex = Math.max(Math.max(loX - x, 0.0), x - hiX);
                         double ey = Math.max(Math.max(loY - y, 0.0), y - hiY);
                         double ez = Math.max(Math.max(loZ - z, 0.0), z - hiZ);
                         if (ex * ex + ey * ey + ez * ez <= reach * reach) {
                             long cell = BlockPos.asLong(cx, 512 + tier * 64 + Math.floorMod(cy, 64), cz);
-                            out.add(new Giant(new Blob(x, y, z, core), cell));
+                            out.add(new Giant(blob, cell));
                         }
                     }
                 }
             }
         }
         return out;
+    }
+
+    private static Blob giantBlob(int tier, int cx, int cy, int cz, double k) {
+        double scale = 1 << tier;
+        double size = GIANT_CELL * scale;
+        int salt = 100 + tier * 8;
+        double core = GRID_CORE * scale * Math.pow(1.0 - 0.9 * lattice(cx, cy, cz, salt + 1), -1.0 / CORE_RARITY);
+        core *= 1.0 + NULL_SIZE_DRIFT * RealmDrift.signed(k + 7.0, cx, cy, cz, salt + 2);
+        double x = (cx + 0.1 + 0.8 * lattice(cx, cy, cz, salt + 3)) * size + NULL_DRIFT * RealmDrift.signed(k, cx, cy, cz, salt + 3);
+        double y = (cy + 0.1 + 0.8 * lattice(cx, cy, cz, salt + 4)) * size + NULL_DRIFT * 0.5 * NULL_FLATTEN * RealmDrift.signed(k, cx, cy, cz, salt + 4);
+        double z = (cz + 0.1 + 0.8 * lattice(cx, cy, cz, salt + 5)) * size + NULL_DRIFT * RealmDrift.signed(k, cx, cy, cz, salt + 5);
+        return new Blob(x, y, z, core);
+    }
+
+    /** Where the absence with this id is now. */
+    public static Absence byCell(long cell) {
+        int cx = BlockPos.getX(cell);
+        int cy = BlockPos.getY(cell);
+        int cz = BlockPos.getZ(cell);
+        double days = RealmClock.ticks() / (double) RealmClock.DAY;
+        Blob blob = cy >= 512
+                ? giantBlob((cy - 512) / 64, cx, ((cy - 512) % 64 + 32) % 64 - 32, cz, days / NULL_DRIFT_DAYS)
+                : driftedAt(cx, cy, cz, days);
+        return new Absence(unwarped(blob, days * SHAPE_DRIFT), blob.core, cell);
+    }
+
+    private static Vec3 unwarped(Blob blob, double ts) {
+        double px = blob.x;
+        double py = blob.y;
+        double pz = blob.z;
+        for (int step = 0; step < CENTRE_STEPS; step++) {
+            double nx = blob.x - warpX(px, py, pz, ts);
+            double ny = blob.y - warpY(px, py, pz, ts);
+            double nz = blob.z - warpZ(px, py, pz, ts);
+            px = nx;
+            py = ny;
+            pz = nz;
+        }
+        return new Vec3(px, py / NULL_FLATTEN, pz);
     }
 
     private static Blob blobNow(int cx, int cy, int cz, long bucket) {
@@ -387,18 +426,7 @@ public final class RealmField {
     }
 
     private static void addAbsence(List<Absence> out, Blob blob, long cell, double x, double y, double z, double reach, double ts, long[] anchors) {
-        double px = blob.x;
-        double py = blob.y;
-        double pz = blob.z;
-        for (int step = 0; step < CENTRE_STEPS; step++) {
-            double nx = blob.x - warpX(px, py, pz, ts);
-            double ny = blob.y - warpY(px, py, pz, ts);
-            double nz = blob.z - warpZ(px, py, pz, ts);
-            px = nx;
-            py = ny;
-            pz = nz;
-        }
-        Vec3 centre = new Vec3(px, py / NULL_FLATTEN, pz);
+        Vec3 centre = unwarped(blob, ts);
         if (centre.distanceToSqr(x, y, z) <= reach * reach
                 && depth(centre.x, centre.y, centre.z, anchors) >= BREAK_DEPTH) {
             out.add(new Absence(centre, blob.core, cell));

@@ -13,6 +13,7 @@ import corundum.rubinated_nether.content.items.SextantItem;
 import corundum.rubinated_nether.utils.RealmClock;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmField;
+import net.minecraft.world.phys.Vec3;
 import corundum.rubinated_nether.utils.RealmLeylines;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -36,6 +37,7 @@ public final class RealmMiniMap {
 	private static final float[] NULL_EDGE = {0.17F, 0.0F, 0.012F};
 	private static final float[] NULL_DEEP = {0.0F, 0.0F, 0.0F};
 	private static final float[] NULL_CORE = {0.13F, 0.035F, 0.22F};
+	private static final float TAKEN_DEPTH = 0.97F;
 	private static final float REVEAL_SECONDS = 1.2F;
 	private static float reveal;
 	private static long revealStamp;
@@ -62,6 +64,7 @@ public final class RealmMiniMap {
 		int spacing;
 		boolean fieldStale = true;
 		int fieldGen;
+		int takenSeen;
 		int dotGen = -1;
 		long dotKey = Long.MIN_VALUE;
 		int dotCount;
@@ -378,6 +381,41 @@ public final class RealmMiniMap {
 		v.fieldStale = false;
 	}
 
+	private static void hideTaken(View v, int originX, int originZ, int cell, double y) {
+		double span = (double) v.res * cell;
+		for (RealmField.Absence taken : RealmAbsences.taken()) {
+			Vec3 centre = taken.centre();
+			double radius = RealmField.plateau(taken.core()) * 1.5 + 12.0;
+			double dy = (y - centre.y) * RealmField.NULL_FLATTEN;
+			if (Math.abs(dy) >= radius || centre.x + radius < originX || centre.x - radius > originX + span
+					|| centre.z + radius < originZ || centre.z - radius > originZ + span) {
+				continue;
+			}
+			var others = RealmAbsences.untaken(RealmField.absences(centre.x, centre.y, centre.z, radius * 2.0, RealmCompression.anchors()));
+			int i0 = Math.max(0, (int) Math.floor((centre.x - radius - originX) / cell));
+			int i1 = Math.min(v.res - 1, (int) Math.floor((centre.x + radius - originX) / cell));
+			int j0 = Math.max(0, (int) Math.floor((centre.z - radius - originZ) / cell));
+			int j1 = Math.min(v.res - 1, (int) Math.floor((centre.z + radius - originZ) / cell));
+			for (int j = j0; j <= j1; j++) {
+				double z = originZ + (j + 0.5) * cell;
+				for (int i = i0; i <= i1; i++) {
+					double x = originX + (i + 0.5) * cell;
+					double own = (x - centre.x) * (x - centre.x) + dy * dy + (z - centre.z) * (z - centre.z);
+					if (own >= radius * radius) {
+						continue;
+					}
+					boolean shared = others.stream().anyMatch(other -> {
+						double oy = (y - other.centre().y) * RealmField.NULL_FLATTEN;
+						return (x - other.centre().x) * (x - other.centre().x) + oy * oy + (z - other.centre().z) * (z - other.centre().z) < own;
+					});
+					if (!shared) {
+						v.fieldNd[j * v.res + i] = Math.min(v.fieldNd[j * v.res + i], TAKEN_DEPTH);
+					}
+				}
+			}
+		}
+	}
+
 	private static float[] glowColor(float ley) {
 		float glow = GLOW_BASE + GLOW_LEY * ley;
 		return new float[] {
@@ -498,8 +536,10 @@ public final class RealmMiniMap {
 		if (image == null) {
 			return;
 		}
-		if (v.fieldStale) {
+		if (v.fieldStale || v.takenSeen != RealmAbsences.takenVersion()) {
 			field(v, originX, originZ, cell, y);
+			hideTaken(v, originX, originZ, cell, y);
+			v.takenSeen = RealmAbsences.takenVersion();
 		}
 		float clock = time * 0.04F;
 		float drift = time * 0.002F;

@@ -29,7 +29,18 @@ public final class RealmAbsences {
     private static List<RealmField.Absence> cached = List.of();
     private static final LongOpenHashSet TAKEN = new LongOpenHashSet();
 
+    private static int takenVersion;
+
+    static int takenVersion() {
+        return takenVersion;
+    }
+
+    static List<RealmField.Absence> taken() {
+        return java.util.Arrays.stream(TAKEN.toLongArray()).mapToObj(RealmField::byCell).toList();
+    }
+
     public static void setTaken(long[] cells) {
+        takenVersion++;
         TAKEN.clear();
         for (long cell : cells) {
             TAKEN.add(cell);
@@ -37,7 +48,7 @@ public final class RealmAbsences {
         cachedLevel = null;
     }
 
-    private static List<RealmField.Absence> untaken(List<RealmField.Absence> absences) {
+    static List<RealmField.Absence> untaken(List<RealmField.Absence> absences) {
         return absences.stream().filter(absence -> !TAKEN.contains(absence.cell())).toList();
     }
 

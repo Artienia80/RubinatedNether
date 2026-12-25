@@ -50,16 +50,11 @@ public final class RealmNullSky {
     private static long voidSince = -1L;
     private static float voidFade;
     private static boolean latchedWhileFloating;
-    private static final double FLOW_TURN = 2.5;
-    private static Vec3 flowAxis = new Vec3(0.0, 0.0, 1.0);
-    private static float flow;
-    private static Vec3 flowCamera;
-    private static double travel;
-    private static long flowMillis;
     private static final long STRAND_MS = 250L;
     private static final double STRAND_RANGE = 700.0;
     private static List<double[]> strands = List.of();
     private static long strandMillis;
+    private static float[] strandWays = new float[0];
     private static int texture = -1;
     private static ByteBuffer pixels;
     private static int solid;
@@ -129,7 +124,6 @@ public final class RealmNullSky {
         }
         applyCores(shader, floating || lingering);
         applyWells(shader, floating || lingering);
-        applyFlow(shader, floating);
         applyStrands(shader, floating);
         shader.safeGetUniform("NullFieldOn").set(solid > 0 && (floating || lingering) ? fade : 0.0F);
         shader.setSampler("NullField", id);
@@ -159,35 +153,6 @@ public final class RealmNullSky {
         voidFade = 0.0F;
     }
 
-    private static void applyFlow(ShaderInstance shader, boolean on) {
-        long now = Util.getMillis();
-        float dt = Math.min((now - flowMillis) * 0.001F, 0.1F);
-        flowMillis = now;
-        float want = 0.0F;
-        if (on) {
-            Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            long[] anchors = RealmCompression.anchors();
-            if (flowCamera != null && flow > 0.0F && camera.distanceToSqr(flowCamera) < 1024.0) {
-                travel = (travel + camera.subtract(flowCamera).dot(flowAxis)) % 65536.0;
-            }
-            flowCamera = camera;
-            double heat = RealmLeylines.heat(camera.x, camera.y, camera.z, anchors);
-            Vec3 along = heat > 0.0 ? RealmLeylines.direction(camera.x, camera.y, camera.z, anchors) : null;
-            if (along != null) {
-                if (flow == 0.0F) {
-                    flowAxis = along;
-                } else {
-                    Vec3 aim = along.dot(flowAxis) < 0.0 ? along.scale(-1.0) : along;
-                    flowAxis = flowAxis.add(aim.subtract(flowAxis).scale(1.0 - Math.exp(-FLOW_TURN * dt))).normalize();
-                }
-                want = (float) Mth.clamp(heat * 2.0, 0.0, 1.0);
-            }
-        }
-        flow = on ? flow + Mth.clamp(want - flow, -dt, dt) : 0.0F;
-        shader.safeGetUniform("LeyTravel").set((float) travel);
-        shader.safeGetUniform("LeyFlow").set((float) flowAxis.x, (float) flowAxis.y, (float) flowAxis.z, flow);
-    }
-
     private static void applyStrands(ShaderInstance shader, boolean on) {
         Matrix4f[] from = {new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero()};
         Matrix4f[] to = {new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero()};
@@ -197,17 +162,44 @@ public final class RealmNullSky {
             if (now - strandMillis > STRAND_MS) {
                 strandMillis = now;
                 strands = RealmLeylines.chords(camera.x, camera.y, camera.z, RealmCompression.anchors(), STRAND_RANGE, 24);
+                List<double[]> route = RubinateRealmRenderer.guideRoute();
+                Vec3 heading = RubinateRealmRenderer.guideHeading();
+                strandWays = new float[strands.size()];
+                for (int i = 0; i < strandWays.length; i++) {
+                    strandWays[i] = strandWay(strands.get(i), route, heading);
+                }
             }
             for (int i = 0; i < strands.size(); i++) {
                 double[] c = strands.get(i);
                 from[i / 4].setColumn(i % 4, new Vector4f((float) (c[0] - camera.x), (float) (c[1] - camera.y), (float) (c[2] - camera.z), (float) c[3]));
-                to[i / 4].setColumn(i % 4, new Vector4f((float) (c[4] - camera.x), (float) (c[5] - camera.y), (float) (c[6] - camera.z), (float) c[7]));
+                to[i / 4].setColumn(i % 4, new Vector4f((float) (c[4] - camera.x), (float) (c[5] - camera.y), (float) (c[6] - camera.z), (float) c[7] * strandWays[i]));
             }
         }
         for (int i = 0; i < 6; i++) {
             shader.safeGetUniform("LeyFrom" + i).set(from[i]);
             shader.safeGetUniform("LeyTo" + i).set(to[i]);
         }
+    }
+
+    private static float strandWay(double[] c, List<double[]> route, Vec3 heading) {
+        Vec3 axis = new Vec3(c[4] - c[0], c[5] - c[1], c[6] - c[2]).normalize();
+        Vec3 middle = new Vec3((c[0] + c[4]) * 0.5, (c[1] + c[5]) * 0.5, (c[2] + c[6]) * 0.5);
+        Vec3 toward = heading;
+        double best = c[7] * c[7];
+        for (int i = 0; route != null && i + 1 < route.size(); i++) {
+            double[] p = route.get(i);
+            double[] q = route.get(i + 1);
+            Vec3 from = new Vec3(p[0], p[1], p[2]);
+            Vec3 step = new Vec3(q[0], q[1], q[2]).subtract(from);
+            double len2 = step.lengthSqr();
+            double t = len2 <= 0.0 ? 0.0 : Mth.clamp(middle.subtract(from).dot(step) / len2, 0.0, 1.0);
+            double sq = middle.distanceToSqr(from.add(step.scale(t)));
+            if (sq < best && Math.abs(step.normalize().dot(axis)) > 0.5) {
+                best = sq;
+                toward = step;
+            }
+        }
+        return toward.dot(axis) < 0.0 ? -1.0F : 1.0F;
     }
 
     private static void applyCores(ShaderInstance shader, boolean on) {
@@ -219,7 +211,7 @@ public final class RealmNullSky {
             int count = 0;
             for (RealmField.Absence core : RealmAbsences.visible(minecraft.level, camera)) {
                 float reveal = RealmAbsences.reveal(core, camera);
-                if (reveal <= 0.0F || count >= 8 || !corundum.rubinated_nether.utils.RealmNullSpheres.isCentre(net.minecraft.core.BlockPos.containing(core.centre()))) {
+                if (reveal <= 0.0F || count >= 8) {
                     continue;
                 }
                 Vec3 offset = core.centre().subtract(camera);
