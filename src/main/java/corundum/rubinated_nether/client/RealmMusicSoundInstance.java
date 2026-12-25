@@ -7,7 +7,11 @@ import net.minecraft.sounds.SoundSource;
 
 public class RealmMusicSoundInstance extends AbstractTickableSoundInstance {
     public RealmMusicSoundInstance(SoundEvent sound, float volume) {
-        super(sound, SoundSource.MUSIC, SoundInstance.createUnseededRandom());
+        this(sound, SoundSource.MUSIC, volume);
+    }
+
+    public RealmMusicSoundInstance(SoundEvent sound, SoundSource source, float volume) {
+        super(sound, source, SoundInstance.createUnseededRandom());
         this.looping = true;
         this.delay = 0;
         this.volume = volume;

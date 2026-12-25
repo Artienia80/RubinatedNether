@@ -114,25 +114,6 @@ float nullJitter() {
     return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 }
 
-const float VOID_REACH = 192.0;
-
-float voidPlane(float h, float up) {
-    if (h <= 0.0) {
-        return 1.0;
-    }
-    float t = (up - h / VOID_REACH) / (1.0 - h / VOID_REACH);
-    float appear = 1.0 - smoothstep(0.8 * VOID_REACH, VOID_REACH, h);
-    return smoothstep(0.0, 0.3, t) * appear;
-}
-
-float voidDepthAlong(vec3 planes, vec3 d) {
-    if (planes.z <= 0.0) {
-        return 0.0;
-    }
-    float above = d.y > 0.0 ? voidPlane(planes.x, d.y) : 0.0;
-    float below = d.y < 0.0 ? voidPlane(planes.y, -d.y) : 0.0;
-    return max(above, below) * planes.z;
-}
 
 float nullDepthAlong(sampler2D field, vec3 camera, vec3 d) {
     float stride = NULL_REACH / float(NULL_STEPS);
@@ -644,6 +625,12 @@ vec3 guideWarp(vec3 d) {
 #endif
 
 #ifdef GUIDED
+uniform mat4 LeyField0;
+uniform mat4 LeyField1;
+uniform mat4 LeyField2;
+uniform mat4 LeyField3;
+uniform mat4 LeyField4;
+uniform mat4 LeyField5;
 uniform mat4 LeyFrom0;
 uniform mat4 LeyFrom1;
 uniform mat4 LeyFrom2;
@@ -683,6 +670,17 @@ float leySwell(float x) {
     return 0.65 + 0.35 * mix(free, led, Guide.w);
 }
 
+// Field strength at four points along the current strand
+vec4 LEY_FIELD;
+
+float leyField(float u, float len) {
+    float x = clamp(u / len, 0.0, 1.0) * 3.0;
+    if (x < 1.0) {
+        return mix(LEY_FIELD.x, LEY_FIELD.y, x);
+    }
+    return x < 2.0 ? mix(LEY_FIELD.y, LEY_FIELD.z, x - 1.0) : mix(LEY_FIELD.z, LEY_FIELD.w, x - 2.0);
+}
+
 float leyShellDots(vec3 d, vec3 from, vec3 axis, vec3 side, vec3 up, float offset, float len, float radius, float t, float k, float miss2, float shift) {
     float half2 = radius * radius - miss2;
     if (half2 <= 0.0) {
@@ -705,7 +703,7 @@ float leyShellDots(vec3 d, vec3 from, vec3 axis, vec3 side, vec3 up, float offse
         float turn = atan(dot(p, up), dot(p, side)) / 6.28318530 + 0.5;
         vec2 at = vec2((offset + u) * 2.0, turn * rows * 7.0);
         float near = smoothstep(1.0, 7.0, s) * leyFade(s) * (1.0 - smoothstep(500.0, 700.0, s));
-        result = max(result, near * leyDrift(at, s * 2.0, 7.0, 12000.0, shift));
+        result = max(result, near * leyDrift(at, s * 2.0, 7.0, 12000.0, shift) * leyField(u, len));
     }
     return result * facing;
 }
@@ -740,7 +738,7 @@ vec2 leyStrand(vec3 d, vec4 from, vec4 to) {
                 dots = max(leyDrift(at, t, 7.0, 6000.0, 0.0), 0.7 * leyDrift(at + vec2(3.0, 2.0), t, 11.0, 4200.0, 17.0));
             }
             float swell = leySwell(at.x);
-            outer = vec2(dots, swell) * body;
+            outer = vec2(dots, swell) * body * leyField(u, len);
         }
     }
     if (inside <= 0.0) {
@@ -765,7 +763,7 @@ vec2 leyStrand(vec3 d, vec4 from, vec4 to) {
             float mid = lo + min(0.5 * (hi - lo), 2.0 * to.w);
             float x = from.w + mid * b - along;
             float swell = leySwell(x);
-            inner.y = swell * (1.0 - across) * (1.0 - across) * seen * leyFade(mid) * (1.0 - smoothstep(500.0, 700.0, mid));
+            inner.y = swell * (1.0 - across) * (1.0 - across) * seen * leyFade(mid) * (1.0 - smoothstep(500.0, 700.0, mid)) * leyField(x - from.w, len);
         }
     }
     vec3 side = normalize(cross(axis, abs(axis.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
@@ -781,11 +779,17 @@ vec2 leyStrand(vec3 d, vec4 from, vec4 to) {
 vec2 leyStrands(vec3 d) {
     vec2 level = vec2(0.0);
     for (int i = 0; i < 4; i++) {
+        LEY_FIELD = LeyField0[i];
         level = max(level, leyStrand(d, LeyFrom0[i], LeyTo0[i]));
+        LEY_FIELD = LeyField1[i];
         level = max(level, leyStrand(d, LeyFrom1[i], LeyTo1[i]));
+        LEY_FIELD = LeyField2[i];
         level = max(level, leyStrand(d, LeyFrom2[i], LeyTo2[i]));
+        LEY_FIELD = LeyField3[i];
         level = max(level, leyStrand(d, LeyFrom3[i], LeyTo3[i]));
+        LEY_FIELD = LeyField4[i];
         level = max(level, leyStrand(d, LeyFrom4[i], LeyTo4[i]));
+        LEY_FIELD = LeyField5[i];
         level = max(level, leyStrand(d, LeyFrom5[i], LeyTo5[i]));
     }
     return level;

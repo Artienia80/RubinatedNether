@@ -454,18 +454,10 @@ public final class RealmField {
     }
 
     public static double nullDepth(double x, double y, double z) {
-        return Math.max(RealmNullSpheres.depth(x, y, z), nullBase(x, y, z, true));
-    }
-
-    public static double nullDepthBlobs(double x, double y, double z) {
-        return Math.max(RealmNullSpheres.depth(x, y, z), nullBase(x, y, z, false));
+        return Math.max(RealmNullSpheres.depth(x, y, z), nullBase(x, y, z));
     }
 
     private static double nullBase(double x, double y, double z) {
-        return nullBase(x, y, z, true);
-    }
-
-    private static double nullBase(double x, double y, double z, boolean band) {
         double vy = y * NULL_FLATTEN;
         Cell cell = cellFor(Mth.floor(x / BLOB_CELL), Mth.floor(vy / BLOB_CELL), Mth.floor(z / BLOB_CELL));
         Blob[] blobs = cell.blobs;
@@ -498,9 +490,6 @@ public final class RealmField {
                     best = Math.max(best, blobDepth(blob, wx, wy, wz, shape));
                 }
             }
-        }
-        if (band) {
-            best = Math.max(best, RealmLeylines.outsideBand(y));
         }
         if (best <= 0.0 || best >= 1.0) {
             return best;

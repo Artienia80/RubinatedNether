@@ -10,6 +10,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import org.lwjgl.openal.AL10;
+import org.lwjgl.openal.AL11;
 
 import java.io.InputStream;
 import java.util.Locale;
@@ -21,6 +23,9 @@ public final class RealmMusicDebugHud {
             new Probe("Null", 1, "realm_null_distorted"),
             new Probe("Ley", 2, "realm_ley")
     };
+
+    private static final Probe AMBIENCE = new Probe("Ambi", -1, "realm_ambience");
+    private static volatile float ambienceOffset;
 
     private RealmMusicDebugHud() {
     }
@@ -42,6 +47,27 @@ public final class RealmMusicDebugHud {
             graphics.drawString(minecraft.font, line, graphics.guiWidth() - minecraft.font.width(line) - 4, y, 0xFFFFFF, true);
             y += 10;
         }
+        String line = ambienceLine(minecraft);
+        graphics.drawString(minecraft.font, line, graphics.guiWidth() - minecraft.font.width(line) - 4, y, 0xFFFFFF, true);
+    }
+
+    /** Position is read from OpenAL, so it wraps exactly when the loop does. */
+    private static String ambienceLine(Minecraft minecraft) {
+        RealmMusicSoundInstance current = RealmAmbienceController.loop();
+        if (current == null) {
+            return AMBIENCE.label + ": -";
+        }
+        ChannelAccess.ChannelHandle handle = minecraft.getSoundManager().soundEngine.instanceToChannel.get(current);
+        if (handle != null) {
+            handle.execute(channel -> ambienceOffset = AL10.alGetSourcef(channel.source, AL11.AL_SEC_OFFSET));
+        }
+        if (AMBIENCE.length < 0.0) {
+            AMBIENCE.length = AMBIENCE.readLength(minecraft);
+        }
+        double length = AMBIENCE.length;
+        double at = ambienceOffset;
+        return String.format(Locale.ROOT, "%s: %.1fs / %.1fs (loops in %.1fs) - %.2f",
+                AMBIENCE.label, at, length, Math.max(0.0, length - at), current.getVolume());
     }
 
     private static final class Probe {

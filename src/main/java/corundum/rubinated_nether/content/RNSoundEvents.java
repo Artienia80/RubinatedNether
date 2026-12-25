@@ -80,6 +80,8 @@ public class RNSoundEvents {
 
 	public static final DeferredHolder<SoundEvent, SoundEvent> REALM_LEY = register("realm_ley");
 
+	public static final DeferredHolder<SoundEvent, SoundEvent> REALM_AMBIENCE = register("realm_ambience");
+
 	public static final DeferredHolder<SoundEvent, SoundEvent> ENTER_SMALL = register("enter_small");
 
 	public static final DeferredHolder<SoundEvent, SoundEvent> EXIT_SMALL = register("exit_small");
