@@ -628,21 +628,12 @@ vec3 guideWarp(vec3 d) {
 uniform mat4 LeyField0;
 uniform mat4 LeyField1;
 uniform mat4 LeyField2;
-uniform mat4 LeyField3;
-uniform mat4 LeyField4;
-uniform mat4 LeyField5;
 uniform mat4 LeyFrom0;
 uniform mat4 LeyFrom1;
 uniform mat4 LeyFrom2;
-uniform mat4 LeyFrom3;
-uniform mat4 LeyFrom4;
-uniform mat4 LeyFrom5;
 uniform mat4 LeyTo0;
 uniform mat4 LeyTo1;
 uniform mat4 LeyTo2;
-uniform mat4 LeyTo3;
-uniform mat4 LeyTo4;
-uniform mat4 LeyTo5;
 
 float LEY_WAY = 1.0;
 

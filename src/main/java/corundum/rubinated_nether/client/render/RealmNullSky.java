@@ -49,6 +49,12 @@ public final class RealmNullSky {
     private static float fade;
     private static boolean latchedWhileFloating;
     private static final long STRAND_MS = 250L;
+    private static final int STRAND_GROUPS = 3;
+    private static final int STRAND_LIMIT = STRAND_GROUPS * 4;
+    private static final Matrix4f[] strandFrom = matrices(STRAND_GROUPS);
+    private static final Matrix4f[] strandTo = matrices(STRAND_GROUPS);
+    private static final Matrix4f[] strandField = matrices(STRAND_GROUPS);
+    private static final Vector4f strandColumn = new Vector4f();
     private static final double STRAND_RANGE = 700.0;
     private static List<double[]> strands = List.of();
     private static long strandMillis;
@@ -138,9 +144,11 @@ public final class RealmNullSky {
     }
 
     private static void applyStrands(ShaderInstance shader, boolean on) {
-        Matrix4f[] from = {new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero()};
-        Matrix4f[] to = {new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero()};
-        Matrix4f[] field = {new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero()};
+        for (int i = 0; i < STRAND_GROUPS; i++) {
+            strandFrom[i].zero();
+            strandTo[i].zero();
+            strandField[i].zero();
+        }
         if (on) {
             Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             long now = Util.getMillis();
@@ -162,16 +170,22 @@ public final class RealmNullSky {
             }
             for (int i = 0; i < strands.size(); i++) {
                 double[] c = strands.get(i);
-                from[i / 4].setColumn(i % 4, new Vector4f((float) (c[0] - camera.x), (float) (c[1] - camera.y), (float) (c[2] - camera.z), (float) c[3]));
-                field[i / 4].setColumn(i % 4, strandFields[i]);
-                to[i / 4].setColumn(i % 4, new Vector4f((float) (c[4] - camera.x), (float) (c[5] - camera.y), (float) (c[6] - camera.z), (float) c[7] * strandWays[i]));
+                strandFrom[i / 4].setColumn(i % 4, strandColumn.set((float) (c[0] - camera.x), (float) (c[1] - camera.y), (float) (c[2] - camera.z), (float) c[3]));
+                strandField[i / 4].setColumn(i % 4, strandFields[i]);
+                strandTo[i / 4].setColumn(i % 4, strandColumn.set((float) (c[4] - camera.x), (float) (c[5] - camera.y), (float) (c[6] - camera.z), (float) c[7] * strandWays[i]));
             }
         }
-        for (int i = 0; i < 6; i++) {
-            shader.safeGetUniform("LeyFrom" + i).set(from[i]);
-            shader.safeGetUniform("LeyTo" + i).set(to[i]);
-            shader.safeGetUniform("LeyField" + i).set(field[i]);
+        for (int i = 0; i < STRAND_GROUPS; i++) {
+            shader.safeGetUniform("LeyFrom" + i).set(strandFrom[i]);
+            shader.safeGetUniform("LeyTo" + i).set(strandTo[i]);
+            shader.safeGetUniform("LeyField" + i).set(strandField[i]);
         }
+    }
+
+    private static Matrix4f[] matrices(int count) {
+        Matrix4f[] out = new Matrix4f[count];
+        Arrays.setAll(out, i -> new Matrix4f().zero());
+        return out;
     }
 
     /** Leyline strength the field itself has along a chord: none where anchors or nulls flatten it. */
@@ -189,7 +203,7 @@ public final class RealmNullSky {
     }
 
     private static Strands findStrands(Vec3 camera, long[] anchors, List<double[]> route, Vec3 heading) {
-        List<double[]> chords = RealmLeylines.chords(camera.x, camera.y, camera.z, anchors, STRAND_RANGE, 12);
+        List<double[]> chords = RealmLeylines.chords(camera.x, camera.y, camera.z, anchors, STRAND_RANGE, STRAND_LIMIT);
         float[] ways = new float[chords.size()];
         Vector4f[] fields = new Vector4f[chords.size()];
         for (int i = 0; i < ways.length; i++) {
