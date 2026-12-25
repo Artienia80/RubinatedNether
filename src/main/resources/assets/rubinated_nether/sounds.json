@@ -199,6 +199,14 @@
 			}
 		]
 	},
+	"realm_ambience": {
+		"sounds": [
+			{
+				"name": "rubinated_nether:realm_ambience",
+				"stream": false
+			}
+		]
+	},
 	"enter_small": {
 		"sounds": [
 			{

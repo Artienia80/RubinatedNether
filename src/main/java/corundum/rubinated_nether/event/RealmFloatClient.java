@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.event;
 
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.client.RealmAmbienceController;
 import corundum.rubinated_nether.client.RealmMusicController;
 import corundum.rubinated_nether.client.render.RubinateRealmRenderer;
 import corundum.rubinated_nether.content.RNParticleTypes;
@@ -98,6 +99,7 @@ public class RealmFloatClient {
             return;
         }
         RealmMusicController.tick(RealmFloat.isClientFloating() && RubinateRealmRenderer.isActive());
+        RealmAmbienceController.tick(RealmFloat.isClientFloating() && RubinateRealmRenderer.isActive());
         if (!RealmFloat.isClientFloating()) {
             zonesSeeded = false;
             phaseSeeded = false;
@@ -206,6 +208,7 @@ public class RealmFloatClient {
         RealmCompression.reset();
         RealmNull.reset();
         RealmMusicController.reset();
+        RealmAmbienceController.stop();
         zonesSeeded = false;
         phaseSeeded = false;
         stride = 0.0;
@@ -219,6 +222,7 @@ public class RealmFloatClient {
         RealmCompression.reset();
         RealmNull.reset();
         RealmMusicController.reset();
+        RealmAmbienceController.stop();
         zonesSeeded = false;
         phaseSeeded = false;
         applied = false;

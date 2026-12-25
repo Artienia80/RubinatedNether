@@ -47,14 +47,14 @@ public final class RealmNullSky {
     private static long holdUntil;
     private static long shownSince = -1L;
     private static float fade;
-    private static long voidSince = -1L;
-    private static float voidFade;
     private static boolean latchedWhileFloating;
     private static final long STRAND_MS = 250L;
     private static final double STRAND_RANGE = 700.0;
     private static List<double[]> strands = List.of();
     private static long strandMillis;
     private static float[] strandWays = new float[0];
+    private static Vector4f[] strandFields = new Vector4f[0];
+    private static CompletableFuture<Strands> pendingStrands;
     private static int texture = -1;
     private static ByteBuffer pixels;
     private static int solid;
@@ -106,22 +106,6 @@ public final class RealmNullSky {
             shownSince = -1L;
             fade = 0.0F;
         }
-        if (floating) {
-            if (voidSince < 0L) {
-                voidSince = now;
-            }
-            float f = (float) Mth.clamp((now - voidSince) / (double) FADE_IN_MS, 0.0, 1.0);
-            voidFade = f * f * (3.0F - 2.0F * f);
-        } else if (!lingering) {
-            voidSince = -1L;
-            voidFade = 0.0F;
-        }
-        if (minecraft.player != null && (floating || lingering)) {
-            double cameraY = minecraft.gameRenderer.getMainCamera().getPosition().y;
-            shader.safeGetUniform("VoidPlanes").set((float) (RealmLeylines.voidTop() - cameraY), (float) (cameraY - RealmLeylines.voidBottom()), voidFade);
-        } else {
-            shader.safeGetUniform("VoidPlanes").set(1.0E6F, 1.0E6F, 0.0F);
-        }
         applyCores(shader, floating || lingering);
         applyWells(shader, floating || lingering);
         applyStrands(shader, floating);
@@ -147,38 +131,72 @@ public final class RealmNullSky {
         pendingAnchors = null;
         holdUntil = 0L;
         latchedWhileFloating = false;
+        pendingStrands = null;
+        strands = List.of();
         shownSince = -1L;
         fade = 0.0F;
-        voidSince = -1L;
-        voidFade = 0.0F;
     }
 
     private static void applyStrands(ShaderInstance shader, boolean on) {
         Matrix4f[] from = {new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero()};
         Matrix4f[] to = {new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero()};
+        Matrix4f[] field = {new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero(), new Matrix4f().zero()};
         if (on) {
             Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             long now = Util.getMillis();
-            if (now - strandMillis > STRAND_MS) {
+            // Chords and their field samples are too slow for the render thread
+            if (pendingStrands != null && pendingStrands.isDone()) {
+                Strands done = pendingStrands.join();
+                strands = done.chords();
+                strandWays = done.ways();
+                strandFields = done.fields();
+                pendingStrands = null;
+            }
+            if (pendingStrands == null && now - strandMillis > STRAND_MS) {
                 strandMillis = now;
-                strands = RealmLeylines.chords(camera.x, camera.y, camera.z, RealmCompression.anchors(), STRAND_RANGE, 24);
-                List<double[]> route = RubinateRealmRenderer.guideRoute();
+                long[] anchors = RealmCompression.anchors();
+                List<double[]> guide = RubinateRealmRenderer.guideRoute();
+                List<double[]> route = guide == null ? null : List.copyOf(guide);
                 Vec3 heading = RubinateRealmRenderer.guideHeading();
-                strandWays = new float[strands.size()];
-                for (int i = 0; i < strandWays.length; i++) {
-                    strandWays[i] = strandWay(strands.get(i), route, heading);
-                }
+                pendingStrands = CompletableFuture.supplyAsync(() -> findStrands(camera, anchors, route, heading), Util.backgroundExecutor());
             }
             for (int i = 0; i < strands.size(); i++) {
                 double[] c = strands.get(i);
                 from[i / 4].setColumn(i % 4, new Vector4f((float) (c[0] - camera.x), (float) (c[1] - camera.y), (float) (c[2] - camera.z), (float) c[3]));
+                field[i / 4].setColumn(i % 4, strandFields[i]);
                 to[i / 4].setColumn(i % 4, new Vector4f((float) (c[4] - camera.x), (float) (c[5] - camera.y), (float) (c[6] - camera.z), (float) c[7] * strandWays[i]));
             }
         }
         for (int i = 0; i < 6; i++) {
             shader.safeGetUniform("LeyFrom" + i).set(from[i]);
             shader.safeGetUniform("LeyTo" + i).set(to[i]);
+            shader.safeGetUniform("LeyField" + i).set(field[i]);
         }
+    }
+
+    /** Leyline strength the field itself has along a chord: none where anchors or nulls flatten it. */
+    private static Vector4f strandField(double[] c, long[] anchors) {
+        float[] at = new float[4];
+        for (int i = 0; i < 4; i++) {
+            double t = i / 3.0;
+            double value = RealmField.value(Mth.lerp(t, c[0], c[4]), Mth.lerp(t, c[1], c[5]), Mth.lerp(t, c[2], c[6]), anchors);
+            at[i] = (float) RealmCompression.leylineScale(value);
+        }
+        return new Vector4f(at[0], at[1], at[2], at[3]);
+    }
+
+    private record Strands(List<double[]> chords, float[] ways, Vector4f[] fields) {
+    }
+
+    private static Strands findStrands(Vec3 camera, long[] anchors, List<double[]> route, Vec3 heading) {
+        List<double[]> chords = RealmLeylines.chords(camera.x, camera.y, camera.z, anchors, STRAND_RANGE, 24);
+        float[] ways = new float[chords.size()];
+        Vector4f[] fields = new Vector4f[chords.size()];
+        for (int i = 0; i < ways.length; i++) {
+            ways[i] = strandWay(chords.get(i), route, heading);
+            fields[i] = strandField(chords.get(i), anchors);
+        }
+        return new Strands(chords, ways, fields);
     }
 
     private static float strandWay(double[] c, List<double[]> route, Vec3 heading) {
@@ -434,7 +452,7 @@ public final class RealmNullSky {
 
     private static int sample(double x, double y, double z, long[] anchors) {
         int nullValue = 0;
-        double base = RealmField.nullDepthBlobs(x, y, z);
+        double base = RealmField.nullDepth(x, y, z);
         if (base > 0.0) {
             double depth = RealmField.depthFrom(base, x, y, z, anchors);
             nullValue = (int) Math.round(Mth.clamp(depth, 0.0, 1.0) * 255.0);

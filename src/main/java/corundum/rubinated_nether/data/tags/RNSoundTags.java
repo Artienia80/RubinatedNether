@@ -28,7 +28,8 @@ public class RNSoundTags extends TagsProvider<SoundEvent> {
 				ResourceKey.create(Registries.SOUND_EVENT, ResourceLocation.withDefaultNamespace("block.amethyst_block.resonate")),
 				ResourceKey.create(Registries.SOUND_EVENT, ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "realm_normal")),
 				ResourceKey.create(Registries.SOUND_EVENT, ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "realm_null_distorted")),
-				ResourceKey.create(Registries.SOUND_EVENT, ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "realm_ley"))
+				ResourceKey.create(Registries.SOUND_EVENT, ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "realm_ley")),
+				ResourceKey.create(Registries.SOUND_EVENT, ResourceLocation.fromNamespaceAndPath(RubinatedNether.MODID, "realm_ambience"))
 		);
 	}
 }

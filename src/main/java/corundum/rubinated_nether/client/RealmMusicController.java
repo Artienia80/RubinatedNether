@@ -7,6 +7,8 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 
 public final class RealmMusicController {
+    /** Off for now: the zone music logic is kept but nothing is played. */
+    private static final boolean MUSIC_ENABLED = false;
     private static final float BASE_VOLUME = 1.0F;
     private static final double FADE_RATE = 0.08;
     private static final int START_GRACE = 40;
@@ -33,7 +35,7 @@ public final class RealmMusicController {
     }
 
     public static void tick(boolean inRealm) {
-        if (!inRealm) {
+        if (!MUSIC_ENABLED || !inRealm) {
             stop();
             return;
         }

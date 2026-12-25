@@ -37,7 +37,6 @@ public final class RealmLeylines {
     public static final double BAND_MIN = -64.0;
     public static final double BAND_MAX = 320.0;
     public static final double BAND_FADE = 16.0;
-    public static final double VOID_GAP = 0.0;
     public static final double BAND_SOFT = 48.0;
     public static final double BAND_PAD = 30.0;
     private static final int LAYERS = (int) Math.round((BAND_MAX - BAND_MIN) / CELL_Y);
@@ -379,21 +378,8 @@ public final class RealmLeylines {
         return layer >= 0 && layer < LAYERS;
     }
 
-    public static double outsideBand(double y) {
-        double d = y > BAND_MAX ? y - BAND_MAX - VOID_GAP : BAND_MIN - VOID_GAP - y;
-        return d <= 0.0 ? 0.0 : smooth(d / BAND_FADE);
-    }
-
     public static boolean beyondLeylines(double y) {
         return y >= BAND_MAX + BAND_FADE || y <= BAND_MIN - BAND_FADE;
-    }
-
-    public static double voidTop() {
-        return BAND_MAX + VOID_GAP + BAND_FADE * 0.5;
-    }
-
-    public static double voidBottom() {
-        return BAND_MIN - VOID_GAP - BAND_FADE * 0.5;
     }
 
     private static double fold(double y) {

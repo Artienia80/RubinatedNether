@@ -304,13 +304,12 @@ public final class RealmMiniMap {
 		RealmLeylines.Raster r = v.raster;
 		long[] anchors = RealmCompression.anchors();
 		boolean masked = anchors != null && anchors.length > 0;
-		float band = (float) RealmLeylines.outsideBand(y);
 		int res = v.res;
 		for (int j = 0; j < res; j++) {
 			double z = originZ + (j + 0.5) * cell;
 			for (int i = 0; i < res; i++) {
 				int n = j * res + i;
-				float nd = Math.max(r.nulls[n], band);
+				float nd = r.nulls[n];
 				if (nd > 0.0F && nd < 1.0F) {
 					float t = Math.min(1.0F, Math.max(0.0F, r.away[n] / NULL_CLEARANCE));
 					nd *= t * t * (3.0F - 2.0F * t);
