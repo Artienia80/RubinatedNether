@@ -98,7 +98,7 @@ void main() {
     PIX = 2.0 * BaseTan / ScreenSize.y;
     vec3 d = normalize(mat3(InvViewMat) * ray);
     SCREEN_UP = normalize((InvViewMat * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-    setNullDepth(max(max(NullFieldOn > 0.0 ? nullDepthAlong(NullField, NullCamera, d) * NullFieldOn : 0.0, voidDepthAlong(VoidPlanes, d)), nullSelf(NullDepth)));
+    setNullDepth(max(max(NullFieldOn > 0.0 ? nullDepthAlong(NullField, NullCamera, d) * NullFieldOn : 0.0, voidDepthAlong(VoidPlanes, d)), max(nullSelf(NullDepth), nullWells(d))));
     traceLeylines(NullField, NullCamera, LeyField, LeyCamera, d, NullFieldOn);
     setReveal(Reveal);
 
@@ -125,7 +125,7 @@ void main() {
     if (Broken >= 8.0) {
         color = vec3(0.0);
     }
-    fragColor = vec4(color, 1.0);
+    fragColor = vec4(color + leyStreaks(d), 1.0);
     if (Post > 0.5) {
         outDepth = 1.0;
     }

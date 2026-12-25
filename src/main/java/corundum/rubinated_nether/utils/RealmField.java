@@ -18,10 +18,14 @@ public final class RealmField {
     public static final double NULL_FLATTEN = 2.5;
     public static final double BLOB_CELL = 260.0;
     public static final double BLOB_CHANCE = 0.5;
-    public static final double CORE_MIN = 14.0;
     public static final double CORE_MAX = 120.0;
+    public static final double CORE_RARITY = Math.log(10.0) / Math.log(2.0);
+    public static final double CORE_MEAN = 40.5;
+    public static final double CORE_MIN = CORE_MEAN * (CORE_RARITY - 1.0) / CORE_RARITY;
+    public static final double PLATEAU_CORE = 14.0;
+    public static final double GRID_CORE = 220.0;
     public static final double PLATEAU_MIN = 4.0;
-    public static final double PLATEAU_MAX = 12.5;
+    public static final double PLATEAU_MAX = 37.5;
     public static final double RAMP_BASE = 36.0;
     public static final double RAMP_SCALE = 0.5;
     public static final double SHAPE_WARP = 30.0;
@@ -32,7 +36,7 @@ public final class RealmField {
     public static final double YIELD_FACTOR = 0.8;
     public static final double YIELD_MAX = 120.0;
     public static final double YIELD_CAP = 320.0;
-    private static final double YIELD_MARGIN = 440.0;
+    private static final double YIELD_MARGIN = 620.0;
     private static final double GATHER_CELL = 1040.0;
     private static final double DRIFT_SPAN = Math.max(NULL_DRIFT, NULL_DRIFT * NULL_FLATTEN * 0.5);
     public static final double LEYLINE_CLEARANCE = 60.0;
@@ -84,8 +88,10 @@ public final class RealmField {
         if (lattice(cx, cy, cz, 10) >= BLOB_CHANCE) {
             return NONE;
         }
-        double u = lattice(cx, cy, cz, 11);
-        double core = CORE_MIN + (CORE_MAX - CORE_MIN) * u * u * u;
+        double core = CORE_MIN * Math.pow(1.0 - lattice(cx, cy, cz, 11), -1.0 / CORE_RARITY);
+        if (core > GRID_CORE) {
+            return NONE;
+        }
         double px = (cx + 0.1 + 0.8 * lattice(cx, cy, cz, 12)) * BLOB_CELL;
         double py = (cy + 0.1 + 0.8 * lattice(cx, cy, cz, 13)) * BLOB_CELL;
         double pz = (cz + 0.1 + 0.8 * lattice(cx, cy, cz, 14)) * BLOB_CELL;
@@ -130,6 +136,50 @@ public final class RealmField {
         double dz = NULL_DRIFT * RealmDrift.signed(k, cx, cy, cz, 33);
         double size = 1.0 + NULL_SIZE_DRIFT * RealmDrift.signed(k + 7.0, cx, cy, cz, 34);
         return new Blob(home.x + dx, home.y + dy, home.z + dz, home.core * size);
+    }
+
+    private static final double GIANT_CELL = BLOB_CELL * 8.0;
+    private static final int GIANT_TIERS = 20;
+    private static final double GIANT_CHANCE = BLOB_CHANCE * Math.pow(GRID_CORE / CORE_MIN, -CORE_RARITY) * 512.0 * 0.9;
+
+    private record Giant(Blob blob, long cell) {
+    }
+
+    private static List<Giant> giants(double loX, double loY, double loZ, double hiX, double hiY, double hiZ, double margin, double days) {
+        double k = days / NULL_DRIFT_DAYS;
+        List<Giant> out = new ArrayList<>();
+        for (int tier = 0; tier < GIANT_TIERS; tier++) {
+            double scale = 1 << tier;
+            double size = GIANT_CELL * scale;
+            double low = GRID_CORE * scale;
+            double widest = low * 2.0 * (1.0 + NULL_SIZE_DRIFT);
+            double span = widest + (RAMP_BASE + RAMP_SCALE * widest) * 1.3 + NULL_DRIFT * NULL_FLATTEN * 0.5 + margin;
+            double chance = GIANT_CHANCE * Math.pow(0.8, tier);
+            int salt = 100 + tier * 8;
+            for (int cx = Mth.floor((loX - span) / size); cx <= Mth.floor((hiX + span) / size); cx++) {
+                for (int cy = Mth.floor((loY - span) / size); cy <= Mth.floor((hiY + span) / size); cy++) {
+                    for (int cz = Mth.floor((loZ - span) / size); cz <= Mth.floor((hiZ + span) / size); cz++) {
+                        if (lattice(cx, cy, cz, salt) >= chance) {
+                            continue;
+                        }
+                        double core = low * Math.pow(1.0 - 0.9 * lattice(cx, cy, cz, salt + 1), -1.0 / CORE_RARITY);
+                        core *= 1.0 + NULL_SIZE_DRIFT * RealmDrift.signed(k + 7.0, cx, cy, cz, salt + 2);
+                        double x = (cx + 0.1 + 0.8 * lattice(cx, cy, cz, salt + 3)) * size + NULL_DRIFT * RealmDrift.signed(k, cx, cy, cz, salt + 3);
+                        double y = (cy + 0.1 + 0.8 * lattice(cx, cy, cz, salt + 4)) * size + NULL_DRIFT * 0.5 * NULL_FLATTEN * RealmDrift.signed(k, cx, cy, cz, salt + 4);
+                        double z = (cz + 0.1 + 0.8 * lattice(cx, cy, cz, salt + 5)) * size + NULL_DRIFT * RealmDrift.signed(k, cx, cy, cz, salt + 5);
+                        double reach = core + (RAMP_BASE + RAMP_SCALE * core) * 1.3 + margin;
+                        double ex = Math.max(Math.max(loX - x, 0.0), x - hiX);
+                        double ey = Math.max(Math.max(loY - y, 0.0), y - hiY);
+                        double ez = Math.max(Math.max(loZ - z, 0.0), z - hiZ);
+                        if (ex * ex + ey * ey + ez * ez <= reach * reach) {
+                            long cell = BlockPos.asLong(cx, 512 + tier * 64 + Math.floorMod(cy, 64), cz);
+                            out.add(new Giant(new Blob(x, y, z, core), cell));
+                        }
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     private static Blob blobNow(int cx, int cy, int cz, long bucket) {
@@ -213,6 +263,16 @@ public final class RealmField {
                 }
             }
         }
+        for (Giant giant : giants(loX, loY, loZ, loX + BLOB_CELL, loY + BLOB_CELL, loZ + BLOB_CELL, SHAPE_WARP + 8.0, RealmClock.days(bucket))) {
+            if (n == found.length) {
+                break;
+            }
+            Blob blob = giant.blob();
+            double cut = (blob.core + (RAMP_BASE + RAMP_SCALE * blob.core) * 1.3) * 1.0000001 + WARP_MAX;
+            found[n] = blob;
+            gates[n] = cut * cut;
+            n++;
+        }
         if (n == 0) {
             return EMPTY;
         }
@@ -244,8 +304,8 @@ public final class RealmField {
         return cell;
     }
 
-    private static double plateau(double core) {
-        double size = Mth.clamp((core - CORE_MIN) / (CORE_MAX * (1.0 + NULL_SIZE_DRIFT) - CORE_MIN), 0.0, 1.0);
+    public static double plateau(double core) {
+        double size = Mth.clamp((core - PLATEAU_CORE) / (CORE_MAX * (1.0 + NULL_SIZE_DRIFT) - PLATEAU_CORE), 0.0, Double.MAX_VALUE);
         return PLATEAU_MIN + (PLATEAU_MAX - PLATEAU_MIN) * size;
     }
 
@@ -293,7 +353,7 @@ public final class RealmField {
         double days = RealmClock.ticks() / (double) RealmClock.DAY;
         double ts = days * SHAPE_DRIFT;
         double vy = y * NULL_FLATTEN;
-        double widest = CORE_MAX * (1.0 + NULL_SIZE_DRIFT);
+        double widest = GRID_CORE * (1.0 + NULL_SIZE_DRIFT);
         double spanH = range + widest + NULL_DRIFT + SHAPE_WARP;
         double spanV = (range + NULL_DRIFT * 0.5) * NULL_FLATTEN + widest + SHAPE_WARP;
         List<Absence> out = new ArrayList<>();
@@ -308,24 +368,12 @@ public final class RealmField {
                             || Math.abs(blob.z - z) > reach + SHAPE_WARP) {
                         continue;
                     }
-                    double px = blob.x;
-                    double py = blob.y;
-                    double pz = blob.z;
-                    for (int step = 0; step < CENTRE_STEPS; step++) {
-                        double nx = blob.x - warpX(px, py, pz, ts);
-                        double ny = blob.y - warpY(px, py, pz, ts);
-                        double nz = blob.z - warpZ(px, py, pz, ts);
-                        px = nx;
-                        py = ny;
-                        pz = nz;
-                    }
-                    Vec3 centre = new Vec3(px, py / NULL_FLATTEN, pz);
-                    if (centre.distanceToSqr(x, y, z) <= reach * reach
-                            && depth(centre.x, centre.y, centre.z, anchors) >= BREAK_DEPTH) {
-                        out.add(new Absence(centre, blob.core, BlockPos.asLong(cx, cy, cz)));
-                    }
+                    addAbsence(out, blob, BlockPos.asLong(cx, cy, cz), x, y, z, reach, ts, anchors);
                 }
             }
+        }
+        for (Giant giant : giants(x, vy, z, x, vy, z, range * NULL_FLATTEN + SHAPE_WARP, days)) {
+            addAbsence(out, giant.blob(), giant.cell(), x, y, z, range + giant.blob().core, ts, anchors);
         }
         for (long key : RealmNullSpheres.centres()) {
             Vec3 centre = Vec3.atCenterOf(BlockPos.of(key));
@@ -336,6 +384,25 @@ public final class RealmField {
             }
         }
         return out;
+    }
+
+    private static void addAbsence(List<Absence> out, Blob blob, long cell, double x, double y, double z, double reach, double ts, long[] anchors) {
+        double px = blob.x;
+        double py = blob.y;
+        double pz = blob.z;
+        for (int step = 0; step < CENTRE_STEPS; step++) {
+            double nx = blob.x - warpX(px, py, pz, ts);
+            double ny = blob.y - warpY(px, py, pz, ts);
+            double nz = blob.z - warpZ(px, py, pz, ts);
+            px = nx;
+            py = ny;
+            pz = nz;
+        }
+        Vec3 centre = new Vec3(px, py / NULL_FLATTEN, pz);
+        if (centre.distanceToSqr(x, y, z) <= reach * reach
+                && depth(centre.x, centre.y, centre.z, anchors) >= BREAK_DEPTH) {
+            out.add(new Absence(centre, blob.core, cell));
+        }
     }
 
     /** cell identifies the absence for good, however far it drifts. */
@@ -417,7 +484,7 @@ public final class RealmField {
         Placed placed = RealmLeylines.frame().nulls;
         long bucket = placed.bucket;
         double vy = y * NULL_FLATTEN;
-        double maxReach = CORE_MAX * 1.2 + (RAMP_BASE + RAMP_SCALE * CORE_MAX * 1.2) * 1.3 + NULL_DRIFT * 1.2;
+        double maxReach = GRID_CORE * 1.2 + (RAMP_BASE + RAMP_SCALE * GRID_CORE * 1.2) * 1.3 + NULL_DRIFT * 1.2;
         double span = res * cell;
         int cx0 = Mth.floor((originX - maxReach) / BLOB_CELL);
         int cx1 = Mth.floor((originX + span + maxReach) / BLOB_CELL);
@@ -438,6 +505,11 @@ public final class RealmField {
                 }
             }
         }
+        if (cursor[0] == 0) {
+            for (Giant giant : giants(originX, vy, originZ, originX + span, vy, originZ + span, 0.0, RealmClock.days(bucket))) {
+                rasterizeBlob(giant.blob(), originX, originZ, cell, res, vy, out);
+            }
+        }
         for (int cx = cx0 + cursor[0]; cx <= cx1; cx++) {
             for (int cz = cz0; cz <= cz1; cz++) {
                 for (int cy = cy0; cy <= cy1; cy++) {
@@ -445,32 +517,7 @@ public final class RealmField {
                     if (blob.core < 0.0) {
                         continue;
                     }
-                    double ddy = vy - blob.y;
-                    double ramp = RAMP_BASE + RAMP_SCALE * blob.core;
-                    double reach = blob.core + ramp * 1.3;
-                    if (Math.abs(ddy) >= reach) {
-                        continue;
-                    }
-                    int i0 = Math.max(0, (int) Math.floor((blob.x - reach - originX) / cell - 0.5));
-                    int i1 = Math.min(res - 1, (int) Math.ceil((blob.x + reach - originX) / cell - 0.5));
-                    int j0 = Math.max(0, (int) Math.floor((blob.z - reach - originZ) / cell - 0.5));
-                    int j1 = Math.min(res - 1, (int) Math.ceil((blob.z + reach - originZ) / cell - 0.5));
-                    for (int j = j0; j <= j1; j++) {
-                        double dz = originZ + (j + 0.5) * cell - blob.z;
-                        for (int i = i0; i <= i1; i++) {
-                            double dx = originX + (i + 0.5) * cell - blob.x;
-                            double dist2 = dx * dx + dz * dz + ddy * ddy;
-                            double cut = blob.core + ramp;
-                            if (dist2 >= cut * cut) {
-                                continue;
-                            }
-                            double depth = falloff(Math.sqrt(dist2), blob.core, ramp);
-                            int n = j * res + i;
-                            if (depth > out[n]) {
-                                out[n] = (float) depth;
-                            }
-                        }
-                    }
+                    rasterizeBlob(blob, originX, originZ, cell, res, vy, out);
                 }
             }
             cursor[0] = cx - cx0 + 1;
@@ -479,6 +526,35 @@ public final class RealmField {
             }
         }
         return true;
+    }
+
+    private static void rasterizeBlob(Blob blob, double originX, double originZ, double cell, int res, double vy, float[] out) {
+        double ddy = vy - blob.y;
+        double ramp = RAMP_BASE + RAMP_SCALE * blob.core;
+        double reach = blob.core + ramp * 1.3;
+        if (Math.abs(ddy) >= reach) {
+            return;
+        }
+        int i0 = Math.max(0, (int) Math.floor((blob.x - reach - originX) / cell - 0.5));
+        int i1 = Math.min(res - 1, (int) Math.ceil((blob.x + reach - originX) / cell - 0.5));
+        int j0 = Math.max(0, (int) Math.floor((blob.z - reach - originZ) / cell - 0.5));
+        int j1 = Math.min(res - 1, (int) Math.ceil((blob.z + reach - originZ) / cell - 0.5));
+        for (int j = j0; j <= j1; j++) {
+            double dz = originZ + (j + 0.5) * cell - blob.z;
+            for (int i = i0; i <= i1; i++) {
+                double dx = originX + (i + 0.5) * cell - blob.x;
+                double dist2 = dx * dx + dz * dz + ddy * ddy;
+                double cut = blob.core + ramp;
+                if (dist2 >= cut * cut) {
+                    continue;
+                }
+                double depth = falloff(Math.sqrt(dist2), blob.core, ramp);
+                int n = j * res + i;
+                if (depth > out[n]) {
+                    out[n] = (float) depth;
+                }
+            }
+        }
     }
 
     private static long cellKey(int x, int y, int z) {
@@ -508,6 +584,9 @@ public final class RealmField {
                     }
                 }
             }
+        }
+        for (Giant giant : giants(loX, loY, loZ, loX + GATHER_CELL, loY + GATHER_CELL, loZ + GATHER_CELL, YIELD_MARGIN, RealmClock.days(bucket))) {
+            out.add(giant.blob());
         }
         return out.toArray(new Blob[0]);
     }

@@ -267,8 +267,13 @@ vec3 leylineThings(vec3 color) {
     return bg + (color - bg) * (1.0 + 2.5 * max(LEY_FRONT, LEY_BEHIND));
 }
 
+uniform vec4 LeyFlow;
+const vec3 RUBY = vec3(1.0, 0.16, 0.25);
+float SQUARE = 0.0;
+float SQUARE_WEIGHT = 1.0;
+
 vec3 leylineGlow(vec3 color) {
-    return color + BASE * LEY_FRONT * (0.5 + 0.6 * (1.0 - nullVoidK()));
+    return mix(color + BASE * LEY_FRONT * (0.5 + 0.6 * (1.0 - nullVoidK())) * (1.0 - 0.85 * LeyFlow.w), RUBY, SQUARE * nullVoidK() * (1.0 - LeyFlow.w));
 }
 
 float PIX;
@@ -639,6 +644,190 @@ vec3 guideWarp(vec3 d) {
 }
 #endif
 
+#ifdef GUIDED
+uniform float LeyTravel;
+
+vec2 leyShell(float x, float angle, float s, float radius, float around, float speed, float shift) {
+    float size = radius * 6.28318530 / around;
+    float turn = angle * around;
+    float along = (x * radius + LeyTravel - GameTime * speed) / size;
+    vec2 cell = vec2(floor(along), mod(floor(turn), around));
+    float seed = fract(sin(dot(cell, vec2(12.9898, 78.233)) + shift) * 43758.5453);
+    vec2 spot = 0.15 + 0.7 * vec2(fract(seed * 61.0), fract(seed * 127.0));
+    vec2 off = vec2(fract(along), fract(turn)) - spot;
+    vec2 gap = off * 6.28318530 / around * s;
+    float reach = max((0.002 + 0.006 * fract(seed * 13.0)), 0.7 * PIX);
+    float kind = fract(seed * 7.0);
+    float dot_ = step(kind, 0.4) * (1.0 - smoothstep(0.5 * reach, reach + 0.7 * PIX, length(gap)));
+    float side = max(0.003 + 0.007 * fract(seed * 13.0), 0.8 * PIX);
+    float square = step(0.93, kind) * (1.0 - smoothstep(side - 0.5 * PIX, side + 0.5 * PIX, max(abs(gap.x), abs(gap.y))));
+    return vec2(dot_, square) * (0.35 + 0.65 * fract(seed * 29.0));
+}
+
+uniform mat4 LeyFrom0;
+uniform mat4 LeyFrom1;
+uniform mat4 LeyFrom2;
+uniform mat4 LeyFrom3;
+uniform mat4 LeyFrom4;
+uniform mat4 LeyFrom5;
+uniform mat4 LeyTo0;
+uniform mat4 LeyTo1;
+uniform mat4 LeyTo2;
+uniform mat4 LeyTo3;
+uniform mat4 LeyTo4;
+uniform mat4 LeyTo5;
+
+float leyDrift(vec2 at, float t, float size, float speed, float shift) {
+    float way = mod(floor(at.y / size), 2.0) * 2.0 - 1.0;
+    at.x -= way * GameTime * speed;
+    vec2 cell = floor(at / size);
+    float seed = fract(sin(dot(cell, vec2(12.9898, 78.233)) + shift) * 43758.5453);
+    float radius = 0.3 + 0.9 * fract(seed * 13.0);
+    vec2 spot = 0.2 + 0.6 * vec2(fract(seed * 61.0), fract(seed * 127.0));
+    float gap = length(at - (cell + spot) * size) / t;
+    float reach = max(radius / t, 0.7 * PIX);
+    return (1.0 - smoothstep(0.5 * reach, reach + 0.7 * PIX, gap)) * (0.35 + 0.65 * fract(seed * 29.0));
+}
+
+vec2 leyStrand(vec3 d, vec4 from, vec4 to) {
+    if (to.w <= 0.0) {
+        return vec2(0.0);
+    }
+    vec3 axis = to.xyz - from.xyz;
+    float len = length(axis);
+    axis /= len;
+    float b = dot(d, axis);
+    float k = 1.0 - b * b;
+    if (k < 1.0e-4) {
+        return vec2(0.0);
+    }
+    float t = (dot(d, from.xyz) - b * dot(axis, from.xyz)) / k;
+    float u = t * b - dot(axis, from.xyz);
+    float past = max(max(-u, u - len), 0.0);
+    if (t <= 8.0 || past >= to.w) {
+        return vec2(0.0);
+    }
+    float v = dot(from.xyz, normalize(cross(d, axis)));
+    float across = (v * v + past * past) / (to.w * to.w);
+    if (across >= 1.0) {
+        return vec2(0.0);
+    }
+    float body = (1.0 - across) * (1.0 - across) * smoothstep(8.0, 48.0, t) * leyFade(t) * (1.0 - smoothstep(500.0, 700.0, t));
+    vec2 at = vec2(from.w + u, v);
+    float dots = 0.0;
+    if (u >= 0.0 && u < len) {
+        dots = max(leyDrift(at, t, 7.0, 6000.0, 0.0), 0.7 * leyDrift(at + vec2(3.0, 2.0), t, 11.0, 4200.0, 17.0));
+    }
+    float swell = 0.65 + 0.35 * sin((at.x - GameTime * 3000.0) * 0.045) * sin((at.x + GameTime * 2400.0) * 0.027);
+    return vec2(dots, swell) * body;
+}
+
+vec2 leyStrands(vec3 d) {
+    vec2 level = vec2(0.0);
+    for (int i = 0; i < 4; i++) {
+        level = max(level, leyStrand(d, LeyFrom0[i], LeyTo0[i]));
+        level = max(level, leyStrand(d, LeyFrom1[i], LeyTo1[i]));
+        level = max(level, leyStrand(d, LeyFrom2[i], LeyTo2[i]));
+        level = max(level, leyStrand(d, LeyFrom3[i], LeyTo3[i]));
+        level = max(level, leyStrand(d, LeyFrom4[i], LeyTo4[i]));
+        level = max(level, leyStrand(d, LeyFrom5[i], LeyTo5[i]));
+    }
+    return level;
+}
+
+vec2 leyFlight(float u, float angle, float s, float radius, float around, float speed, float shift) {
+    float depth = max(-log2(max(s, 0.03125)) - 0.3, 0.0);
+    float level = floor(depth);
+    float blend = smoothstep(0.3, 0.7, fract(depth));
+    vec2 result = vec2(0.0);
+    for (int i = 0; i < 2; i++) {
+        float weight = i == 0 ? 1.0 - blend : blend;
+        if (weight > 0.0) {
+            float scale = exp2(level + float(i));
+            float count = 2.0 * floor(around / scale * 0.5 + 0.5);
+            result = max(result, weight * leyShell(u, angle, s, radius, count, speed, shift + 7.0 * (level + float(i))));
+        }
+    }
+    return result;
+}
+
+float leyPixel(uvec2 gm, vec2 at) {
+    if (any(lessThan(at, vec2(0.0))) || any(greaterThan(at, vec2(7.0)))) {
+        return 0.0;
+    }
+    return maskBit(gm, int(at.x), int(at.y)) ? 1.0 : 0.0;
+}
+
+float leyGlyphs(vec3 d, vec3 ahead, vec3 round, float u, float angle, float s) {
+    float depth = max(-log2(max(s, 0.03125)) - 0.3, 0.0);
+    float level = floor(depth);
+    float blend = smoothstep(0.3, 0.7, fract(depth));
+    vec3 right = normalize(cross(d, abs(d.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+    vec3 up = cross(right, d);
+    float result = 0.0;
+    for (int i = 0; i < 2; i++) {
+        float weight = i == 0 ? 1.0 - blend : blend;
+        float count = 2.0 * floor(18.0 / exp2(level + float(i)) * 0.5 + 0.5);
+        if (weight <= 0.0 || count < 2.0) {
+            continue;
+        }
+        float size = 14.0 * 6.28318530 / count;
+        float along = (u * 14.0 + LeyTravel - GameTime * 1500.0) / size;
+        float turn = angle * count;
+        vec2 cell = vec2(floor(along), mod(floor(turn), count));
+        float seed = fract(sin(dot(cell, vec2(12.9898, 78.233)) + 93.0 + level + float(i)) * 43758.5453);
+        if (seed > 0.5) {
+            continue;
+        }
+        vec2 spot = 0.25 + 0.5 * vec2(fract(seed * 61.0), fract(seed * 127.0));
+        vec2 gap = (vec2(fract(along), fract(turn)) - spot) * 6.28318530 / count * s;
+        vec3 offset = gap.x * ahead + gap.y * round;
+        float texel = 0.004 + 0.004 * fract(seed * 13.0);
+        vec2 q = vec2(dot(offset, right), dot(offset, up)) / texel + 3.5;
+        if (any(lessThan(q, vec2(-1.0))) || any(greaterThan(q, vec2(8.0)))) {
+            continue;
+        }
+        vec2 low = floor(q);
+        vec2 f = clamp((q - low - 0.5) * max(texel / PIX, 1.0) + 0.5, 0.0, 1.0);
+        uvec2 gm = GLYPHS[int(fract(seed * 251.0) * 59.0)];
+        float shape = mix(mix(leyPixel(gm, low), leyPixel(gm, low + vec2(1.0, 0.0)), f.x),
+                mix(leyPixel(gm, low + vec2(0.0, 1.0)), leyPixel(gm, low + vec2(1.0, 1.0)), f.x), f.y);
+        result = max(result, weight * shape * (0.6 + 0.4 * fract(seed * 29.0)));
+    }
+    return result;
+}
+
+vec3 leyInside(vec3 d) {
+    if (LeyFlow.w <= 0.0) {
+        return vec3(0.0);
+    }
+    vec3 t = LeyFlow.xyz;
+    vec3 a = normalize(cross(t, abs(t.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+    vec3 b = cross(t, a);
+    float c = dot(d, t);
+    float s = sqrt(max(1.0 - c * c, 1.0e-6));
+    float angle = atan(dot(d, b), dot(d, a)) / 6.28318530 + 0.5;
+    float x = 0.5 * log((1.0 + clamp(c, -0.9999, 0.9999)) / (1.0 - clamp(c, -0.9999, 0.9999)));
+    vec2 near = leyFlight(x, angle, s, 10.0, 74.0, 1200.0, 0.0);
+    vec2 mid = leyFlight(x, angle, s, 20.0, 106.0, -1800.0, 17.0);
+    vec2 back = leyFlight(x, angle, s, 34.0, 146.0, 2400.0, 41.0);
+    float dots = max(near.x, max(0.75 * mid.x, 0.55 * back.x));
+    float squares = min(max(near.y, max(0.85 * mid.y, 0.7 * back.y)) * 1.3, 1.0);
+    squares = max(squares, leyGlyphs(d, (t - d * c) / s, cross(t, d) / s, x, angle, s));
+    float far = x * 20.0 + LeyTravel;
+    float swell = 0.65 + 0.35 * sin((far - GameTime * 1200.0) * 0.09 + angle * 12.56637061) * sin((far + GameTime * 1000.0) * 0.057 - angle * 18.84955592);
+    return (BASE * (2.2 * dots + 0.22 * swell) * (1.0 - squares) + RUBY * squares) * smoothstep(0.03, 0.1, s) * LeyFlow.w;
+}
+
+vec3 leyStreaks(vec3 d) {
+    if (Broken >= 8.0) {
+        return vec3(0.0);
+    }
+    vec2 outside = leyStrands(d) * (1.0 - LeyFlow.w);
+    return max(leyInside(d) * nullVoidK(), BASE * (2.2 * outside.x + 0.22 * outside.y) * nullDotK());
+}
+#endif
+
 float runeValueBase(vec3 d, int layer, float occ, uint salt) {
     float nk = nullRuneK();
     if (nk <= 0.0) {
@@ -646,10 +835,10 @@ float runeValueBase(vec3 d, int layer, float occ, uint salt) {
     }
 #ifdef GUIDED
     if (Guide.w > 0.0) {
-        return runeValueBaseRaw(guideWarp(d), layer, occ, salt) * guideGain(d) * nk;
+        return runeValueBaseRaw(guideWarp(d), layer, occ, salt) * guideGain(d) * nk * (1.0 - LeyFlow.w);
     }
 #endif
-    return runeValueBaseRaw(d, layer, occ, salt) * nk;
+    return runeValueBaseRaw(d, layer, occ, salt) * nk * (1.0 - LeyFlow.w);
 }
 
 float runeValue(vec3 d, int layer, float occ) {
@@ -691,7 +880,7 @@ float dotVal(vec3 p, int layer, float k, float G) {
     float v = 0.0;
     bool solid = false;
     if (rnd(ht) < 0.30) {
-        v = min(0.004 - log(1.0 - rnd(pcg(ht + 1u))) * 0.045, 0.12) * nullHazeK();
+        v = min(0.004 - log(1.0 - rnd(pcg(ht + 1u))) * 0.045, 0.12) * nullHazeK() * (1.0 - LeyFlow.w);
     }
     if (!NO_DOTS) {
         uint hb = pcg(ht + 3u);
@@ -710,7 +899,12 @@ float dotVal(vec3 p, int layer, float k, float G) {
     vec3 fj = f - j;
     float rr = 0.25 + 0.25 / k;
     if (solid) {
+#ifdef GUIDED
+        SQUARE = max(SQUARE, dotSquare(p, fj, rr, 2.0 * k) * clamp(SQUARE_WEIGHT * (0.35 + 0.75 * v), 0.0, 1.0));
+        return 0.0;
+#else
         return v * dotSquare(p, fj, rr, 2.0 * k);
+#endif
     }
     float dist2 = dot(fj, fj);
     if (dist2 >= rr * rr) {
@@ -730,6 +924,38 @@ const vec3 NULL_DEEP = vec3(0.0900, 0.0150, 0.1900);
 
 uniform mat4 NullCoresA;
 uniform mat4 NullCoresB;
+uniform mat4 NullWellsA;
+uniform mat4 NullWellsB;
+
+float wellMiss(vec3 d, vec3 centre) {
+    vec3 c = centre * vec3(1.0, 2.5, 1.0);
+    vec3 r = normalize(d * vec3(1.0, 2.5, 1.0));
+    return length(c - r * max(dot(c, r), 0.0));
+}
+
+float nullWell(vec3 d, vec4 well) {
+    if (well.w <= 0.0) {
+        return 0.0;
+    }
+    float radius = floor(well.w) * 0.1;
+    return 1.0 - clamp((wellMiss(d, well.xyz) - radius) / 48.0, 0.0, 1.0);
+}
+
+float nullSeed(vec3 d, vec4 well) {
+    if (well.w <= 0.0) {
+        return 0.0;
+    }
+    float radius = floor(well.w) * 0.1;
+    return (1.0 - smoothstep(radius * 0.22, radius * 0.35, wellMiss(d, well.xyz))) * fract(well.w) / 0.99;
+}
+
+float nullWells(vec3 d) {
+    float deepest = 0.0;
+    for (int i = 0; i < 4; i++) {
+        deepest = max(deepest, max(nullWell(d, NullWellsA[i]), nullWell(d, NullWellsB[i])));
+    }
+    return deepest;
+}
 
 float nullCore(vec3 d, vec4 core) {
     if (core.w <= 0.0) {
@@ -821,6 +1047,9 @@ vec3 nullThings(vec3 d, float broken) {
     for (int i = 0; i < 4; i++) {
         glow += nullGlow(d, NullCoresA[i]) + nullGlow(d, NullCoresB[i]);
         n = max(n, max(nullCore(d, NullCoresA[i]), nullCore(d, NullCoresB[i])));
+    }
+    for (int i = 0; i < 4; i++) {
+        n = max(n, max(nullSeed(d, NullWellsA[i]), nullSeed(d, NullWellsB[i])));
     }
     if (n <= 0.0 || broken >= 7.0) {
         return vec3(0.0);
@@ -933,10 +1162,10 @@ float runeValueFast(vec3 d, int layer, float occ, uint salt) {
     }
 #ifdef GUIDED
     if (Guide.w > 0.0) {
-        return runeValueFastRaw(guideWarp(d), layer, occ, salt) * guideGain(d) * nk;
+        return runeValueFastRaw(guideWarp(d), layer, occ, salt) * guideGain(d) * nk * (1.0 - LeyFlow.w);
     }
 #endif
-    return runeValueFastRaw(d, layer, occ, salt) * nk;
+    return runeValueFastRaw(d, layer, occ, salt) * nk * (1.0 - LeyFlow.w);
 }
 
 float hazeSample(vec3 d, int hi, vec4 sp, float k0, float k1) {
@@ -954,10 +1183,12 @@ float hazeSample(vec3 d, int hi, vec4 sp, float k0, float k1) {
         vec3 upProjection = a * dot(a, SCREEN_UP);
         if (k0 > 0.0) {
             DOT_UP = SCREEN_UP * sp.x + upCross * sp.y + upProjection * (1.0 - sp.x);
+            SQUARE_WEIGHT = k0;
             haze += k0 * dotVal(d * sp.x + axisCrossD * sp.y + axisProjection * (1.0 - sp.x), hi, k, G);
         }
         if (k1 > 0.0) {
             DOT_UP = SCREEN_UP * sp.z + upCross * sp.w + upProjection * (1.0 - sp.z);
+            SQUARE_WEIGHT = k1;
             haze += k1 * dotVal(d * sp.z + axisCrossD * sp.w + axisProjection * (1.0 - sp.z), hi, k, G);
         }
     }
@@ -999,7 +1230,12 @@ float dotValFast(vec3 p, int layer, float k, float G) {
     vec3 fj = q - c - j;
     float rr = 0.25 + 0.25 / k;
     if (!NO_DOTS) {
+#ifdef GUIDED
+        SQUARE = max(SQUARE, dotSquare(p, fj, rr, 2.0 * k) * clamp(0.35 + 0.75 * v, 0.0, 1.0));
+        return 0.0;
+#else
         return v * dotSquare(p, fj, rr, 2.0 * k);
+#endif
     }
     float rr2 = rr * rr;
     float dist2 = dot(fj, fj);

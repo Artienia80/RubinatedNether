@@ -2,6 +2,7 @@ package corundum.rubinated_nether.utils;
 
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -62,6 +63,8 @@ public final class RealmLeylines {
     public static final double WANDER = 3.0;
     public static final double MASS_DRIFT = 0.7;
     private static final int BLOCK = 4;
+    private static final double CHORD = 96.0;
+    private static final double CHORD_DEPTH = 0.35;
     private static final int RADIUS = 3;
     private static final int RADIUS_Y = 2;
     private static final int LINK_RADIUS = 5;
@@ -1410,6 +1413,97 @@ public final class RealmLeylines {
 
     public static double away(double x, double y, double z) {
         return sample(x, y, z).away();
+    }
+
+    public static List<double[]> chords(double x, double y, double z, long[] anchors, double range, int max) {
+        List<double[]> out = new ArrayList<>();
+        for (Edge e : pinned(() -> localEdges(key(cellX(x), cellY(y), cellZ(z))))) {
+            split(e, x, y, z, anchors, range, out);
+        }
+        if (anchors != null && anchors.length > 0) {
+            SpurIndex index = pinned(() -> spurIndex(anchors));
+            for (int i : index.near(x, y, z)) {
+                split(index.edges[i], x, y, z, anchors, range, out);
+            }
+        }
+        out.sort(Comparator.comparingDouble(c -> c[8]));
+        return out.size() > max ? new ArrayList<>(out.subList(0, max)) : out;
+    }
+
+    private static void split(Edge e, double x, double y, double z, long[] anchors, double range, List<double[]> out) {
+        int from = 0;
+        double start = 0.0;
+        double run = 0.0;
+        for (int i = 1; i < e.x.length; i++) {
+            double sx = e.x[i] - e.x[i - 1];
+            double sy = e.y[i] - e.y[i - 1];
+            double sz = e.z[i] - e.z[i - 1];
+            run += Math.sqrt(sx * sx + sy * sy + sz * sz);
+            if (run - start < CHORD && i < e.x.length - 1) {
+                continue;
+            }
+            double ax = e.x[i] - e.x[from];
+            double ay = e.y[i] - e.y[from];
+            double az = e.z[i] - e.z[from];
+            double len2 = ax * ax + ay * ay + az * az;
+            int mid = (from + i) / 2;
+            if (len2 > 1.0 && e.half[mid] >= 1.0 && RealmNullSpheres.depth(e.x[mid], e.y[mid], e.z[mid]) <= 0.0
+                    && clear(e, from, anchors) && clear(e, mid, anchors) && clear(e, i, anchors)) {
+                double t = Math.min(1.0, Math.max(0.0, ((x - e.x[from]) * ax + (y - e.y[from]) * ay + (z - e.z[from]) * az) / len2));
+                double dx = e.x[from] + t * ax - x;
+                double dy = e.y[from] + t * ay - y;
+                double dz = e.z[from] + t * az - z;
+                double away = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (away < range) {
+                    out.add(new double[] {e.x[from], e.y[from], e.z[from], start, e.x[i], e.y[i], e.z[i], e.half[mid], away});
+                }
+            }
+            from = i;
+            start = run;
+        }
+    }
+
+    private static boolean clear(Edge e, int i, long[] anchors) {
+        return RealmField.depth(e.x[i], e.y[i], e.z[i], anchors) < CHORD_DEPTH;
+    }
+
+    public static Vec3 direction(double x, double y, double z, long[] anchors) {
+        double[] best = {0.0, 0.0, 0.0, 0.0};
+        for (Edge e : pinned(() -> localEdges(key(cellX(x), cellY(y), cellZ(z))))) {
+            align(e, x, y, z, best);
+        }
+        if (anchors != null && anchors.length > 0) {
+            SpurIndex index = pinned(() -> spurIndex(anchors));
+            for (int i : index.near(x, y, z)) {
+                align(index.edges[i], x, y, z, best);
+            }
+        }
+        return best[0] > 0.0 ? new Vec3(best[1], best[2], best[3]) : null;
+    }
+
+    private static void align(Edge e, double x, double y, double z, double[] best) {
+        for (int s = 0; s < e.x.length - 1; s++) {
+            double sx = e.x[s + 1] - e.x[s];
+            double sy = e.y[s + 1] - e.y[s];
+            double sz = e.z[s + 1] - e.z[s];
+            double len2 = sx * sx + sy * sy + sz * sz;
+            if (len2 <= 0.0) {
+                continue;
+            }
+            double t = Math.min(1.0, Math.max(0.0, ((x - e.x[s]) * sx + (y - e.y[s]) * sy + (z - e.z[s]) * sz) / len2));
+            double ex = x - (e.x[s] + t * sx);
+            double ey = y - (e.y[s] + t * sy);
+            double ez = z - (e.z[s] + t * sz);
+            double h = e.half[s] * (1.0 - t) + e.half[s + 1] * t;
+            double near = h < 1.0 ? 0.0 : 1.0 - Math.sqrt(ex * ex + ey * ey + ez * ez) / h;
+            if (near > best[0]) {
+                double len = Math.sqrt(len2);
+                best[0] = near;
+                best[1] = sx / len;
+                best[2] = sy / len;
+                best[3] = sz / len;
+            }
+        }
     }
 
     private static void accumulate(Edge e, double x, double y, double z, double[] acc) {
