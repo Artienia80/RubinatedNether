@@ -189,7 +189,7 @@ public final class RealmNullSky {
     }
 
     private static Strands findStrands(Vec3 camera, long[] anchors, List<double[]> route, Vec3 heading) {
-        List<double[]> chords = RealmLeylines.chords(camera.x, camera.y, camera.z, anchors, STRAND_RANGE, 24);
+        List<double[]> chords = RealmLeylines.chords(camera.x, camera.y, camera.z, anchors, STRAND_RANGE, 12);
         float[] ways = new float[chords.size()];
         Vector4f[] fields = new Vector4f[chords.size()];
         for (int i = 0; i < ways.length; i++) {

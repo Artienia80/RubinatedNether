@@ -725,6 +725,9 @@ vec2 leyStrand(vec3 d, vec4 from, vec4 to) {
     float k = max(1.0 - b * b, 1.0e-5);
     float t = (dot(d, from.xyz) - b * along) / k;
     float v = dot(from.xyz, normalize(cross(d, axis)));
+    if (abs(v) >= to.w) {
+        return vec2(0.0);
+    }
     vec2 outer = vec2(0.0);
     float u = t * b - along;
     float past = max(max(-u, u - len), 0.0);
@@ -771,7 +774,6 @@ vec2 leyStrand(vec3 d, vec4 from, vec4 to) {
     float miss2 = v * v;
     float dots = leyShellDots(d, from.xyz, axis, side, up, from.w, len, to.w * 0.95, t, k, miss2, 0.0);
     dots = max(dots, 0.85 * leyShellDots(d, from.xyz, axis, side, up, from.w, len, to.w * 0.68, t, k, miss2, 17.0));
-    dots = max(dots, 0.7 * leyShellDots(d, from.xyz, axis, side, up, from.w, len, to.w * 0.42, t, k, miss2, 41.0));
     inner.x = 0.75 * dots;
     return mix(outer, inner, inside);
 }
@@ -785,12 +787,6 @@ vec2 leyStrands(vec3 d) {
         level = max(level, leyStrand(d, LeyFrom1[i], LeyTo1[i]));
         LEY_FIELD = LeyField2[i];
         level = max(level, leyStrand(d, LeyFrom2[i], LeyTo2[i]));
-        LEY_FIELD = LeyField3[i];
-        level = max(level, leyStrand(d, LeyFrom3[i], LeyTo3[i]));
-        LEY_FIELD = LeyField4[i];
-        level = max(level, leyStrand(d, LeyFrom4[i], LeyTo4[i]));
-        LEY_FIELD = LeyField5[i];
-        level = max(level, leyStrand(d, LeyFrom5[i], LeyTo5[i]));
     }
     return level;
 }
