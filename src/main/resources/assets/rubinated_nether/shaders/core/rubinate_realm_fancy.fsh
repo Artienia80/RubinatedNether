@@ -20,6 +20,9 @@ uniform sampler2D LeyField;
 uniform vec3 NullCamera;
 uniform vec3 LeyCamera;
 uniform float ExtraLite;
+uniform sampler2D CellData;
+uniform float CellOn;
+uniform float CellRows;
 uniform float BaseTan;
 uniform vec4 Guide;
 uniform float GuidePhase;
@@ -31,6 +34,8 @@ uniform mat4 InvViewMat;
 uniform vec4 Params;
 
 in vec2 uv;
+in vec2 leyLevel;
+in float nullRay;
 flat in float Fade[4];
 flat in vec4 Spin[4];
 flat in vec4 ScaleA[3];
@@ -39,6 +44,7 @@ flat in vec4 ExtraO[6];
 
 out vec4 fragColor;
 
+#define CELL_CACHE
 #define GUIDED
 #moj_import <rubinated_core.glsl>
 #moj_import <realm_expanse.glsl>
@@ -47,6 +53,7 @@ out vec4 fragColor;
 
 void extraRune(inout vec3 color, vec3 rotated, uint salt, int grp, int j) {
     int i = grp * 8 + j;
+    CELL_GRP = grp;
     int n = i - 8;
     float o = ExtraO[n / 4][n % 4];
     if (o > 0.0 && float((i * 13) % 32) >= Culled) {
@@ -97,8 +104,9 @@ void main() {
     vec4 rayClip = InvProjMat * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
     vec3 d = normalize((InvViewMat * vec4(normalize(rayClip.xyz / rayClip.w), 0.0)).xyz);
     SCREEN_UP = normalize((InvViewMat * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-    setNullDepth(max(NullFieldOn > 0.0 ? nullDepthAlong(NullField, NullCamera, d) * NullFieldOn : 0.0, max(nullSelf(NullDepth), nullWells(d))));
-    traceLeylines(NullField, NullCamera, LeyField, LeyCamera, d, NullFieldOn);
+    setNullDepth(max(nullRay, max(nullSelf(NullDepth), nullWells(d))));
+    LEY_FRONT = leyLevel.x;
+    LEY_BEHIND = leyLevel.y;
     setReveal(Reveal);
     PIX = 2.0 * BaseTan / ScreenSize.y;
 

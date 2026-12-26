@@ -1,62 +1,4 @@
-const float LEY_NEAR = 320.0;
-const float LEY_REACH = 1100.0;
-const float LEY_DIM_FROM = 300.0;
-const float LEY_FAR_CELL = 48.0;
-#if defined(FAST)
-const int LEY_NEAR_STEPS = 10;
-const int LEY_FAR_STEPS = 8;
-#elif defined(FANCY)
-const int LEY_NEAR_STEPS = 18;
-const int LEY_FAR_STEPS = 12;
-#else
-const int LEY_NEAR_STEPS = 40;
-const int LEY_FAR_STEPS = 32;
-#endif
-float LEY_FRONT = 0.0;
-float LEY_BEHIND = 0.0;
-
-float leyFade(float s) {
-    return 1.0 - clamp((s - LEY_DIM_FROM) / (LEY_REACH - LEY_DIM_FROM), 0.0, 1.0);
-}
-
-void traceLeylines(sampler2D field, vec3 camera, sampler2D farField, vec3 farCamera, vec3 d, float on) {
-    LEY_FRONT = 0.0;
-    LEY_BEHIND = 0.0;
-    if (on <= 0.0) {
-        return;
-    }
-    float cover = 0.0;
-#if defined(FAST) || defined(FANCY)
-    float phase = nullJitter();
-#else
-    float phase = 0.5;
-#endif
-    float stride = LEY_NEAR / float(LEY_NEAR_STEPS);
-    for (int i = 0; i < LEY_NEAR_STEPS; i++) {
-        float s = (float(i) + phase) * stride;
-        if (abs(d.y) * s >= 224.0) {
-            break;
-        }
-        vec3 p = camera + d * (s / NULL_CELL);
-        vec2 here = fieldCell(field, p, phase);
-        cover = max(cover, smoothstep(0.1, 0.6, here.r));
-        float h = here.g * leyFade(s);
-        LEY_FRONT = max(LEY_FRONT, h * (1.0 - cover));
-        LEY_BEHIND = max(LEY_BEHIND, h * cover);
-    }
-    stride = (LEY_REACH - LEY_NEAR) / float(LEY_FAR_STEPS);
-    for (int i = 0; i < LEY_FAR_STEPS; i++) {
-        float s = LEY_NEAR + (float(i) + phase) * stride;
-        if (abs(d.y) * s >= 640.0) {
-            break;
-        }
-        float h = fieldCell(farField, farCamera + d * (s / LEY_FAR_CELL), phase).r * leyFade(s);
-        LEY_FRONT = max(LEY_FRONT, h * (1.0 - cover));
-        LEY_BEHIND = max(LEY_BEHIND, h * cover);
-    }
-    LEY_FRONT *= on;
-    LEY_BEHIND *= on;
-}
+#moj_import <realm_ley_trace.glsl>
 
 const vec3 RUBY = vec3(1.0, 0.16, 0.25);
 
@@ -80,11 +22,19 @@ uniform mat4 LeyTo0;
 uniform mat4 LeyTo1;
 uniform mat4 LeyTo2;
 
+flat in uint leyMask;
+
 float LEY_WAY = 1.0;
 
 float leyDriftAlong(vec2 at, float way, float t, float size, float speed, float shift) {
     at.x -= way * GameTime * speed;
     vec2 cell = floor(at / size);
+    vec2 local = at - cell * size;
+    vec2 off = max(max(0.2 * size - local, local - 0.8 * size), 0.0);
+    float limit = max(max(min(0.66, 0.009 * t), 0.7 * PIX * t) + 0.7 * PIX * t, 0.0) + 0.01;
+    if (dot(off, off) >= limit * limit) {
+        return 0.0;
+    }
     float seed = fract(sin(dot(cell, vec2(12.9898, 78.233)) + shift) * 43758.5453);
     float radius = 0.3 + 0.9 * fract(seed * 13.0);
     vec2 spot = 0.2 + 0.6 * vec2(fract(seed * 61.0), fract(seed * 127.0));
@@ -101,8 +51,8 @@ float leyDrift(vec2 at, float t, float size, float speed, float shift) {
 }
 
 float leySwell(float x) {
-    float free = sin((x - GameTime * 3000.0) * 0.045) * sin((x + GameTime * 2400.0) * 0.027);
-    float led = sin((x - LEY_WAY * GameTime * 3000.0) * 0.045) * sin((x - LEY_WAY * GameTime * 2400.0) * 0.027);
+    float free = Guide.w < 1.0 ? sin((x - GameTime * 3000.0) * 0.045) * sin((x + GameTime * 2400.0) * 0.027) : 0.0;
+    float led = Guide.w > 0.0 ? sin((x - LEY_WAY * GameTime * 3000.0) * 0.045) * sin((x - LEY_WAY * GameTime * 2400.0) * 0.027) : 0.0;
     return 0.65 + 0.35 * mix(free, led, Guide.w);
 }
 
@@ -140,11 +90,7 @@ float leyShellDots(vec3 d, vec3 from, vec3 axis, vec3 side, vec3 up, float offse
         if (u < 0.0 || u >= len) {
             continue;
         }
-        #if defined(FAST) || defined(FANCY)
         float turn = fatan2(dot(p, up), dot(p, side)) / 6.28318530 + 0.5;
-#else
-        float turn = atan(dot(p, up), dot(p, side)) / 6.28318530 + 0.5;
-#endif
         vec2 at = vec2((offset + u) * 2.0, turn * rows * 7.0);
         float near = smoothstep(1.0, 7.0, s) * leyFade(s) * (1.0 - smoothstep(500.0, 700.0, s));
         result = max(result, near * leyDrift(at, s * 2.0, 7.0, 12000.0, shift) * leyField(u, len));
@@ -162,16 +108,16 @@ vec2 leyStrand(vec3 d, vec4 from, vec4 to) {
     float len = length(axis);
     axis /= len;
     float b = dot(d, axis);
+    float v = dot(from.xyz, normalize(cross(d, axis)));
+    if (abs(v) >= to.w) {
+        return vec2(0.0);
+    }
     float along = dot(axis, from.xyz);
     float line = length(from.xyz - axis * along);
     float reachTo = length(from.xyz - axis * clamp(along, -len, 0.0));
     float inside = (1.0 - smoothstep(1.0, 1.6, line / to.w)) * (1.0 - smoothstep(3.0 * to.w, 6.0 * to.w, reachTo));
     float k = max(1.0 - b * b, 1.0e-5);
     float t = (dot(d, from.xyz) - b * along) / k;
-    float v = dot(from.xyz, normalize(cross(d, axis)));
-    if (abs(v) >= to.w) {
-        return vec2(0.0);
-    }
     vec2 outer = vec2(0.0);
     float u = t * b - along;
     float past = max(max(-u, u - len), 0.0);
@@ -231,18 +177,24 @@ vec2 leyStrand(vec3 d, vec4 from, vec4 to) {
 vec2 leyStrands(vec3 d) {
     vec2 level = vec2(0.0);
     for (int i = 0; i < 4; i++) {
-        LEY_FIELD = LeyField0[i];
-        level = max(level, leyStrand(d, LeyFrom0[i], LeyTo0[i]));
-        LEY_FIELD = LeyField1[i];
-        level = max(level, leyStrand(d, LeyFrom1[i], LeyTo1[i]));
-        LEY_FIELD = LeyField2[i];
-        level = max(level, leyStrand(d, LeyFrom2[i], LeyTo2[i]));
+        if ((leyMask & (1u << uint(i * 3 + 0))) != 0u) {
+            LEY_FIELD = LeyField0[i];
+            level = max(level, leyStrand(d, LeyFrom0[i], LeyTo0[i]));
+        }
+        if ((leyMask & (1u << uint(i * 3 + 1))) != 0u) {
+            LEY_FIELD = LeyField1[i];
+            level = max(level, leyStrand(d, LeyFrom1[i], LeyTo1[i]));
+        }
+        if ((leyMask & (1u << uint(i * 3 + 2))) != 0u) {
+            LEY_FIELD = LeyField2[i];
+            level = max(level, leyStrand(d, LeyFrom2[i], LeyTo2[i]));
+        }
     }
     return level;
 }
 
 vec3 leyStreaks(vec3 d) {
-    if (Broken >= 8.0) {
+    if (Broken >= 8.0 || nullDotK() <= 0.0) {
         return vec3(0.0);
     }
     vec2 level = leyStrands(d);

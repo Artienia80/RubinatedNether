@@ -168,6 +168,9 @@ public final class RubinateRealmRenderer {
 	private static double forcedCacheNow = Double.NaN;
 	private static int forcedCacheScan = -1;
 	private static final List<BlockPos> forcedCacheAltars = new ArrayList<>();
+	private static final int GRID_X = 64;
+	private static final int GRID_Y = 36;
+	private static VertexBuffer realmGrid;
 	private static VertexBuffer forcedBuffer;
 	private static List<Forced> forcedMeshEntries;
 	private static BakedModel forcedMeshModels;
@@ -188,6 +191,8 @@ public final class RubinateRealmRenderer {
 	private static ShaderInstance fancyShader;
 	private static ShaderInstance fastShader;
 	private static ShaderInstance fallbackShader;
+	private static ShaderInstance upscaleShader;
+	private static TextureTarget realmLow;
 	private static TextureTarget depthCopy;
 	private static TextureTarget depthBefore;
 	private static TextureTarget depthTerrain;
@@ -252,6 +257,10 @@ public final class RubinateRealmRenderer {
 		warmed = false;
 	}
 
+	public static void setUpscaleShader(ShaderInstance instance) {
+		upscaleShader = instance;
+	}
+
 	private static void selectShader() {
 		ShaderInstance wanted = switch (PrimordialRubinateRenderer.realmMode()) {
 			case FALLBACK -> fallbackShader;
@@ -264,6 +273,31 @@ public final class RubinateRealmRenderer {
 			shader = wanted;
 			warmed = false;
 		}
+	}
+
+	private static void drawRealmGrid() {
+		if (realmGrid == null) {
+			BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+			for (int y = 0; y < GRID_Y; y++) {
+				float y0 = 2.0F * y / GRID_Y - 1.0F;
+				float y1 = 2.0F * (y + 1) / GRID_Y - 1.0F;
+				for (int x = 0; x < GRID_X; x++) {
+					float x0 = 2.0F * x / GRID_X - 1.0F;
+					float x1 = 2.0F * (x + 1) / GRID_X - 1.0F;
+					builder.addVertex(x0, y0, 0.0F);
+					builder.addVertex(x1, y0, 0.0F);
+					builder.addVertex(x1, y1, 0.0F);
+					builder.addVertex(x0, y1, 0.0F);
+				}
+			}
+			realmGrid = new VertexBuffer(VertexBuffer.Usage.STATIC);
+			realmGrid.bind();
+			realmGrid.upload(builder.buildOrThrow());
+		} else {
+			realmGrid.bind();
+		}
+		realmGrid.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+		VertexBuffer.unbind();
 	}
 
 	private static void warmUp() {
@@ -284,12 +318,7 @@ public final class RubinateRealmRenderer {
 			RenderSystem.depthFunc(GL11.GL_ALWAYS);
 			RenderSystem.depthMask(true);
 			RenderSystem.setShader(() -> shader);
-			BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-			builder.addVertex(-1.0F, -1.0F, 0.0F);
-			builder.addVertex(1.0F, -1.0F, 0.0F);
-			builder.addVertex(1.0F, 1.0F, 0.0F);
-			builder.addVertex(-1.0F, 1.0F, 0.0F);
-			BufferUploader.drawWithShader(builder.buildOrThrow());
+			drawRealmGrid();
 		} finally {
 			scratch.destroyBuffers();
 			main.bindWrite(true);
@@ -798,6 +827,10 @@ public final class RubinateRealmRenderer {
 			colorCopy = null;
 		}
 		colorCopyValid = false;
+		if (realmLow != null) {
+			realmLow.destroyBuffers();
+			realmLow = null;
+		}
 		if (cellTexId != -1) {
 			GlStateManager._deleteTexture(cellTexId);
 			cellTexId = -1;
@@ -1265,9 +1298,11 @@ public final class RubinateRealmRenderer {
 	}
 	private static void applyCells(float progress, float culled, float occupancy, float fill, float baseTan) {
 		boolean on = false;
-		if (shader == fabShader && !RNConfig.realmLiteExtraRunes) {
+		if ((shader == fabShader || shader == fancyShader) && !RNConfig.realmLiteExtraRunes) {
 			float pix = 2.0F * baseTan / (float) Math.max(1, Minecraft.getInstance().getWindow().getHeight());
-			if (CELLS.configure(pix, RealmCellData.layerMask(progress, culled))) {
+			// Fancy only draws the even layers of each group
+			int layers = RealmCellData.layerMask(progress, culled) & (shader == fancyShader ? 0x55555555 : -1);
+			if (CELLS.configure(pix, layers)) {
 				float time = RenderSystem.getShaderGameTime();
 				boolean ready = true;
 				// Cells drift by well under a pixel per tick, so refresh at most about twice per tick instead of every
@@ -1408,12 +1443,7 @@ public final class RubinateRealmRenderer {
 		RenderSystem.depthFunc(GL11.GL_ALWAYS);
 		RenderSystem.depthMask(false);
 		RenderSystem.setShader(() -> shader);
-		BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-		builder.addVertex(-1.0F, -1.0F, 0.0F);
-		builder.addVertex(1.0F, -1.0F, 0.0F);
-		builder.addVertex(1.0F, 1.0F, 0.0F);
-		builder.addVertex(-1.0F, 1.0F, 0.0F);
-		BufferUploader.drawWithShader(builder.buildOrThrow());
+		drawRealmGrid();
 		RenderSystem.depthMask(true);
 		RenderSystem.depthFunc(GL11.GL_LEQUAL);
 		RenderSystem.enableDepthTest();
@@ -1483,20 +1513,49 @@ public final class RubinateRealmRenderer {
 		RenderSystem.colorMask(true, true, true, true);
 		RenderSystem.disableCull();
 		RenderSystem.disableBlend();
-		RenderSystem.enableDepthTest();
-		RenderSystem.depthFunc(GL11.GL_ALWAYS);
-		RenderSystem.depthMask(true);
-		RenderSystem.setShader(() -> shader);
-		BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-		builder.addVertex(-1.0F, -1.0F, 0.0F);
-		builder.addVertex(1.0F, -1.0F, 0.0F);
-		builder.addVertex(1.0F, 1.0F, 0.0F);
-		builder.addVertex(-1.0F, 1.0F, 0.0F);
-		BufferUploader.drawWithShader(builder.buildOrThrow());
+		if (!translucentPass && !post && radius >= 0.0F && RNConfig.realmRenderScale < 100 && upscaleShader != null) {
+			drawRealmScaled(main, fallback, occupancy, fill, radius, occlusionRadius, invProj);
+		} else {
+			RenderSystem.enableDepthTest();
+			RenderSystem.depthFunc(GL11.GL_ALWAYS);
+			RenderSystem.depthMask(true);
+			RenderSystem.setShader(() -> shader);
+			drawRealmGrid();
+		}
 		RenderSystem.depthFunc(GL11.GL_LEQUAL);
 		RenderSystem.depthMask(true);
 		RenderSystem.enableDepthTest();
 		RenderSystem.enableCull();
+	}
+
+	/** Shades the realm small, then applies the usual depth rules at full size so world edges stay sharp. */
+	private static void drawRealmScaled(RenderTarget main, int depthTexture, float occupancy, float fill, float radius,
+			float occlusionRadius, Matrix4f invProj) {
+		int scale = Mth.clamp(RNConfig.realmRenderScale, 50, 100);
+		int width = Math.max(1, main.width * scale / 100);
+		int height = Math.max(1, main.height * scale / 100);
+		if (realmLow == null) {
+			realmLow = new TextureTarget(width, height, false, Minecraft.ON_OSX);
+		} else if (realmLow.width != width || realmLow.height != height) {
+			realmLow.resize(width, height, Minecraft.ON_OSX);
+		}
+		realmLow.setFilterMode(GL11.GL_LINEAR);
+		realmLow.bindWrite(true);
+		shader.safeGetUniform("Params").set(occupancy, fill, -1.0F, -1.0F);
+		RenderSystem.disableDepthTest();
+		RenderSystem.depthMask(false);
+		RenderSystem.setShader(() -> shader);
+		drawRealmGrid();
+		main.bindWrite(true);
+		upscaleShader.setSampler("DepthSampler", depthTexture);
+		upscaleShader.setSampler("LowSampler", realmLow.getColorTextureId());
+		upscaleShader.safeGetUniform("InvProjMat").set(invProj);
+		upscaleShader.safeGetUniform("Params").set(occupancy, fill, radius, occlusionRadius);
+		RenderSystem.enableDepthTest();
+		RenderSystem.depthFunc(GL11.GL_ALWAYS);
+		RenderSystem.depthMask(true);
+		RenderSystem.setShader(() -> upscaleShader);
+		drawRealmGrid();
 	}
 
 	private record Forced(BlockState state, BlockPos pos, int light) {

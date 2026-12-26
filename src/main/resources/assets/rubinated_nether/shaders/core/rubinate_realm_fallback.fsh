@@ -31,6 +31,8 @@ uniform mat4 InvViewMat;
 uniform vec4 Params;
 
 in vec2 uv;
+in vec2 leyLevel;
+in float nullRay;
 flat in vec2 Rot[3];
 flat in vec4 ScaleA[3];
 flat in vec4 ScaleB[3];
@@ -101,8 +103,9 @@ void main() {
     PIX = 2.0 * BaseTan / ScreenSize.y;
     vec3 d = normalize(mat3(InvViewMat) * ray);
     SCREEN_UP = normalize((InvViewMat * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-    setNullDepth(max(NullFieldOn > 0.0 ? nullDepthAlong(NullField, NullCamera, d) * NullFieldOn : 0.0, max(nullSelf(NullDepth), nullWells(d))));
-    traceLeylines(NullField, NullCamera, LeyField, LeyCamera, d, NullFieldOn);
+    setNullDepth(max(nullRay, max(nullSelf(NullDepth), nullWells(d))));
+    LEY_FRONT = leyLevel.x;
+    LEY_BEHIND = leyLevel.y;
     setReveal(Reveal);
 
     vec3 color = rubinatedBackground(d);

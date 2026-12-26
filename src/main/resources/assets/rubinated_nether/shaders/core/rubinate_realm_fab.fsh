@@ -32,6 +32,8 @@ uniform mat4 InvViewMat;
 uniform vec4 Params;
 
 in vec2 uv;
+in vec2 leyLevel;
+in float nullRay;
 flat in float Fade[4];
 flat in vec4 Spin[4];
 flat in vec4 ScaleA[3];
@@ -100,8 +102,9 @@ void main() {
     vec4 rayClip = InvProjMat * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
     vec3 d = normalize((InvViewMat * vec4(normalize(rayClip.xyz / rayClip.w), 0.0)).xyz);
     SCREEN_UP = normalize((InvViewMat * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-    setNullDepth(max(NullFieldOn > 0.0 ? nullDepthAlong(NullField, NullCamera, d) * NullFieldOn : 0.0, max(nullSelf(NullDepth), nullWells(d))));
-    traceLeylines(NullField, NullCamera, LeyField, LeyCamera, d, NullFieldOn);
+    setNullDepth(max(nullRay, max(nullSelf(NullDepth), nullWells(d))));
+    LEY_FRONT = leyLevel.x;
+    LEY_BEHIND = leyLevel.y;
     setReveal(Reveal);
     PIX = 2.0 * BaseTan / ScreenSize.y;
 

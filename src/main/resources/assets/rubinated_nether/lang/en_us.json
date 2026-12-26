@@ -1069,6 +1069,8 @@
 
   "rubinated_nether.midnightconfig.shaderPackRealm": "Draw Realm Under Shader Packs (Experimental)",
   "rubinated_nether.midnightconfig.realmLiteExtraRunes": "Cheaper Extra Runes In Realm (Experimental)",
+  "rubinated_nether.midnightconfig.realmRenderScale": "Realm Render Scale (%)",
+  "rubinated_nether.midnightconfig.realmRenderScale.tooltip": "Draws the Rubinate realm sky at this percentage of the screen resolution. Lower values are faster and softer. 100 turns scaling off.",
   "rubinated_nether.midnightconfig.realmLiteExtraRunes.tooltip": "Draws the extra late-realm runes with the cheaper Fast rune shader in Fancy and Fabulous. Same rune count and layout, slightly less smooth glyph edges. Lowers GPU cost.",
   "rubinated_nether.midnightconfig.realmSkipWorldDrawing": "Skip World Drawing In Realm",
   "rubinated_nether.midnightconfig.realmSkipWorldDrawing.tooltip": "While a realm is active the world is hidden anyway, so hidden entities and, with Sodium, the terrain are not drawn at all. Raises FPS. Does not change how the realm looks. Terrain skipping is not used while a shader pack is on.",

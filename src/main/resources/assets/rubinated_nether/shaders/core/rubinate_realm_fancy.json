@@ -8,7 +8,8 @@
         { "name": "DepthTerrain" },
         { "name": "DepthLate" },
         { "name": "NullField" },
-        { "name": "LeyField" }
+        { "name": "LeyField" },
+        { "name": "CellData" }
     ],
     "uniforms": [
         { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
@@ -32,6 +33,8 @@
         { "name": "LeyCamera", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
         { "name": "NullCamera", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
         { "name": "ExtraLite", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "CellOn", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "CellRows", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "BaseTan", "type": "float", "count": 1, "values": [ 0.5774 ] },
         { "name": "Guide", "type": "float", "count": 4, "values": [ 0.0, 0.0, 1.0, 0.0 ] },
         { "name": "GuidePhase", "type": "float", "count": 1, "values": [ 0.0 ] },

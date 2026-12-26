@@ -286,6 +286,14 @@ public class RNConfig extends MidnightConfig {
 	@Entry(category = CLIENT)
 	public static boolean realmLiteExtraRunes = false;
 
+	@Entry(
+			category = CLIENT,
+			isSlider = true,
+			min = 50,
+			max = 100
+	)
+	public static int realmRenderScale = 100;
+
 	@Entry(category = CLIENT)
 	public static boolean realmSkipWorldDrawing = true;
 

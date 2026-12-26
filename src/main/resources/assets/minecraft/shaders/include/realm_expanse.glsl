@@ -209,7 +209,7 @@ float runeValueBaseRaw(vec3 d, int layer, float occ, uint salt) {
 
     vec3 dl = d * FRAME[layer];
     float sinT = length(dl.xy);
-    float theta = acos(clamp(dl.z, -1.0, 1.0));
+    float theta = facos(clamp(dl.z, -1.0, 1.0));
     float rowf = theta * sb.x;
     float row = floor(rowf);
     if (row < 3.0 || row > nr - 4.0) {
@@ -466,20 +466,14 @@ float dotVal(vec3 p, int layer, float k, float G) {
     vec3 c = floor(q);
     uint ht = hash3(uint(int(c.x)), uint(int(c.y)), uint(int(c.z)), PD[layer]);
 
-    float v = 0.0;
-    bool solid = false;
-    if (rnd(ht) < 0.30) {
-        v = min(0.004 - log(1.0 - rnd(pcg(ht + 1u))) * 0.045, 0.12) * nullHazeK();
-    }
+    bool hazy = rnd(ht) < 0.30;
+    uint hb = 0u;
+    bool dotted = false;
     if (!NO_DOTS) {
-        uint hb = pcg(ht + 3u);
-        if (float(hb & 65535u) < 0.026 * 65536.0) {
-            float lit = (0.25 + 0.65 * float(hb >> 16) * (1.0 / 65536.0)) * nullDotK();
-            solid = lit > v;
-            v = max(v, lit);
-        }
+        hb = pcg(ht + 3u);
+        dotted = float(hb & 65535u) < 0.026 * 65536.0;
     }
-    if (v <= 0.0) {
+    if (!hazy && !dotted) {
         return 0.0;
     }
     vec3 f = q - c;
@@ -487,6 +481,25 @@ float dotVal(vec3 p, int layer, float k, float G) {
     vec3 j = 0.25 + 0.5 * (vec3(uvec3(hp, hp >> 10u, hp >> 20u) & 1023u) + 0.5) * (1.0 / 1024.0);
     vec3 fj = f - j;
     float rr = 0.25 + 0.25 / k;
+    float dist2 = dot(fj, fj);
+    // A square dot reaches at most sqrt(1.445) radii, a round one a single radius
+    if (dist2 >= rr * rr * (dotted ? 1.5 : 1.0)) {
+        return 0.0;
+    }
+
+    float v = 0.0;
+    bool solid = false;
+    if (hazy) {
+        v = min(0.004 - log(1.0 - rnd(pcg(ht + 1u))) * 0.045, 0.12) * nullHazeK();
+    }
+    if (dotted) {
+        float lit = (0.25 + 0.65 * float(hb >> 16) * (1.0 / 65536.0)) * nullDotK();
+        solid = lit > v;
+        v = max(v, lit);
+    }
+    if (v <= 0.0) {
+        return 0.0;
+    }
     if (solid) {
 #ifdef GUIDED
         SQUARE = max(SQUARE, dotSquare(p, fj, rr, 2.0 * k) * clamp(SQUARE_WEIGHT * (0.35 + 0.75 * v), 0.0, 1.0));
@@ -495,7 +508,6 @@ float dotVal(vec3 p, int layer, float k, float G) {
         return v * dotSquare(p, fj, rr, 2.0 * k);
 #endif
     }
-    float dist2 = dot(fj, fj);
     if (dist2 >= rr * rr) {
         return 0.0;
     }
@@ -524,7 +536,7 @@ float runeValueFastRaw(vec3 d, int layer, float occ, uint salt) {
 
     vec3 dl = d * FRAME[layer];
     float sinT = length(dl.xy);
-    float theta = acos(clamp(dl.z, -1.0, 1.0));
+    float theta = facos(clamp(dl.z, -1.0, 1.0));
     float rowf = theta * ScaleB[si].x;
     float row = floor(rowf);
     if (row < 3.0 || row > nr - 4.0) {
