@@ -171,6 +171,7 @@ public final class RubinateRealmRenderer {
 	private static final int GRID_X = 64;
 	private static final int GRID_Y = 36;
 	private static VertexBuffer realmGrid;
+	private static VertexBuffer realmFlat;
 	private static VertexBuffer forcedBuffer;
 	private static List<Forced> forcedMeshEntries;
 	private static BakedModel forcedMeshModels;
@@ -276,27 +277,46 @@ public final class RubinateRealmRenderer {
 	}
 
 	private static void drawRealmGrid() {
-		if (realmGrid == null) {
-			BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-			for (int y = 0; y < GRID_Y; y++) {
-				float y0 = 2.0F * y / GRID_Y - 1.0F;
-				float y1 = 2.0F * (y + 1) / GRID_Y - 1.0F;
-				for (int x = 0; x < GRID_X; x++) {
-					float x0 = 2.0F * x / GRID_X - 1.0F;
-					float x1 = 2.0F * (x + 1) / GRID_X - 1.0F;
-					builder.addVertex(x0, y0, 0.0F);
-					builder.addVertex(x1, y0, 0.0F);
-					builder.addVertex(x1, y1, 0.0F);
-					builder.addVertex(x0, y1, 0.0F);
-				}
-			}
-			realmGrid = new VertexBuffer(VertexBuffer.Usage.STATIC);
-			realmGrid.bind();
-			realmGrid.upload(builder.buildOrThrow());
-		} else {
-			realmGrid.bind();
+		if (!RealmNullSky.marching()) {
+			drawRealmFlat();
+			return;
 		}
-		realmGrid.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+		if (realmGrid == null) {
+			realmGrid = buildMesh(GRID_X, GRID_Y);
+		}
+		drawMesh(realmGrid);
+	}
+
+	private static void drawRealmFlat() {
+		if (realmFlat == null) {
+			realmFlat = buildMesh(1, 1);
+		}
+		drawMesh(realmFlat);
+	}
+
+	private static VertexBuffer buildMesh(int columns, int rows) {
+		BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+		for (int y = 0; y < rows; y++) {
+			float y0 = 2.0F * y / rows - 1.0F;
+			float y1 = 2.0F * (y + 1) / rows - 1.0F;
+			for (int x = 0; x < columns; x++) {
+				float x0 = 2.0F * x / columns - 1.0F;
+				float x1 = 2.0F * (x + 1) / columns - 1.0F;
+				builder.addVertex(x0, y0, 0.0F);
+				builder.addVertex(x1, y0, 0.0F);
+				builder.addVertex(x1, y1, 0.0F);
+				builder.addVertex(x0, y1, 0.0F);
+			}
+		}
+		VertexBuffer mesh = new VertexBuffer(VertexBuffer.Usage.STATIC);
+		mesh.bind();
+		mesh.upload(builder.buildOrThrow());
+		return mesh;
+	}
+
+	private static void drawMesh(VertexBuffer mesh) {
+		mesh.bind();
+		mesh.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
 		VertexBuffer.unbind();
 	}
 
@@ -1555,7 +1575,7 @@ public final class RubinateRealmRenderer {
 		RenderSystem.depthFunc(GL11.GL_ALWAYS);
 		RenderSystem.depthMask(true);
 		RenderSystem.setShader(() -> upscaleShader);
-		drawRealmGrid();
+		drawRealmFlat();
 	}
 
 	private record Forced(BlockState state, BlockPos pos, int light) {

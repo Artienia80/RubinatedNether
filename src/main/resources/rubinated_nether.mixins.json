@@ -20,7 +20,10 @@
     "TargetingConditionsMixin",
     "ProjectileMixin",
     "TamableAnimalMixin",
-    "MobCanWearArmorEntitySelectorMixin"
+    "MobCanWearArmorEntitySelectorMixin",
+    "ChunkMapMixin",
+    "BaseSpawnerMixin",
+    "TrialSpawnerDataMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -34,6 +37,7 @@
     "PanoramaRendererMixin",
     "GameRendererMixin",
     "LevelRendererMixin",
+    "ClientLevelMixin",
     "ItemInHandLayerMixin",
     "AdvancementWidgetMixin",
     "BetterAdvancementWidgetMixin",

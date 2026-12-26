@@ -58,6 +58,7 @@ import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerSpawnPhantomsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -453,6 +454,13 @@ public class RealmIsolationHandler {
         Entity cause = event.getCause();
         if (cause != null && RealmIsolation.isRealmed(cause)) {
             event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onSpawnPhantoms(PlayerSpawnPhantomsEvent event) {
+        if (RealmIsolation.isRealmed(event.getEntity())) {
+            event.setResult(PlayerSpawnPhantomsEvent.Result.DENY);
         }
     }
 
