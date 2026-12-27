@@ -74,13 +74,11 @@ public class RNSoundEvents {
 
 	public static final DeferredHolder<SoundEvent, SoundEvent> BRONZE_RAM_LAUNCH = register("bronze_ram_launch");
 
-	public static final DeferredHolder<SoundEvent, SoundEvent> REALM_NORMAL = register("realm_normal");
+	public static final DeferredHolder<SoundEvent, SoundEvent> REALM_LOOP_EXP = register("realm_loop_exp");
 
-	public static final DeferredHolder<SoundEvent, SoundEvent> REALM_NULL_DISTORTED = register("realm_null_distorted");
+	public static final DeferredHolder<SoundEvent, SoundEvent> REALM_LOOP_NULL = register("realm_loop_null");
 
-	public static final DeferredHolder<SoundEvent, SoundEvent> REALM_LEY = register("realm_ley");
-
-	public static final DeferredHolder<SoundEvent, SoundEvent> REALM_AMBIENCE = register("realm_ambience");
+	public static final DeferredHolder<SoundEvent, SoundEvent> REALM_LOOP_LEY = register("realm_loop_ley");
 
 	public static final DeferredHolder<SoundEvent, SoundEvent> ENTER_SMALL = register("enter_small");
 

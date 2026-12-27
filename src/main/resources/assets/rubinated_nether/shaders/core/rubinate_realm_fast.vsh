@@ -20,17 +20,17 @@ uniform vec3 LeyCamera;
 uniform float NullFieldOn;
 
 #define MARCH_LOW
-#moj_import <realm_field.glsl>
-#moj_import <realm_ley_trace.glsl>
-#moj_import <realm_null_trace.glsl>
-#moj_import <realm_ley_cull.glsl>
+#moj_import <rubinated_nether:realm_field.glsl>
+#moj_import <rubinated_nether:realm_ley_trace.glsl>
+#moj_import <rubinated_nether:realm_null_trace.glsl>
+#moj_import <rubinated_nether:realm_ley_cull.glsl>
 flat out vec2 Rot[3];
 
 flat out vec4 ScaleA[3];
 flat out vec4 ScaleB[3];
 
 #define ANIM_SPIN
-#moj_import <rubinated_anim.glsl>
+#moj_import <rubinated_nether:rubinated_anim.glsl>
 
 void main() {
     gl_Position = vec4(Position.xy, 0.0, 1.0);

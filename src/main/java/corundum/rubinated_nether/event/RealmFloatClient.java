@@ -2,14 +2,13 @@ package corundum.rubinated_nether.event;
 
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.client.RealmAmbienceController;
-import corundum.rubinated_nether.client.RealmMusicController;
 import corundum.rubinated_nether.client.render.RubinateRealmRenderer;
 import corundum.rubinated_nether.content.RNParticleTypes;
+import corundum.rubinated_nether.utils.RealmAmbienceZones;
 import corundum.rubinated_nether.utils.RealmCompression;
 import corundum.rubinated_nether.utils.RealmFloat;
 import corundum.rubinated_nether.utils.RealmLeylines;
 import corundum.rubinated_nether.utils.RealmNull;
-import corundum.rubinated_nether.utils.RealmMusicZones;
 import net.minecraft.client.player.Input;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -98,12 +97,10 @@ public class RealmFloatClient {
         if (!player.level().isClientSide() || !player.isLocalPlayer()) {
             return;
         }
-        RealmMusicController.tick(RealmFloat.isClientFloating() && RubinateRealmRenderer.isActive());
         RealmAmbienceController.tick(RealmFloat.isClientFloating() && RubinateRealmRenderer.isActive());
         if (!RealmFloat.isClientFloating()) {
             zonesSeeded = false;
             phaseSeeded = false;
-            RealmMusicController.setZones(0.0, 0.0);
             stride = 0.0;
             RealmCompression.reset();
             if (RealmNull.fadeOut()) {
@@ -114,11 +111,11 @@ public class RealmFloatClient {
             return;
         }
         RealmNull.tick(player.getX(), player.getY(), player.getZ());
-        if (!zonesSeeded || player.tickCount % RealmMusicZones.INTERVAL == 0) {
+        if (!zonesSeeded || player.tickCount % RealmAmbienceZones.INTERVAL == 0) {
             zonesSeeded = true;
-            RealmMusicController.setZones(
-                    RealmMusicZones.nullAmount(player.getX(), player.getY(), player.getZ()),
-                    RealmMusicZones.leyAmount(player.getX(), player.getY(), player.getZ()));
+            RealmAmbienceController.setZones(
+                    RealmAmbienceZones.nullAmount(player.getX(), player.getY(), player.getZ()),
+                    RealmAmbienceZones.leyAmount(player.getX(), player.getY(), player.getZ()));
         }
         // Runs after the player has moved this tick, so xo/zo (start of tick) differ from getX/getZ.
         double dx = player.getX() - player.xo;
@@ -207,8 +204,7 @@ public class RealmFloatClient {
         RealmFloat.setClientFloating(false);
         RealmCompression.reset();
         RealmNull.reset();
-        RealmMusicController.reset();
-        RealmAmbienceController.stop();
+        RealmAmbienceController.reset();
         zonesSeeded = false;
         phaseSeeded = false;
         stride = 0.0;
@@ -221,8 +217,7 @@ public class RealmFloatClient {
         RealmFloat.setClientFloating(false);
         RealmCompression.reset();
         RealmNull.reset();
-        RealmMusicController.reset();
-        RealmAmbienceController.stop();
+        RealmAmbienceController.reset();
         zonesSeeded = false;
         phaseSeeded = false;
         applied = false;

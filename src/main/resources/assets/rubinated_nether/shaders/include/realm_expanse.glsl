@@ -1,4 +1,4 @@
-#moj_import <rubinated_anim.glsl>
+#moj_import <rubinated_nether:rubinated_anim.glsl>
 
 const vec3[] COLORS = vec3[](
     vec3(0.9500, 0.1000, 0.1400),

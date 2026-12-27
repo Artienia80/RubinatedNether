@@ -1,9 +1,8 @@
 {
   "values": [
     "minecraft:block.amethyst_block.resonate",
-    "rubinated_nether:realm_normal",
-    "rubinated_nether:realm_null_distorted",
-    "rubinated_nether:realm_ley",
-    "rubinated_nether:realm_ambience"
+    "rubinated_nether:realm_loop_exp",
+    "rubinated_nether:realm_loop_null",
+    "rubinated_nether:realm_loop_ley"
   ]
 }

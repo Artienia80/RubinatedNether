@@ -5,16 +5,12 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 
-public class RealmMusicSoundInstance extends AbstractTickableSoundInstance {
-    public RealmMusicSoundInstance(SoundEvent sound, float volume) {
-        this(sound, SoundSource.MUSIC, volume);
-    }
-
-    public RealmMusicSoundInstance(SoundEvent sound, SoundSource source, float volume) {
-        super(sound, source, SoundInstance.createUnseededRandom());
+public class RealmAmbienceSoundInstance extends AbstractTickableSoundInstance {
+    public RealmAmbienceSoundInstance(SoundEvent sound) {
+        super(sound, SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
         this.looping = true;
         this.delay = 0;
-        this.volume = volume;
+        this.volume = 0.0F;
         this.pitch = 1.0F;
         this.relative = true;
         this.attenuation = SoundInstance.Attenuation.NONE;

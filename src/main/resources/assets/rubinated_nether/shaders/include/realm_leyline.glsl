@@ -1,4 +1,4 @@
-#moj_import <realm_ley_trace.glsl>
+#moj_import <rubinated_nether:realm_ley_trace.glsl>
 
 const vec3 RUBY = vec3(1.0, 0.16, 0.25);
 
@@ -26,27 +26,29 @@ flat in uint leyMask;
 
 float LEY_WAY = 1.0;
 
-float leyDriftAlong(vec2 at, float way, float t, float size, float speed, float shift) {
+float leyDriftAlong(vec2 at, float way, float t, float size, float speed, float shift, float wrap) {
     at.x -= way * GameTime * speed;
+    // every column sits at its own height, so dots never form rows
+    at.y += size * fract(sin(floor(at.x / size) * 91.7 + shift) * 4375.85);
     vec2 cell = floor(at / size);
     vec2 local = at - cell * size;
-    vec2 off = max(max(0.2 * size - local, local - 0.8 * size), 0.0);
+    vec2 off = max(max(0.15 * size - local, local - 0.85 * size), 0.0);
     float limit = max(max(min(0.66, 0.009 * t), 0.7 * PIX * t) + 0.7 * PIX * t, 0.0) + 0.01;
     if (dot(off, off) >= limit * limit) {
         return 0.0;
     }
-    float seed = fract(sin(dot(cell, vec2(12.9898, 78.233)) + shift) * 43758.5453);
+    float seed = fract(sin(dot(vec2(cell.x, mod(cell.y, wrap)), vec2(12.9898, 78.233)) + shift) * 43758.5453);
     float radius = 0.3 + 0.9 * fract(seed * 13.0);
-    vec2 spot = 0.2 + 0.6 * vec2(fract(seed * 61.0), fract(seed * 127.0));
+    vec2 spot = 0.15 + 0.7 * vec2(fract(seed * 61.0), fract(seed * 127.0));
     float gap = length(at - (cell + spot) * size) / t;
     float reach = max(min(0.55 * radius / t, 0.009), 0.7 * PIX);
     return (1.0 - smoothstep(0.5 * reach, reach + 0.7 * PIX, gap)) * (0.35 + 0.65 * fract(seed * 29.0));
 }
 
-float leyDrift(vec2 at, float t, float size, float speed, float shift) {
-    float idle = mod(floor(at.y / size), 2.0) * 2.0 - 1.0;
-    float free = Guide.w < 1.0 ? leyDriftAlong(at, idle, t, size, speed, shift) : 0.0;
-    float led = Guide.w > 0.0 ? leyDriftAlong(at, LEY_WAY, t, size, speed, shift) : 0.0;
+float leyDrift(vec2 at, float t, float size, float speed, float shift, float wrap) {
+    float idle = shift == 0.0 ? 1.0 : -1.0;
+    float free = Guide.w < 1.0 ? leyDriftAlong(at, idle, t, size, speed, shift, wrap) : 0.0;
+    float led = Guide.w > 0.0 ? leyDriftAlong(at, LEY_WAY, t, size, speed, shift, wrap) : 0.0;
     return mix(free, led, Guide.w);
 }
 
@@ -93,7 +95,7 @@ float leyShellDots(vec3 d, vec3 from, vec3 axis, vec3 side, vec3 up, float offse
         float turn = fatan2(dot(p, up), dot(p, side)) / 6.28318530 + 0.5;
         vec2 at = vec2((offset + u) * 2.0, turn * rows * 7.0);
         float near = smoothstep(1.0, 7.0, s) * leyFade(s) * (1.0 - smoothstep(500.0, 700.0, s));
-        result = max(result, near * leyDrift(at, s * 2.0, 7.0, 12000.0, shift) * leyField(u, len));
+        result = max(result, near * leyDrift(at, s * 2.0, 7.0, 12000.0, shift, rows) * leyField(u, len));
     }
     return result * facing;
 }
@@ -129,9 +131,9 @@ vec2 leyStrand(vec3 d, vec4 from, vec4 to) {
             float dots = 0.0;
             if (u >= 0.0 && u < len) {
 #if defined(FAST) || defined(FANCY)
-                dots = leyDrift(at, t, 7.0, 6000.0, 0.0);
+                dots = leyDrift(at, t, 7.0, 6000.0, 0.0, 1.0e4);
 #else
-                dots = max(leyDrift(at, t, 7.0, 6000.0, 0.0), 0.7 * leyDrift(at + vec2(3.0, 2.0), t, 11.0, 4200.0, 17.0));
+                dots = max(leyDrift(at, t, 7.0, 6000.0, 0.0, 1.0e4), 0.7 * leyDrift(at + vec2(3.0, 2.0), t, 11.0, 4200.0, 17.0, 1.0e4));
 #endif
             }
             float swell = leySwell(at.x);
@@ -198,6 +200,7 @@ vec3 leyStreaks(vec3 d) {
         return vec3(0.0);
     }
     vec2 level = leyStrands(d);
-    return BASE * (2.2 * level.x + 0.22 * level.y) * nullDotK();
+    // the same light red as the expanse dots and haze
+    return COLORS[4] * (0.5 * level.x + 0.032 * level.y) * nullDotK();
 }
 #endif

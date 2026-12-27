@@ -175,34 +175,26 @@
 			}
 		]
 	},
-	"realm_normal": {
+	"realm_loop_exp": {
 		"sounds": [
 			{
-				"name": "rubinated_nether:realm_normal",
-				"stream": true
+				"name": "rubinated_nether:realm/ambiance/loop_exp",
+				"stream": false
 			}
 		]
 	},
-	"realm_null_distorted": {
+	"realm_loop_null": {
 		"sounds": [
 			{
-				"name": "rubinated_nether:realm_null_distorted",
-				"stream": true
+				"name": "rubinated_nether:realm/ambiance/loop_null",
+				"stream": false
 			}
 		]
 	},
-	"realm_ley": {
+	"realm_loop_ley": {
 		"sounds": [
 			{
-				"name": "rubinated_nether:realm_ley",
-				"stream": true
-			}
-		]
-	},
-	"realm_ambience": {
-		"sounds": [
-			{
-				"name": "rubinated_nether:realm_ambience",
+				"name": "rubinated_nether:realm/ambiance/loop_ley",
 				"stream": false
 			}
 		]
@@ -210,7 +202,7 @@
 	"enter_small": {
 		"sounds": [
 			{
-				"name": "rubinated_nether:enter_small",
+				"name": "rubinated_nether:realm/event/enter_small",
 				"stream": true
 			}
 		]
@@ -218,7 +210,7 @@
 	"exit_small": {
 		"sounds": [
 			{
-				"name": "rubinated_nether:exit_small",
+				"name": "rubinated_nether:realm/event/exit_small",
 				"stream": true
 			}
 		]
@@ -226,7 +218,7 @@
 	"enter_grand": {
 		"sounds": [
 			{
-				"name": "rubinated_nether:enter_grand",
+				"name": "rubinated_nether:realm/event/enter_grand",
 				"stream": true
 			}
 		]
@@ -234,7 +226,7 @@
 	"exit_grand": {
 		"sounds": [
 			{
-				"name": "rubinated_nether:exit_grand",
+				"name": "rubinated_nether:realm/event/exit_grand",
 				"stream": true
 			}
 		]

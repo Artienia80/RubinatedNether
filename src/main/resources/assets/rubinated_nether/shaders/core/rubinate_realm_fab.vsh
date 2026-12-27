@@ -20,10 +20,10 @@ uniform vec3 NullCamera;
 uniform vec3 LeyCamera;
 uniform float NullFieldOn;
 
-#moj_import <realm_field.glsl>
-#moj_import <realm_ley_trace.glsl>
-#moj_import <realm_null_trace.glsl>
-#moj_import <realm_ley_cull.glsl>
+#moj_import <rubinated_nether:realm_field.glsl>
+#moj_import <rubinated_nether:realm_ley_trace.glsl>
+#moj_import <rubinated_nether:realm_null_trace.glsl>
+#moj_import <rubinated_nether:realm_ley_cull.glsl>
 flat out float Fade[4];
 flat out vec4 Spin[4];
 
@@ -33,7 +33,7 @@ flat out vec4 ExtraO[6];
 
 #define ANIM_DRIFT
 #define ANIM_EXTRA
-#moj_import <rubinated_anim.glsl>
+#moj_import <rubinated_nether:rubinated_anim.glsl>
 
 void main() {
     gl_Position = vec4(Position.xy, 0.0, 1.0);

@@ -18,7 +18,7 @@ flat out vec4 ScaleA[3];
 flat out vec4 ScaleB[3];
 
 #define ANIM_DRIFT
-#moj_import <rubinated_anim.glsl>
+#moj_import <rubinated_nether:rubinated_anim.glsl>
 
 invariant gl_Position;
 
