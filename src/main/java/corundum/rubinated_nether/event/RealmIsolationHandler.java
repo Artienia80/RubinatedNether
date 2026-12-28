@@ -31,6 +31,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -391,8 +392,14 @@ public class RealmIsolationHandler {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onToss(ItemTossEvent event) {
-        if (RealmIsolation.isRealmed(event.getPlayer())) {
-            event.setCanceled(true);
+        if (event.getPlayer() instanceof ServerPlayer player && RealmIsolation.isRealmed(player)) {
+            ItemEntity item = event.getEntity();
+            if (item.getOwner() != null) {
+                player.getInventory().add(item.getItem());
+            }
+            if (item.getItem().isEmpty()) {
+                event.setCanceled(true);
+            }
         }
     }
 
