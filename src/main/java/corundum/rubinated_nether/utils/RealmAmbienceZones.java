@@ -9,8 +9,8 @@ public final class RealmAmbienceZones {
     private static final double[] NULL_REACH = {24.0, 48.0};
     private static final double[] NULL_LEVEL = {0.6, 0.3};
     private static final int[][] SIDES = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
-    private static final double LEY_OUTSIDE = 56.0;
-    private static final double LEY_INSIDE = 24.0;
+    private static final double LEY_OUTSIDE = 16.0;
+    private static final double LEY_INSIDE = 12.0;
 
     private RealmAmbienceZones() {
     }

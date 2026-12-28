@@ -80,10 +80,9 @@ public final class RealmAmbienceController {
         }
         double expanseWeight = Math.max(0.0, 1.0 - nullWeight - leyWeight);
         float master = fade / (float) FADE_TICKS;
-        // Equal-power crossfade, so the overall loudness holds steady mid-blend.
-        loops[EXPANSE].setLevel(master * (float) Math.sqrt(expanseWeight));
-        loops[NULL].setLevel(master * (float) Math.sqrt(nullWeight));
-        loops[LEY].setLevel(master * (float) Math.sqrt(leyWeight));
+        loops[EXPANSE].setLevel(master * (float) expanseWeight);
+        loops[NULL].setLevel(master * (float) nullWeight);
+        loops[LEY].setLevel(master * (float) leyWeight);
     }
 
     private static void stop() {
