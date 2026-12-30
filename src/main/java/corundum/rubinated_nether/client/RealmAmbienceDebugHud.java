@@ -28,6 +28,9 @@ public final class RealmAmbienceDebugHud {
 
     private static void render(GuiGraphics graphics) {
         Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.options.hideGui) { // F1: keep it out of screenshots
+            return;
+        }
         for (int i = 0; i < LABELS.length; i++) {
             RealmAmbienceSoundInstance loop = RealmAmbienceController.loop(i);
             String line = loop == null ? LABELS[i] + ": -" : String.format(Locale.ROOT, "%s: %.2f", LABELS[i], loop.getVolume());

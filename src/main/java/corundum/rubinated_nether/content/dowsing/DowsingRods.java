@@ -17,7 +17,7 @@ public final class DowsingRods {
     public static final float ROD_SCALE = 0.75F;
     public static final float ROD_HALF_LENGTH = 0.5F;
     public static final float ROD_PIXEL = ROD_SCALE / 16.0F;
-    public static final double ARRIVAL_RADIUS = 5.0D;
+    public static final double ARRIVAL_RADIUS = 4.0D;
 
     private DowsingRods() {
     }

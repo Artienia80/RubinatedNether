@@ -121,11 +121,11 @@ public class GearboxBlockEntity extends BlockEntity implements Spawner, Tickable
     }
 
     public void setRubinousUntil(long until, int amplifier) {
-        if (until > this.rubinousUntil) {
-            this.rubinousUntil = until;
-        }
         if (amplifier > this.rubinousAmplifier || this.level == null || this.level.getGameTime() >= this.rubinousUntil) {
             this.rubinousAmplifier = amplifier;
+        }
+        if (until > this.rubinousUntil) {
+            this.rubinousUntil = until;
         }
         if (this.spawning || this.coolingDown) {
             this.rubinousRun = true;

@@ -101,8 +101,8 @@ public final class DowsingClient {
             return false;
         }
 
-        double dx = target.getX() + 0.5D - player.getX();
-        double dz = target.getZ() + 0.5D - player.getZ();
+        double dx = target.getX() - player.getX();
+        double dz = target.getZ() - player.getZ();
 
         return dx * dx + dz * dz <= DowsingRods.ARRIVAL_RADIUS * DowsingRods.ARRIVAL_RADIUS;
     }
@@ -116,8 +116,8 @@ public final class DowsingClient {
             return 0.0F;
         }
 
-        double dx = target.getX() + 0.5D - player.getX();
-        double dz = target.getZ() + 0.5D - player.getZ();
+        double dx = target.getX() - player.getX();
+        double dz = target.getZ() - player.getZ();
 
         float bearing = (float) (Mth.atan2(-dx, dz) * Mth.RAD_TO_DEG);
         float relative = Mth.wrapDegrees(bearing - player.getYRot());

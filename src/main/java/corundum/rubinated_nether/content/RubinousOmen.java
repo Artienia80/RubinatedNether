@@ -10,9 +10,12 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayDeque;
@@ -27,6 +30,7 @@ public final class RubinousOmen {
     public static final int TICKS_PER_BAD_OMEN_LEVEL = 18000;
     public static final double LINK_RADIUS = 32.0;
     public static final double PLAYER_SCAN_RADIUS = 64.0;
+    public static final double CONVERT_RADIUS = 16.0;
     private static final int MAX_LINKED_GEARBOXES = 64;
 
 
@@ -49,6 +53,14 @@ public final class RubinousOmen {
     public static List<Player> playersNear(ServerLevel level, BlockPos pos) {
         AABB box = AABB.ofSize(Vec3.atCenterOf(pos), PLAYER_SCAN_RADIUS * 2, PLAYER_SCAN_RADIUS * 2, PLAYER_SCAN_RADIUS * 2);
         return level.getEntitiesOfClass(Player.class, box, RubinousOmen::isEligible);
+    }
+
+    private static boolean canConvert(ServerLevel level, Player player, BlockPos pos) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 target = Vec3.atCenterOf(pos);
+        if (eye.distanceToSqr(target) > CONVERT_RADIUS * CONVERT_RADIUS) return false;
+        BlockHitResult hit = level.clip(new ClipContext(eye, target, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
+        return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(pos);
     }
 
     public static boolean hasOmen(Player player) {
@@ -75,22 +87,21 @@ public final class RubinousOmen {
     private static Omen convertBadOmen(Player player) {
         MobEffectInstance badOmen = player.getEffect(MobEffects.BAD_OMEN);
         if (badOmen == null) return null;
-        int amplifier = badOmen.getAmplifier();
-        int duration = TICKS_PER_BAD_OMEN_LEVEL * (amplifier + 1);
+        int duration = TICKS_PER_BAD_OMEN_LEVEL * (badOmen.getAmplifier() + 1);
         player.removeEffect(MobEffects.BAD_OMEN);
-        give(player, duration, amplifier);
-        return new Omen(duration, amplifier);
+        give(player, duration, 0);
+        return new Omen(duration, 0);
     }
 
     /**
-     * Converts every nearby Bad Omen into Rubinous Omen (same level) and returns the strongest Rubinous Omen
+     * Converts every nearby Bad Omen into Rubinous Omen and returns the strongest Rubinous Omen
      * found around the gearbox, or null when nobody nearby has either effect.
      */
     public static Omen detectAndConvert(ServerLevel level, BlockPos pos) {
         Omen best = null;
         boolean converted = false;
         for (Player player : playersNear(level, pos)) {
-            if (player.hasEffect(MobEffects.BAD_OMEN)) {
+            if (player.hasEffect(MobEffects.BAD_OMEN) && canConvert(level, player, pos)) {
                 Omen omen = convertBadOmen(player);
                 if (omen != null) best = omen.max(best);
                 converted = true;

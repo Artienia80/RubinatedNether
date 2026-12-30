@@ -196,14 +196,13 @@ public class GearboxBlock extends TarnishingBronzeBlock implements SimpleWaterlo
 
         Difficulty difficulty = level.getDifficulty();
 
-        int baseTotal;
         int baseWaveSize;
         int waveDelaySecs;
 
         switch (difficulty) {
-            case HARD ->   { baseTotal = 16; baseWaveSize = 4; waveDelaySecs = 100; }
-            case NORMAL -> { baseTotal = 12; baseWaveSize = 3; waveDelaySecs = 80;  }
-            default ->     { baseTotal = 6;  baseWaveSize = 2; waveDelaySecs = 60;  }
+            case HARD ->   { baseWaveSize = 4; waveDelaySecs = 100; }
+            case NORMAL -> { baseWaveSize = 3; waveDelaySecs = 80;  }
+            default ->     { baseWaveSize = 2; waveDelaySecs = 60;  }
         }
 
         // Scan for nearby players
@@ -222,14 +221,12 @@ public class GearboxBlock extends TarnishingBronzeBlock implements SimpleWaterlo
         }
         boolean rubinous = level.getBlockEntity(pos) instanceof GearboxBlockEntity omenBe && omenBe.isRubinous();
 
-        // Apply player count multiplier first
-        int totalBronzes = baseTotal * playerCount;
-        int waveSize = baseWaveSize * playerCount;
-
-        // Apply rubinous omen bonus to base total only (not multiplied)
+        int waves = baseWaveSize;
         if (rubinous) {
-            totalBronzes += baseTotal / 2;
+            waves += baseWaveSize - 1;
         }
+        int waveSize = baseWaveSize + playerCount - 1;
+        int totalBronzes = waves * waveSize;
 
         state = state.setValue(CRANK_LEVEL, 0).setValue(LIT, true);
         level.setBlock(pos, state, 3);

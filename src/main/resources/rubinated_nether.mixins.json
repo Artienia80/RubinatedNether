@@ -23,7 +23,8 @@
     "MobCanWearArmorEntitySelectorMixin",
     "ChunkMapMixin",
     "BaseSpawnerMixin",
-    "TrialSpawnerDataMixin"
+    "TrialSpawnerDataMixin",
+    "ChunkStatusTasksMixin"
   ],
   "injectors": {
     "defaultRequire": 1
