@@ -12,6 +12,7 @@
     "BoatMixin",
     "StonecutterMenuMixin",
     "AnvilMenuMixin",
+    "CrossbowItemMixin",
     "ProjectileWeaponItemMixin",
     "SurfaceSystemMixin",
     "AdvancementNodeMixin",
@@ -24,7 +25,9 @@
     "ChunkMapMixin",
     "BaseSpawnerMixin",
     "TrialSpawnerDataMixin",
-    "ChunkStatusTasksMixin"
+    "ChunkStatusTasksMixin",
+    "ApplyBonusCountMixin",
+    "EnchantedCountIncreaseFunctionMixin"
   ],
   "injectors": {
     "defaultRequire": 1

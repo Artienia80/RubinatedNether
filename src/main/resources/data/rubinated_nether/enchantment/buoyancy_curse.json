@@ -7,7 +7,12 @@
     "minecraft:smash_damage_per_fallen_block": [
       {
         "effect": {
-          "type": "rubinated_nether:buoyancy_curse"
+          "type": "minecraft:add",
+          "value": {
+            "type": "minecraft:linear",
+            "base": -0.5,
+            "per_level_above_first": -0.25
+          }
         }
       }
     ]

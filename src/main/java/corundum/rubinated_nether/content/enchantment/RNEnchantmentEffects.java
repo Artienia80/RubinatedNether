@@ -33,6 +33,9 @@ public class RNEnchantmentEffects {
 	public static final Supplier<MapCodec<? extends EnchantmentValueEffect>> MISFORTUNE_CURSE =
 			VALUE_ENCHANTMENT_EFFECTS.register("misfortune_curse", () -> MisfortuneCurseEffect.CODEC);
 
+	public static final Supplier<MapCodec<? extends EnchantmentValueEffect>> RAVAGING_CURSE =
+			VALUE_ENCHANTMENT_EFFECTS.register("ravaging_curse", () -> RavagingCurseEffect.CODEC);
+
 	public static final Supplier<MapCodec<? extends EnchantmentValueEffect>> BUOYANCY_CURSE =
 			VALUE_ENCHANTMENT_EFFECTS.register("buoyancy_curse", () -> BuoyancyCurseEffect.CODEC);
 

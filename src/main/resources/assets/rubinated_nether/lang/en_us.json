@@ -969,6 +969,7 @@
   "entity.rubinated_nether.bronze.tarnished": "Tarnished Bronze",
   "entity.rubinated_nether.bronze.crystallized": "Crystallized Bronze",
 
+  "effect.rubinated_nether.bleeding": "Bleeding",
   "effect.rubinated_nether.bronze_diseased": "Bronze Diseased",
   "effect.rubinated_nether.blessed": "Blessed",
   "effect.rubinated_nether.brazier_power": "Brazier Power",
@@ -987,6 +988,10 @@
   "death.attack.chandelier": "%1$s was embraced by a falling chandelier",
   "death.attack.chandelier.player": "%1$s was embraced by a falling chandelier whilst fighting %2$s",
 
+  "death.attack.thorns_shockwave": "%1$s was blown apart by a thorns shockwave",
+  "death.attack.thorns_shockwave.player": "%1$s was blown apart by %2$s's thorns shockwave",
+  "death.attack.bleeding": "%1$s bled out",
+  "death.attack.bleeding.player": "%1$s bled out whilst fighting %2$s",
   "death.attack.bronze_diseased": "%1$s crystallized due to bronze disease",
   "death.attack.bronze_diseased.player": "%1$s crystallized due to bronze disease whilst fighting %2$s",
 

@@ -406,9 +406,9 @@ public class RNBlockLoot extends BlockLootSubProvider {
 							);
 				}
 		);
-		this.dropOther(
+		this.add(
 			RNBlocks.NETHER_RUBY_ORE.get(),
-			RNItems.RUBY.get()
+			(block) -> this.createOreDrop(block, RNItems.RUBY.get())
 		);
 		this.dropOther(
 			RNBlocks.RUBINATED_BLACKSTONE.get(),

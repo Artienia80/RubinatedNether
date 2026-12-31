@@ -1,5 +1,12 @@
 package corundum.rubinated_nether.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.core.Holder;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+
 import corundum.rubinated_nether.content.menu.StrongboxKeySlot;
 import corundum.rubinated_nether.utils.RNAdvancementAwards;
 import corundum.rubinated_nether.utils.StrongboxLock;
@@ -64,5 +71,13 @@ public class AnvilMenuMixin {
         String newName = this.rn$newName;
         this.rn$newName = null;
         menu.getSlot(1).set(StrongboxLock.renamedKey(key, newName));
+    }
+
+    @WrapOperation(method = "createResult", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/enchantment/Enchantment;getMaxLevel()I"))
+    private int rn$keepOverleveledEnchantments(Enchantment enchantment, Operation<Integer> original, @Local Holder<Enchantment> holder) {
+        AnvilMenu menu = (AnvilMenu) (Object) this;
+        int left = EnchantmentHelper.getEnchantmentsForCrafting(menu.getSlot(0).getItem()).getLevel(holder);
+        int right = EnchantmentHelper.getEnchantmentsForCrafting(menu.getSlot(1).getItem()).getLevel(holder);
+        return Math.max(original.call(enchantment), Math.max(left, right));
     }
 }

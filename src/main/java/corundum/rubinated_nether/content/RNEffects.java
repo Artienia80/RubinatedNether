@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.content;
 
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.content.effect.BleedingEffect;
 import corundum.rubinated_nether.content.effect.BlessedEffect;
 import corundum.rubinated_nether.content.effect.BrazierPowerEffect;
 import corundum.rubinated_nether.content.effect.BronzeDiseasedEffect;
@@ -38,6 +39,9 @@ public class RNEffects {
 
     public static final Holder<MobEffect> TRANQUILITY = MOB_EFFECTS.register("tranquility",
             () -> new TranquilityEffect());
+
+    public static final Holder<MobEffect> BLEEDING = MOB_EFFECTS.register("bleeding",
+            () -> new BleedingEffect());
 
     public static void register(IEventBus bus){
         MOB_EFFECTS.register(bus);

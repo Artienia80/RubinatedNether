@@ -17,29 +17,5 @@
   "anvil_cost": 8,
   "slots": [
     "armor"
-  ],
-  "effects": {
-    "minecraft:attributes": [
-      {
-        "id": "rubinated_nether:curse_of_exposure.armor",
-        "attribute": "minecraft:generic.armor",
-        "operation": "add_multiplied_base",
-        "amount": {
-          "type": "minecraft:linear",
-          "base": -0.5,
-          "per_level_above_first": -0.25
-        }
-      },
-      {
-        "id": "rubinated_nether:curse_of_exposure.armor_toughness",
-        "attribute": "minecraft:generic.armor_toughness",
-        "operation": "add_multiplied_base",
-        "amount": {
-          "type": "minecraft:linear",
-          "base": -0.5,
-          "per_level_above_first": -0.25
-        }
-      }
-    ]
-  }
+  ]
 }

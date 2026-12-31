@@ -8,7 +8,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import corundum.rubinated_nether.content.RNDamageTypes;
+import corundum.rubinated_nether.content.RNEffects;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantedItemInUse;
@@ -29,6 +37,10 @@ public record ThornsShockwaveEffect() implements EnchantmentEntityEffect {
 
     private static final Map<UUID, Long> SHOCKWAVE_COOLDOWNS = new ConcurrentHashMap<>();
     private static final double SHOCKWAVE_RADIUS = 4.0;
+    private static final int SHOCKWAVE_THORNS_LEVEL = 4;
+    private static final int DAMAGE_THORNS_LEVEL = 5;
+    private static final int BLEEDING_THORNS_LEVEL = 6;
+    private static final int BLEEDING_DURATION = 200;
     private static final EquipmentSlot[] ARMOR_SLOTS = {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
@@ -47,6 +59,10 @@ public record ThornsShockwaveEffect() implements EnchantmentEntityEffect {
             return;
         }
 
+        if (getHighestThornsLevel(victim, thorns) < SHOCKWAVE_THORNS_LEVEL) {
+            return;
+        }
+
         applyThornsShockwave(level, victim, thorns);
 
         SHOCKWAVE_COOLDOWNS.put(victimUUID, now);
@@ -59,17 +75,10 @@ public record ThornsShockwaveEffect() implements EnchantmentEntityEffect {
     }
 
     private static void applyThornsShockwave(ServerLevel level, LivingEntity victim, Holder<Enchantment> thorns) {
-        List<ItemStack> thornsArmor = getThornsArmorPieces(victim, thorns);
-
-        if (thornsArmor.isEmpty()) {
-            return;
-        }
-
         RandomSource random = level.getRandom();
-        ItemStack selectedPiece = thornsArmor.get(random.nextInt(thornsArmor.size()));
-        int selectedEnchantLevel = selectedPiece.getEnchantmentLevel(thorns);
+        int thornsLevel = getHighestThornsLevel(victim, thorns);
 
-        spawnShockwaveParticles(level, victim, selectedEnchantLevel, random);
+        spawnShockwaveParticles(level, victim, thornsLevel, random);
 
         Vec3 victimPos = victim.position();
         AABB searchArea = new AABB(
@@ -84,7 +93,11 @@ public record ThornsShockwaveEffect() implements EnchantmentEntityEffect {
 
             double distance = nearby.distanceTo(victim);
             if (distance <= SHOCKWAVE_RADIUS && distance > 0) {
-                double knockbackStrength = ((selectedEnchantLevel / 1.5) - (distance / 2.0)) * 0.6666;
+                if (thornsLevel >= DAMAGE_THORNS_LEVEL && isEnemyOf(nearby, victim)) {
+                    queueShockwaveDamage(level, victim, nearby, thornsLevel, (float) (thornsLevel + 1 - distance));
+                }
+
+                double knockbackStrength = ((thornsLevel / 1.5) - (distance / 2.0)) * 0.6666;
 
                 if (knockbackStrength > 0) {
                     Vec3 targetPos = nearby.position();
@@ -101,6 +114,36 @@ public record ThornsShockwaveEffect() implements EnchantmentEntityEffect {
                 }
             }
         }
+    }
+
+    private static void queueShockwaveDamage(ServerLevel level, LivingEntity victim, LivingEntity target, int thornsLevel, float damage) {
+        MinecraftServer server = level.getServer();
+        server.tell(new TickTask(server.getTickCount(), () -> {
+            if (!target.isAlive()) {
+                return;
+            }
+
+            if (damage > 0) {
+                target.invulnerableTime = 0;
+                target.hurt(victim.damageSources().source(RNDamageTypes.THORNS_SHOCKWAVE, victim), damage);
+            }
+
+            if (thornsLevel >= BLEEDING_THORNS_LEVEL && target.isAlive()) {
+                target.addEffect(new MobEffectInstance(RNEffects.BLEEDING, BLEEDING_DURATION), victim);
+            }
+        }));
+    }
+
+    private static int getHighestThornsLevel(LivingEntity entity, Holder<Enchantment> thorns) {
+        return getThornsArmorPieces(entity, thorns).stream()
+                .mapToInt(piece -> piece.getEnchantmentLevel(thorns))
+                .max()
+                .orElse(0);
+    }
+
+    private static boolean isEnemyOf(LivingEntity other, LivingEntity victim) {
+        return (other instanceof Mob mob && mob.getTarget() == victim)
+                || (victim instanceof Player && other instanceof Enemy);
     }
 
     private static void spawnShockwaveParticles(ServerLevel level, LivingEntity victim, int enchantmentLevel, RandomSource random) {

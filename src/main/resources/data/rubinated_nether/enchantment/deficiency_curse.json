@@ -3,20 +3,6 @@
   "description": {
     "translate": "enchantment.rubinated_nether.deficiency_curse"
   },
-  "effects": {
-    "minecraft:attributes": [
-      {
-        "amount": {
-          "type": "minecraft:linear",
-          "base": -19.0,
-          "per_level_above_first": -20.0
-        },
-        "attribute": "minecraft:player.mining_efficiency",
-        "id": "rubinated_nether:deficiency_curse",
-        "operation": "add_value"
-      }
-    ]
-  },
   "max_cost": {
     "base": 51,
     "per_level_above_first": 10

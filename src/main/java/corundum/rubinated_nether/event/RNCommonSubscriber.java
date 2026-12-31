@@ -12,7 +12,6 @@ import corundum.rubinated_nether.content.enchantment.RNEnchantments;
 import corundum.rubinated_nether.content.entity.BronzeEntity;
 import corundum.rubinated_nether.content.items.DrillItem;
 import corundum.rubinated_nether.content.items.MusicBoxItem;
-import corundum.rubinated_nether.content.module.ToolModules;
 import corundum.rubinated_nether.misc.DatapackRegistry;
 import corundum.rubinated_nether.networking.CollectDiscsPayload;
 import corundum.rubinated_nether.networking.SextantCyclePayload;
@@ -47,13 +46,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.world.InteractionHand;
-import corundum.rubinated_nether.content.RubinousOmen;
-import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -62,19 +57,13 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.item.FallingBlockEntity;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -86,7 +75,6 @@ import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.slf4j.Logger;
@@ -253,52 +241,12 @@ public class RNCommonSubscriber {
         int curseLevel = itemStack.getEnchantmentLevel(player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(RNEnchantments.DEFICIENCY_CURSE));
 
         if (curseLevel > 0) {
-            event.setNewSpeed(Math.max(0.1f, event.getOriginalSpeed() - (float) curseLevel));
+            float base = itemStack.getDestroySpeed(event.getState());
+            if (base > 1.0f) {
+                float reduced = Math.max(1, Mth.floor(base * Math.max(0, 3 - curseLevel) / 3.0f));
+                event.setNewSpeed(event.getNewSpeed() * reduced / base);
+            }
         }
-    }
-
-    private static final TagKey<Block> ORES = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("c", "ores"));
-
-    /**
-     * Blessed Fortune: while Blessed, mining an ore has a chance (scaling with remaining effect time)
-     * to roll the block's loot a second time. Replaces BlessedFortuneMixin.
-     * <p>
-     * Runs first so that other BlockDropsEvent listeners also see the bonus drops, like they did when
-     * the mixin added them to NeoForge's captured drop list.
-     */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void doubleBlessedOreDrops(BlockDropsEvent event) {
-        if (!(event.getBreaker() instanceof Player player)) return;
-
-        MobEffectInstance blessed = player.getEffect(RNEffects.BLESSED);
-        if (blessed == null || !event.getState().is(ORES)) return;
-
-        ServerLevel level = event.getLevel();
-        if (!level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS) || level.restoringBlockSnapshots) return;
-
-        if (actsAsSilkTouch(level, event.getTool())) return;
-
-        float chance = Math.min(1.0f, blessed.getDuration() / 384000.0f);
-        if (player.getRandom().nextFloat() >= chance) return;
-
-        BlockPos pos = event.getPos();
-        for (ItemStack stack : Block.getDrops(event.getState(), level, pos, event.getBlockEntity(), player, event.getTool())) {
-            if (stack.isEmpty()) continue;
-            // Same placement as Block.popResource
-            double halfHeight = EntityType.ITEM.getHeight() / 2.0;
-            double x = pos.getX() + 0.5 + Mth.nextDouble(level.random, -0.25, 0.25);
-            double y = pos.getY() + 0.5 + Mth.nextDouble(level.random, -0.25, 0.25) - halfHeight;
-            double z = pos.getZ() + 0.5 + Mth.nextDouble(level.random, -0.25, 0.25);
-            ItemEntity entity = new ItemEntity(level, x, y, z, stack);
-            entity.setDefaultPickUpDelay();
-            event.getDrops().add(entity);
-        }
-    }
-
-    private static boolean actsAsSilkTouch(ServerLevel level, ItemStack tool) {
-        if (ToolModules.has(tool, ToolModules.DAMPENING)) return true;
-        Holder<Enchantment> silkTouch = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH);
-        return tool.getEnchantmentLevel(silkTouch) > 0;
     }
 
     @SubscribeEvent

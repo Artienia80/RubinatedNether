@@ -7,12 +7,7 @@
     "minecraft:equipment_drops": [
       {
         "effect": {
-          "type": "minecraft:add",
-          "value": {
-            "type": "minecraft:linear",
-            "base": -1,
-            "per_level_above_first": -1.0
-          }
+          "type": "rubinated_nether:ravaging_curse"
         },
         "enchanted": "attacker",
         "requirements": {
@@ -39,6 +34,5 @@
   ],
   "supported_items": "#minecraft:enchantable/sword",
   "exclusive_set": "#rubinated_nether:exclusive_set/ravaging",
-
   "weight": 2
 }
