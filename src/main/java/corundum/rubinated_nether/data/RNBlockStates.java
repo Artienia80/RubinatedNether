@@ -147,6 +147,9 @@ public class RNBlockStates extends BlockStateProvider {
 						.withExistingParent("dry_ice", this.modLoc("block/dry_ice_base"))
 		);
 		this.simpleBlock(RNBlocks.PUMICE.get());
+		this.simpleBlock(RNBlocks.SCORICOTTA.get(), models().cubeAll("scoricotta", modLoc("block/scoricotta/scoricotta")));
+		RNBlocks.DYED_SCORICOTTA.forEach((color, block) -> this.simpleBlock(block.get(), models().cubeAll(
+				color.getName() + "_scoricotta", modLoc("block/scoricotta/" + color.getName() + "_scoricotta"))));
 		this.getVariantBuilder(RNBlocks.CINDER.get()).partialState().setModels(
 				this.randomRotations(this.cubeAll(RNBlocks.CINDER.get()))
 		);

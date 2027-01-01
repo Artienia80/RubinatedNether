@@ -231,6 +231,13 @@ public class RNBlocks {
 		RNItems.ITEMS.addAlias(RubinatedNether.id("soakstone"), RubinatedNether.id("pumice"));
 	}
 
+	public static final DeferredBlock<Block> SCORICOTTA = registerBlockAndItem(
+			"scoricotta",
+			() -> new Block(Block.Properties.ofFullCopy(Blocks.TERRACOTTA)
+					.mapColor(MapColor.NETHER)
+					.strength(3.0F, 6.0F))
+	);
+
 	public static final DeferredBlock<CinderBlock> CINDER = registerBlockAndItem(
 			"cinder",
 			() -> new CinderBlock(Block.Properties.ofFullCopy(Blocks.GRAVEL).mapColor(MapColor.NETHER))
@@ -2082,6 +2089,8 @@ public class RNBlocks {
 
 	public static final Map<DyeColor, DeferredBlock<FrostedGlassBlock>> STAINED_FROSTED_GLASS = registerStainedFrostedGlass();
 
+	public static final Map<DyeColor, DeferredBlock<Block>> DYED_SCORICOTTA = registerDyedScoricotta();
+
 	public static final DeferredBlock<Block> RUBINATION_ALTAR = registerBlockAndItemWithRarity(
 			"rubination_altar",
 			() -> new RubinationAltarBlock(
@@ -2116,6 +2125,22 @@ public class RNBlocks {
 									Block.Properties.ofFullCopy(Blocks.GLASS)
 											.mapColor(color)
 							)
+					)
+			);
+		}
+		return blocks;
+	}
+
+	private static Map<DyeColor, DeferredBlock<Block>> registerDyedScoricotta() {
+		Map<DyeColor, DeferredBlock<Block>> blocks = new EnumMap<>(DyeColor.class);
+		List<DyeColor> colors = new ArrayList<>(VANILLA_DYES);
+		colors.addAll(DyeDepotCompat.colors());
+		for (DyeColor color : colors) {
+			blocks.put(
+					color,
+					registerBlockAndItem(
+							color.getName() + "_scoricotta",
+							() -> new Block(Block.Properties.ofFullCopy(SCORICOTTA.get()).mapColor(color))
 					)
 			);
 		}

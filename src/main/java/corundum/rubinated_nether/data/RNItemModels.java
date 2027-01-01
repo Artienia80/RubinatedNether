@@ -60,6 +60,8 @@ public class RNItemModels extends ItemModelProvider {
 	@Override
 	protected void registerModels() {
 		// Block items
+		for (var block : RNBlocks.DYED_SCORICOTTA.values())
+			simpleBlockItem(block.get());
 		for (var block : RNBlocks.STAINED_FROSTED_GLASS.values())
 			simpleBlockItem(block.get());
 		primordialRubinateItem("primordial_rubinate", "block/primordial_rubinate");

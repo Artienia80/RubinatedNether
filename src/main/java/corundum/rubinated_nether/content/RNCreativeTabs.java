@@ -45,7 +45,9 @@ public class RNCreativeTabs {
 						if (showItems) addItems(output, RNItems.MOLTEN_RUBY, RNItems.MOLTEN_RUBY_NUGGET);
 						if (showItems) addItems(output, RNItems.POMEGRANATE, RNItems.RUBINATED_POMEGRANATE);
 						// Ore, obsidian, pumice, cinder
-						addItems(output, RNBlocks.MOLTEN_RUBY_ORE, RNBlocks.BLEEDING_OBSIDIAN, RNBlocks.PUMICE, RNBlocks.CINDER, RNBlocks.SOUL_STARVED_SAND, RNBlocks.SUSPICIOUS_CINDER, RNBlocks.BLOOD_BLOSSOM);
+						addItems(output, RNBlocks.MOLTEN_RUBY_ORE, RNBlocks.BLEEDING_OBSIDIAN, RNBlocks.PUMICE, RNBlocks.CINDER, RNBlocks.SCORICOTTA);
+						addItems(output, dyedScoricotta().toArray(new ItemLike[0]));
+						addItems(output, RNBlocks.SOUL_STARVED_SAND, RNBlocks.SUSPICIOUS_CINDER, RNBlocks.BLOOD_BLOSSOM);
 						// Ruby glass, then panes in the same order
 						addItems(
 								output,
@@ -513,7 +515,9 @@ public class RNCreativeTabs {
 					RNBlocks.MOLTEN_RUBY_BLOCK.get().asItem().getDefaultInstance(), BOTH_TABS);
 			event.insertAfter(Items.BLUE_ICE.getDefaultInstance(),
 					RNBlocks.DRY_ICE.get().asItem().getDefaultInstance(), BOTH_TABS);
-			placeChain(event, List.<ItemLike>of(RNBlocks.PUMICE, RNBlocks.CINDER), Items.NETHERRACK);
+			List<ItemLike> netherStones = new java.util.ArrayList<>(List.of(RNBlocks.PUMICE, RNBlocks.CINDER, RNBlocks.SCORICOTTA));
+			netherStones.addAll(dyedScoricotta());
+			placeChain(event, netherStones, Items.NETHERRACK);
 			placeChain(event, List.<ItemLike>of(RNBlocks.SOUL_STARVED_SAND), Items.SOUL_SOIL, Items.SOUL_SAND);
 		}
 		private static void injectColoredBlocks(BuildCreativeModeTabContentsEvent event) {
@@ -1207,6 +1211,16 @@ public class RNCreativeTabs {
 			if (block != null) glass.add(block.get());
 		}
 		return glass;
+	}
+	private static List<ItemLike> dyedScoricotta() {
+		List<ItemLike> scoricotta = new ArrayList<>();
+		for (String name : CREATIVE_DYE_ORDER) {
+			DyeColor color = DyeColor.byName(name, null);
+			if (color == null) continue;
+			DeferredBlock<?> block = RNBlocks.DYED_SCORICOTTA.get(color);
+			if (block != null) scoricotta.add(block.get());
+		}
+		return scoricotta;
 	}
 	private static List<DeferredBlock<? extends net.minecraft.world.level.block.Block>> quartzBlocks() {
 		return List.of(

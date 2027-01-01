@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.data.tags;
 
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.compat.DyeDepotCompat;
 import corundum.rubinated_nether.content.RNBlocks;
 import corundum.rubinated_nether.content.RNTags;
 import net.minecraft.core.HolderLookup;
@@ -154,6 +155,7 @@ public class RNBlockTags extends BlockTagsProvider {
 
 				RNBlocks.DRY_ICE.get(),
 				RNBlocks.PUMICE.get(),
+				RNBlocks.SCORICOTTA.get(),
 
 				RNBlocks.RUBY_GLASS.get(),
 				RNBlocks.RUBY_GLASS_PANE.get(),
@@ -342,6 +344,17 @@ public class RNBlockTags extends BlockTagsProvider {
 				RNBlocks.MOLTEN_RUBY_GLASS_PANE.get()
 
 		);
+
+		this.tag(BlockTags.NEEDS_IRON_TOOL).add(RNBlocks.SCORICOTTA.get());
+		RNBlocks.DYED_SCORICOTTA.forEach((color, block) -> {
+			if (DyeDepotCompat.isVanilla(color)) {
+				this.tag(BlockTags.MINEABLE_WITH_PICKAXE).add(block.get());
+				this.tag(BlockTags.NEEDS_IRON_TOOL).add(block.get());
+			} else {
+				this.tag(BlockTags.MINEABLE_WITH_PICKAXE).addOptional(block.getId());
+				this.tag(BlockTags.NEEDS_IRON_TOOL).addOptional(block.getId());
+			}
+		});
 
 		this.tag(BlockTags.NEEDS_DIAMOND_TOOL).add(
 				RNBlocks.NETHER_RUBY_ORE.get(),

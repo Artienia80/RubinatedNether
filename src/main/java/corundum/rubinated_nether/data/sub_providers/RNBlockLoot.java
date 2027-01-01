@@ -170,6 +170,8 @@ public class RNBlockLoot extends BlockLootSubProvider {
 				)
 		);
 		this.dropSelf(RNBlocks.PUMICE.get());
+		this.dropSelf(RNBlocks.SCORICOTTA.get());
+		RNBlocks.DYED_SCORICOTTA.values().forEach(block -> this.dropSelf(block.get()));
 		this.dropSelf(RNBlocks.CINDER.get());
 		this.add(RNBlocks.SOUL_STARVED_SAND.get(), (block) -> this.createSingleItemTableWithSilkTouch(block, Blocks.SOUL_SAND));
 

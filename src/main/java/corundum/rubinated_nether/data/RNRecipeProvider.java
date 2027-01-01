@@ -679,6 +679,20 @@ public class RNRecipeProvider extends RecipeProvider {
 					.unlockedBy(getHasName(RNBlocks.FROSTED_GLASS), has(RNBlocks.FROSTED_GLASS))
 					.save(colorOutput, RubinatedNether.id(color.getName() + "_frosted_glass_from_frosted_glass_and_dye"));
 		}
+		for (DyeColor color : RNBlocks.DYED_SCORICOTTA.keySet()) {
+			RecipeOutput colorOutput = DyeDepotCompat.isVanilla(color)
+					? recipeOutput
+					: recipeOutput.withConditions(new ModLoadedCondition(DyeDepotCompat.MOD_ID));
+			ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.DYED_SCORICOTTA.get(color), 8)
+					.group("dyed_scoricotta")
+					.define('#', RNBlocks.SCORICOTTA)
+					.define('X', DyeItem.byColor(color))
+					.pattern("###")
+					.pattern("#X#")
+					.pattern("###")
+					.unlockedBy(getHasName(RNBlocks.SCORICOTTA), has(RNBlocks.SCORICOTTA))
+					.save(colorOutput, RubinatedNether.id(color.getName() + "_scoricotta"));
+		}
 		freezing(recipeOutput, Blocks.BLUE_ICE,				RNBlocks.DRY_ICE,         19200,1.0f);
 		freezing(recipeOutput, RNItems.BRONZE_ROD,			Items.BREEZE_ROD,         400,  1.0f);
 		freezing(recipeOutput, Blocks.PACKED_ICE,			Blocks.BLUE_ICE,          9600, 1.0f);
