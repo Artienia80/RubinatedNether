@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import corundum.rubinated_nether.client.render.RealmImmunity;
 import corundum.rubinated_nether.client.render.RealmLight;
 import corundum.rubinated_nether.client.render.RubinateRealmRenderer;
+import corundum.rubinated_nether.client.render.ScoricottaFireOverlay;
 import corundum.rubinated_nether.content.RNEffects;
 import corundum.rubinated_nether.utils.BrazierTracker;
 import corundum.rubinated_nether.utils.RNConfig;
@@ -14,8 +15,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -50,25 +53,35 @@ public class EntityRenderDispatcherMixin {
             return;
         }
 
-        if (!RNConfig.brazierPowerDisableFireOverlay) {
+        if (rubinated_nether$brazierHidesFlame(entity)) {
+            ci.cancel();
             return;
         }
 
-        if (entity instanceof LivingEntity livingEntity && livingEntity.hasEffect(RNEffects.BRAZIER_POWER)) {
+        DyeColor color = ScoricottaFireOverlay.colorOf(entity);
+        if (color != null) {
+            ScoricottaFireOverlay.renderEntityFlame(poseStack, buffer, entity, quaternion, color);
             ci.cancel();
-            return;
+        }
+    }
+
+    @Unique
+    private static boolean rubinated_nether$brazierHidesFlame(Entity entity) {
+        if (!RNConfig.brazierPowerDisableFireOverlay) {
+            return false;
+        }
+
+        if (entity instanceof LivingEntity livingEntity && livingEntity.hasEffect(RNEffects.BRAZIER_POWER)) {
+            return true;
         }
 
         if (entity instanceof Player player
                 && BrazierTracker.anyInRange(player.level(), player.getX(), player.getY(), player.getZ(), RNConfig.brazierEffectRange)) {
-            ci.cancel();
-            return;
+            return true;
         }
 
-        if (RNConfig.brazierPowerLavaImmuneItems
+        return RNConfig.brazierPowerLavaImmuneItems
                 && entity instanceof ItemEntity itemEntity
-                && BrazierTracker.anyInRange(itemEntity.level(), itemEntity.getX(), itemEntity.getY(), itemEntity.getZ(), RNConfig.brazierEffectRange)) {
-            ci.cancel();
-        }
+                && BrazierTracker.anyInRange(itemEntity.level(), itemEntity.getX(), itemEntity.getY(), itemEntity.getZ(), RNConfig.brazierEffectRange);
     }
 }
