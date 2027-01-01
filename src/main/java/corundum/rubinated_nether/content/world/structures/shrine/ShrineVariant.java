@@ -1,15 +1,23 @@
 package corundum.rubinated_nether.content.world.structures.shrine;
 
 import corundum.rubinated_nether.RubinatedNether;
+import corundum.rubinated_nether.content.blocks.BronzeVaseBlock;
+import corundum.rubinated_nether.content.blocks.entities.VaseBlockEntity;
+import corundum.rubinated_nether.content.items.Rubination;
+import corundum.rubinated_nether.content.trim.VaseEngraving;
+import corundum.rubinated_nether.content.trim.VaseEngravingMaterial;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
@@ -61,9 +69,13 @@ public final class ShrineVariant {
         BoundingBox entrance = pieces.get(0).getBoundingBox();
         RandomSource random = RandomSource.create(Mth.getSeed(entrance.minX(), entrance.minY(), entrance.minZ()) ^ SEED_SALT);
         int variant = pick(random);
-        if (variant == 0) {
-            return;
+        if (variant != 0) {
+            recolor(level, chunkBox, pieces, entrance, variant);
         }
+        engraveVases(level, chunkBox, pieces);
+    }
+
+    private static void recolor(WorldGenLevel level, BoundingBox chunkBox, List<StructurePiece> pieces, BoundingBox entrance, int variant) {
         String prefix = PREFIXES[variant];
         boolean unwaxed = variant == UNWAXED_VARIANT;
 
@@ -107,9 +119,47 @@ public final class ShrineVariant {
                         }
                         BlockState swapped = swapped(state, prefix, unwaxed, isEntrance, isBrazier, isLarge);
                         if (swapped != null) {
-                            level.setBlock(cursor, swapped, Block.UPDATE_CLIENTS);
+                            replace(level, cursor, swapped);
                         }
                     }
+                }
+            }
+        }
+    }
+
+    private static void replace(WorldGenLevel level, BlockPos pos, BlockState state) {
+        CompoundTag saved = level.getBlockEntity(pos) instanceof VaseBlockEntity vase
+                ? vase.saveWithoutMetadata(level.registryAccess())
+                : null;
+        level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+        if (saved != null && level.getBlockEntity(pos) instanceof VaseBlockEntity vase) {
+            vase.loadWithComponents(saved, level.registryAccess());
+            vase.setChanged();
+        }
+    }
+
+    private static void engraveVases(WorldGenLevel level, BoundingBox chunkBox, List<StructurePiece> pieces) {
+        List<Rubination> patterns = Rubination.carvableValues();
+        for (StructurePiece piece : pieces) {
+            BoundingBox box = piece.getBoundingBox();
+            if (!box.intersects(chunkBox)) {
+                continue;
+            }
+            for (BlockPos pos : BlockPos.betweenClosed(
+                    Math.max(box.minX(), chunkBox.minX()), Math.max(box.minY(), chunkBox.minY()), Math.max(box.minZ(), chunkBox.minZ()),
+                    Math.min(box.maxX(), chunkBox.maxX()), Math.min(box.maxY(), chunkBox.maxY()), Math.min(box.maxZ(), chunkBox.maxZ())
+            )) {
+                BlockState state = level.getBlockState(pos);
+                if (!(state.getBlock() instanceof BronzeVaseBlock) || state.getValue(BronzeVaseBlock.HALF) != DoubleBlockHalf.LOWER) {
+                    continue;
+                }
+                BlockEntity blockEntity = level.getBlockEntity(pos);
+                if (blockEntity instanceof VaseBlockEntity vase) {
+                    RandomSource random = RandomSource.create(Mth.getSeed(pos.getX(), pos.getY(), pos.getZ()) ^ level.getSeed());
+                    vase.setEngraving(new VaseEngraving(
+                            patterns.get(random.nextInt(patterns.size())),
+                            new VaseEngravingMaterial("ruby")
+                    ));
                 }
             }
         }

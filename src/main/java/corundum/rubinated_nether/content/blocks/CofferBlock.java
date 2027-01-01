@@ -88,6 +88,7 @@ public class CofferBlock extends AbstractChestBlock<CofferBlockEntity> implement
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock())) {
             if (level.getBlockEntity(pos) instanceof CofferBlockEntity blockEntity) {
+                blockEntity.unpackLootTable(null);
                 LimitlessContainerUtils.dropContents(level, pos, blockEntity.getContainer());
                 level.updateNeighbourForOutputSignal(pos, this);
             }

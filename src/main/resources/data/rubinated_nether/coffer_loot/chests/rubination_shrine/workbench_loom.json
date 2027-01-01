@@ -1,0 +1,501 @@
+{
+  "variables": {
+    "primary": {
+      "from": [
+        "minecraft:white",
+        "minecraft:orange",
+        "minecraft:magenta",
+        "minecraft:light_blue",
+        "minecraft:yellow",
+        "minecraft:lime",
+        "minecraft:pink",
+        "minecraft:gray",
+        "minecraft:light_gray",
+        "minecraft:cyan",
+        "minecraft:purple",
+        "minecraft:blue",
+        "minecraft:brown",
+        "minecraft:green",
+        "minecraft:red",
+        "minecraft:black",
+        "dye_depot:maroon",
+        "dye_depot:rose",
+        "dye_depot:coral",
+        "dye_depot:ginger",
+        "dye_depot:tan",
+        "dye_depot:beige",
+        "dye_depot:amber",
+        "dye_depot:olive",
+        "dye_depot:forest",
+        "dye_depot:verdant",
+        "dye_depot:teal",
+        "dye_depot:mint",
+        "dye_depot:aqua",
+        "dye_depot:slate",
+        "dye_depot:navy",
+        "dye_depot:indigo"
+      ],
+      "if_item": "_dye"
+    },
+    "secondary": {
+      "from": [
+        "minecraft:white",
+        "minecraft:orange",
+        "minecraft:magenta",
+        "minecraft:light_blue",
+        "minecraft:yellow",
+        "minecraft:lime",
+        "minecraft:pink",
+        "minecraft:gray",
+        "minecraft:light_gray",
+        "minecraft:cyan",
+        "minecraft:purple",
+        "minecraft:blue",
+        "minecraft:brown",
+        "minecraft:green",
+        "minecraft:red",
+        "minecraft:black",
+        "dye_depot:maroon",
+        "dye_depot:rose",
+        "dye_depot:coral",
+        "dye_depot:ginger",
+        "dye_depot:tan",
+        "dye_depot:beige",
+        "dye_depot:amber",
+        "dye_depot:olive",
+        "dye_depot:forest",
+        "dye_depot:verdant",
+        "dye_depot:teal",
+        "dye_depot:mint",
+        "dye_depot:aqua",
+        "dye_depot:slate",
+        "dye_depot:navy",
+        "dye_depot:indigo"
+      ],
+      "if_item": "_dye",
+      "exclude": "primary"
+    },
+    "rune": {
+      "from": [
+        "rubinated_nether:rune_tool",
+        "rubinated_nether:rune_armor",
+        "rubinated_nether:rune_weapon",
+        "rubinated_nether:rune_bow",
+        "rubinated_nether:rune_crossbow",
+        "rubinated_nether:rune_mace",
+        "rubinated_nether:rune_trident"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "type": "at_least",
+      "minimum": 3,
+      "weighted_fill": true,
+      "require_one_of": [
+        "banner",
+        "shield"
+      ],
+      "choices": [
+        {
+          "id": "primary_dye",
+          "chance": 0.9,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "${primary}_dye",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 65,
+                      "max": 128
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "primary_wool",
+          "chance": 0.8,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "${primary}_wool",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 1,
+                      "max": 64
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "banner",
+          "chance": 0.75,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "${primary}_banner",
+                "weight": 60,
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": 1
+                  }
+                ]
+              },
+              {
+                "type": "minecraft:item",
+                "name": "${primary}_banner",
+                "weight": 20,
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": 2
+                  }
+                ]
+              },
+              {
+                "type": "minecraft:item",
+                "name": "${primary}_banner",
+                "weight": 10,
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": 3
+                  }
+                ]
+              },
+              {
+                "type": "minecraft:item",
+                "name": "${primary}_banner",
+                "weight": 6,
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": 4
+                  }
+                ]
+              },
+              {
+                "type": "minecraft:item",
+                "name": "${primary}_banner",
+                "weight": 3,
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": 5
+                  }
+                ]
+              },
+              {
+                "type": "minecraft:item",
+                "name": "${primary}_banner",
+                "weight": 1,
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": 6
+                  }
+                ]
+              }
+            ],
+            "functions": [
+              {
+                "function": "minecraft:set_components",
+                "components": {
+                  "minecraft:banner_patterns": [
+                    {
+                      "pattern": "${rune}",
+                      "color": "${secondary.path}"
+                    }
+                  ]
+                },
+                "conditions": [
+                  {
+                    "condition": "minecraft:random_chance",
+                    "chance": 0.7
+                  }
+                ]
+              }
+            ]
+          },
+          "pool_if": {
+            "present": "shield",
+            "pool": {
+              "rolls": 1,
+              "entries": [
+                {
+                  "type": "minecraft:item",
+                  "name": "${primary}_banner",
+                  "weight": 60,
+                  "functions": [
+                    {
+                      "function": "minecraft:set_count",
+                      "count": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "minecraft:item",
+                  "name": "${primary}_banner",
+                  "weight": 20,
+                  "functions": [
+                    {
+                      "function": "minecraft:set_count",
+                      "count": 2
+                    }
+                  ]
+                },
+                {
+                  "type": "minecraft:item",
+                  "name": "${primary}_banner",
+                  "weight": 10,
+                  "functions": [
+                    {
+                      "function": "minecraft:set_count",
+                      "count": 3
+                    }
+                  ]
+                },
+                {
+                  "type": "minecraft:item",
+                  "name": "${primary}_banner",
+                  "weight": 6,
+                  "functions": [
+                    {
+                      "function": "minecraft:set_count",
+                      "count": 4
+                    }
+                  ]
+                },
+                {
+                  "type": "minecraft:item",
+                  "name": "${primary}_banner",
+                  "weight": 3,
+                  "functions": [
+                    {
+                      "function": "minecraft:set_count",
+                      "count": 5
+                    }
+                  ]
+                },
+                {
+                  "type": "minecraft:item",
+                  "name": "${primary}_banner",
+                  "weight": 1,
+                  "functions": [
+                    {
+                      "function": "minecraft:set_count",
+                      "count": 6
+                    }
+                  ]
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_components",
+                  "components": {
+                    "minecraft:banner_patterns": [
+                      {
+                        "pattern": "${rune}",
+                        "color": "${secondary.path}"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "string",
+          "chance": 0.6,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:string",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 1,
+                      "max": 128
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "secondary_dye",
+          "chance": 0.5,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "${secondary}_dye",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 1,
+                      "max": 32
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "secondary_wool",
+          "chance": 0.5,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "${secondary}_wool",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 1,
+                      "max": 16
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "carpet",
+          "chance": 0.4,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "${primary}_carpet",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 1,
+                      "max": 32
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "pattern",
+          "chance": 0.25,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "rubinated_nether:cogs_banner_pattern"
+              },
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:flower_banner_pattern"
+              },
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:creeper_banner_pattern"
+              },
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:globe_banner_pattern"
+              },
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:piglin_banner_pattern"
+              }
+            ]
+          }
+        },
+        {
+          "id": "shield",
+          "chance": 0.15,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:shield",
+                "functions": [
+                  {
+                    "function": "minecraft:set_components",
+                    "components": {
+                      "minecraft:base_color": "${primary.path}",
+                      "minecraft:banner_patterns": [
+                        {
+                          "pattern": "${rune}",
+                          "color": "${secondary.path}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "function": "minecraft:set_enchantments",
+                    "enchantments": {
+                      "minecraft:unbreaking": {
+                        "type": "minecraft:uniform",
+                        "min": 1,
+                        "max": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "shears",
+          "chance": 0.05,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:shears"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

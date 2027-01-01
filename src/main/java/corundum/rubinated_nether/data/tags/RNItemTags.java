@@ -137,7 +137,8 @@ public class RNItemTags extends ItemTagsProvider {
 				.add(
 						RNItems.BRONZE_SCRAP.asItem(),
 						RNBlocks.CRYSTALLIZED_BRONZE_BLIGHT.asItem(),
-						RNItems.RUBY.asItem());
+						RNItems.RUBY.asItem(),
+						RNItems.NETHER_MORION.asItem());
 
 		this.tag(ItemTags.BEACON_PAYMENT_ITEMS).add(RNItems.RUBY.asItem());
 

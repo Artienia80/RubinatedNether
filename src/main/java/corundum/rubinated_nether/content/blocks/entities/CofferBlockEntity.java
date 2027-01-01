@@ -1,6 +1,7 @@
 package corundum.rubinated_nether.content.blocks.entities;
 
 import corundum.rubinated_nether.content.RNBlockEntities;
+import corundum.rubinated_nether.content.loot.CofferLoot;
 import corundum.rubinated_nether.content.menu.coffer.CofferMenu;
 import corundum.rubinated_nether.utils.RNConfig;
 import fuzs.limitlesscontainers.api.limitlesscontainers.v1.LimitlessContainerUtils;
@@ -15,6 +16,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.RandomSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
@@ -30,6 +40,9 @@ import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.entity.LidBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Optional;
 
 public class CofferBlockEntity extends ChestBlockEntity implements LidBlockEntity, MenuProvider {
     public static final int CONTAINER_SIZE = 8;
@@ -116,7 +129,33 @@ public class CofferBlockEntity extends ChestBlockEntity implements LidBlockEntit
         ContainerMenuHelper.copyItemsIntoList(items, this.items);
     }
 
+    @Override
+    public void unpackLootTable(@Nullable Player player) {
+        var table = this.getLootTable();
+        var loot = table == null ? null : CofferLoot.get(table.location()).orElse(null);
+        if (loot == null || !(this.level instanceof ServerLevel serverLevel)) {
+            super.unpackLootTable(player);
+            return;
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            CriteriaTriggers.GENERATE_LOOT.trigger(serverPlayer, table);
+        }
+        long seed = this.getLootTableSeed();
+        this.setLootTable(null);
+        LootParams.Builder params = new LootParams.Builder(serverLevel)
+                .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(this.worldPosition));
+        if (player != null) {
+            params.withLuck(player.getLuck()).withParameter(LootContextParams.THIS_ENTITY, player);
+        }
+        LootContext context = new LootContext.Builder(params.create(LootContextParamSets.CHEST))
+                .withOptionalRandomSeed(seed)
+                .create(Optional.empty());
+        CofferLoot.fill(loot, this.items, this::getMaxStackSize, context);
+        this.setChanged();
+    }
+
     public CompoundTag extractContents(HolderLookup.Provider registries) {
+        this.unpackLootTable(null);
         CompoundTag tag = new CompoundTag();
         LimitlessContainerUtils.saveAllItems(tag, this.items, true, registries);
         this.items.clear();

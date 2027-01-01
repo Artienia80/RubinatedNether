@@ -766,6 +766,7 @@
   "trim_material.rubinated_nether.tarnished_bronze": "Tarnished Bronze Material",
   "trim_material.rubinated_nether.crystallized_bronze": "Crystallized Bronze Material",
   "trim_material.rubinated_nether.ruby": "Ruby Material",
+  "trim_material.rubinated_nether.morion": "Nether Morion Material",
 
   "trim_pattern.rubinated_nether.sloth_rune": "Instrumenta Armor Trim",
   "trim_pattern.rubinated_nether.gluttony_rune": "Instrumenta Armor Trim",
@@ -812,6 +813,7 @@
   "vase_engraving_pattern.rubinated_nether.philargyria_rune": "Clavae Engraving",
 
   "vase_engraving_material.rubinated_nether.ruby": "Ruby Material",
+  "vase_engraving_material.rubinated_nether.morion": "Nether Morion Material",
   "vase_engraving_material.rubinated_nether.molten_ruby": "Molten Ruby Material",
 
   "advancements.rubinated_nether.rubinated_nether.title": "Rubinated Nether",

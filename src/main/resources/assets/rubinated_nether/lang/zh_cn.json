@@ -585,6 +585,7 @@
   "trim_material.rubinated_nether.tarnished_bronze": "褪色青铜质",
   "trim_material.rubinated_nether.crystallized_bronze": "晶化青铜质",
   "trim_material.rubinated_nether.ruby": "红宝石质",
+  "trim_material.rubinated_nether.morion": "下界墨晶质",
 
   "trim_pattern.rubinated_nether.sloth_rune": "器物盔甲纹饰",
   "trim_pattern.rubinated_nether.gluttony_rune": "器物盔甲纹饰",
@@ -631,6 +632,7 @@
   "vase_engraving_pattern.rubinated_nether.philargyria_rune": "振锤錾饰",
 
   "vase_engraving_material.rubinated_nether.ruby": "红宝石质",
+  "vase_engraving_material.rubinated_nether.morion": "下界墨晶质",
   "vase_engraving_material.rubinated_nether.molten_ruby": "炽融红宝石质",
 
   "advancements.rubinated_nether.obtain_bleeding_obsidian.description": "获得流血的黑曜石",

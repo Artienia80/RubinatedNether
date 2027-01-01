@@ -979,6 +979,8 @@ public class RNRecipeProvider extends RecipeProvider {
 		stairsAndSlab(recipeOutput, RNBlocks.CHECKERED_MOSAIC, RNBlocks.CHECKERED_MOSAIC_STAIRS, RNBlocks.CHECKERED_MOSAIC_SLAB);
 		stairsAndSlab(recipeOutput, Blocks.QUARTZ_BRICKS, RNBlocks.QUARTZ_BRICKS_STAIRS, RNBlocks.QUARTZ_BRICKS_SLAB);
 		stairsAndSlab(recipeOutput, RNBlocks.MORION_BRICKS, RNBlocks.MORION_BRICKS_STAIRS, RNBlocks.MORION_BRICKS_SLAB);
+		stonecutterList(recipeOutput, RNBlocks.MORION_BLOCK, RNBlocks.MORION_SLAB, RNBlocks.MORION_STAIRS, RNBlocks.MORION_PILLAR, RNBlocks.MORION_BRICKS, RNBlocks.CHISELED_MORION_BLOCK);
+		stonecutterList(recipeOutput, RNBlocks.SMOOTH_MORION, RNBlocks.SMOOTH_MORION_SLAB, RNBlocks.SMOOTH_MORION_STAIRS);
 		stonecutterList(recipeOutput, RNBlocks.MORION_BRICKS, RNBlocks.MORION_TILES, RNBlocks.MORION_BRICKS_STAIRS, RNBlocks.MORION_BRICKS_SLAB);
 		stonecutterList(recipeOutput, Blocks.QUARTZ_BRICKS, RNBlocks.QUARTZ_TILES, RNBlocks.QUARTZ_BRICKS_STAIRS, RNBlocks.QUARTZ_BRICKS_SLAB);
 		stonecutterList(

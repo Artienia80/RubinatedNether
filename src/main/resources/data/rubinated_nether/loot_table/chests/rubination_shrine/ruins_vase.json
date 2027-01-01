@@ -26,14 +26,14 @@
         {
           "type": "minecraft:item",
           "name": "rubinated_nether:ruby_shard",
-          "weight": 8,
+          "weight": 12,
           "functions": [
             {
               "function": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
-                "min": 1,
-                "max": 4
+                "min": 2,
+                "max": 8
               }
             }
           ]
@@ -97,6 +97,21 @@
               }
             }
           ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "rubinated_nether:nether_morion",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 6
+              }
+            }
+          ]
         }
       ]
     },
@@ -119,7 +134,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:golden_apple",
+          "name": "rubinated_nether:pomegranate",
           "weight": 1
         }
       ]

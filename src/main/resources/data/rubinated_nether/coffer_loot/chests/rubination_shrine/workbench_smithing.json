@@ -1,0 +1,1173 @@
+{
+  "steps": [
+    {
+      "type": "pick",
+      "picks": [
+        1.0,
+        0.3,
+        0.3,
+        0.3
+      ],
+      "rubinate": {
+        "chance": 0.1,
+        "rubinations": [
+          "acedia",
+          "ardenter",
+          "envy",
+          "gluttony",
+          "greed",
+          "gula",
+          "ignavia",
+          "insidiae",
+          "invidia",
+          "ira",
+          "kenodoxia",
+          "luxuria",
+          "nimis",
+          "philargyria",
+          "pride",
+          "sloth",
+          "studiose",
+          "superbia",
+          "tristia",
+          "vainglory",
+          "wrath"
+        ]
+      },
+      "choices": [
+        {
+          "variables": {
+            "material": {
+              "from": [
+                "minecraft:quartz",
+                "minecraft:iron",
+                "minecraft:netherite",
+                "minecraft:redstone",
+                "minecraft:copper",
+                "minecraft:gold",
+                "minecraft:emerald",
+                "minecraft:diamond",
+                "minecraft:lapis",
+                "minecraft:amethyst",
+                "rubinated_nether:bronze",
+                "rubinated_nether:discolored_bronze",
+                "rubinated_nether:corroded_bronze",
+                "rubinated_nether:tarnished_bronze",
+                "rubinated_nether:crystallized_bronze",
+                "rubinated_nether:ruby",
+                "rubinated_nether:morion"
+              ]
+            },
+            "pattern": {
+              "from": [
+                "rubinated_nether:acedia_rune",
+                "rubinated_nether:ardenter_rune",
+                "rubinated_nether:envy_rune",
+                "rubinated_nether:gluttony_rune",
+                "rubinated_nether:greed_rune",
+                "rubinated_nether:gula_rune",
+                "rubinated_nether:ignavia_rune",
+                "rubinated_nether:insidiae_rune",
+                "rubinated_nether:invidia_rune",
+                "rubinated_nether:ira_rune",
+                "rubinated_nether:kenodoxia_rune",
+                "rubinated_nether:luxuria_rune",
+                "rubinated_nether:nimis_rune",
+                "rubinated_nether:philargyria_rune",
+                "rubinated_nether:pride_rune",
+                "rubinated_nether:sloth_rune",
+                "rubinated_nether:studiose_rune",
+                "rubinated_nether:superbia_rune",
+                "rubinated_nether:tristia_rune",
+                "rubinated_nether:vainglory_rune",
+                "rubinated_nether:wrath_rune"
+              ]
+            }
+          },
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:diamond_helmet",
+                "functions": [
+                  {
+                    "function": "minecraft:set_components",
+                    "components": {
+                      "minecraft:trim": {
+                        "material": "${material}",
+                        "pattern": "${pattern}"
+                      }
+                    },
+                    "conditions": [
+                      {
+                        "condition": "minecraft:random_chance",
+                        "chance": 0.2
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "variables": {
+            "material": {
+              "from": [
+                "minecraft:quartz",
+                "minecraft:iron",
+                "minecraft:netherite",
+                "minecraft:redstone",
+                "minecraft:copper",
+                "minecraft:gold",
+                "minecraft:emerald",
+                "minecraft:diamond",
+                "minecraft:lapis",
+                "minecraft:amethyst",
+                "rubinated_nether:bronze",
+                "rubinated_nether:discolored_bronze",
+                "rubinated_nether:corroded_bronze",
+                "rubinated_nether:tarnished_bronze",
+                "rubinated_nether:crystallized_bronze",
+                "rubinated_nether:ruby",
+                "rubinated_nether:morion"
+              ]
+            },
+            "pattern": {
+              "from": [
+                "rubinated_nether:acedia_rune",
+                "rubinated_nether:ardenter_rune",
+                "rubinated_nether:envy_rune",
+                "rubinated_nether:gluttony_rune",
+                "rubinated_nether:greed_rune",
+                "rubinated_nether:gula_rune",
+                "rubinated_nether:ignavia_rune",
+                "rubinated_nether:insidiae_rune",
+                "rubinated_nether:invidia_rune",
+                "rubinated_nether:ira_rune",
+                "rubinated_nether:kenodoxia_rune",
+                "rubinated_nether:luxuria_rune",
+                "rubinated_nether:nimis_rune",
+                "rubinated_nether:philargyria_rune",
+                "rubinated_nether:pride_rune",
+                "rubinated_nether:sloth_rune",
+                "rubinated_nether:studiose_rune",
+                "rubinated_nether:superbia_rune",
+                "rubinated_nether:tristia_rune",
+                "rubinated_nether:vainglory_rune",
+                "rubinated_nether:wrath_rune"
+              ]
+            }
+          },
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:diamond_chestplate",
+                "functions": [
+                  {
+                    "function": "minecraft:set_components",
+                    "components": {
+                      "minecraft:trim": {
+                        "material": "${material}",
+                        "pattern": "${pattern}"
+                      }
+                    },
+                    "conditions": [
+                      {
+                        "condition": "minecraft:random_chance",
+                        "chance": 0.2
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "variables": {
+            "material": {
+              "from": [
+                "minecraft:quartz",
+                "minecraft:iron",
+                "minecraft:netherite",
+                "minecraft:redstone",
+                "minecraft:copper",
+                "minecraft:gold",
+                "minecraft:emerald",
+                "minecraft:diamond",
+                "minecraft:lapis",
+                "minecraft:amethyst",
+                "rubinated_nether:bronze",
+                "rubinated_nether:discolored_bronze",
+                "rubinated_nether:corroded_bronze",
+                "rubinated_nether:tarnished_bronze",
+                "rubinated_nether:crystallized_bronze",
+                "rubinated_nether:ruby",
+                "rubinated_nether:morion"
+              ]
+            },
+            "pattern": {
+              "from": [
+                "rubinated_nether:acedia_rune",
+                "rubinated_nether:ardenter_rune",
+                "rubinated_nether:envy_rune",
+                "rubinated_nether:gluttony_rune",
+                "rubinated_nether:greed_rune",
+                "rubinated_nether:gula_rune",
+                "rubinated_nether:ignavia_rune",
+                "rubinated_nether:insidiae_rune",
+                "rubinated_nether:invidia_rune",
+                "rubinated_nether:ira_rune",
+                "rubinated_nether:kenodoxia_rune",
+                "rubinated_nether:luxuria_rune",
+                "rubinated_nether:nimis_rune",
+                "rubinated_nether:philargyria_rune",
+                "rubinated_nether:pride_rune",
+                "rubinated_nether:sloth_rune",
+                "rubinated_nether:studiose_rune",
+                "rubinated_nether:superbia_rune",
+                "rubinated_nether:tristia_rune",
+                "rubinated_nether:vainglory_rune",
+                "rubinated_nether:wrath_rune"
+              ]
+            }
+          },
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:diamond_leggings",
+                "functions": [
+                  {
+                    "function": "minecraft:set_components",
+                    "components": {
+                      "minecraft:trim": {
+                        "material": "${material}",
+                        "pattern": "${pattern}"
+                      }
+                    },
+                    "conditions": [
+                      {
+                        "condition": "minecraft:random_chance",
+                        "chance": 0.2
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "variables": {
+            "material": {
+              "from": [
+                "minecraft:quartz",
+                "minecraft:iron",
+                "minecraft:netherite",
+                "minecraft:redstone",
+                "minecraft:copper",
+                "minecraft:gold",
+                "minecraft:emerald",
+                "minecraft:diamond",
+                "minecraft:lapis",
+                "minecraft:amethyst",
+                "rubinated_nether:bronze",
+                "rubinated_nether:discolored_bronze",
+                "rubinated_nether:corroded_bronze",
+                "rubinated_nether:tarnished_bronze",
+                "rubinated_nether:crystallized_bronze",
+                "rubinated_nether:ruby",
+                "rubinated_nether:morion"
+              ]
+            },
+            "pattern": {
+              "from": [
+                "rubinated_nether:acedia_rune",
+                "rubinated_nether:ardenter_rune",
+                "rubinated_nether:envy_rune",
+                "rubinated_nether:gluttony_rune",
+                "rubinated_nether:greed_rune",
+                "rubinated_nether:gula_rune",
+                "rubinated_nether:ignavia_rune",
+                "rubinated_nether:insidiae_rune",
+                "rubinated_nether:invidia_rune",
+                "rubinated_nether:ira_rune",
+                "rubinated_nether:kenodoxia_rune",
+                "rubinated_nether:luxuria_rune",
+                "rubinated_nether:nimis_rune",
+                "rubinated_nether:philargyria_rune",
+                "rubinated_nether:pride_rune",
+                "rubinated_nether:sloth_rune",
+                "rubinated_nether:studiose_rune",
+                "rubinated_nether:superbia_rune",
+                "rubinated_nether:tristia_rune",
+                "rubinated_nether:vainglory_rune",
+                "rubinated_nether:wrath_rune"
+              ]
+            }
+          },
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:diamond_boots",
+                "functions": [
+                  {
+                    "function": "minecraft:set_components",
+                    "components": {
+                      "minecraft:trim": {
+                        "material": "${material}",
+                        "pattern": "${pattern}"
+                      }
+                    },
+                    "conditions": [
+                      {
+                        "condition": "minecraft:random_chance",
+                        "chance": 0.2
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "type": "pool",
+      "variables": {
+        "pattern": {
+          "from": [
+            "acedia",
+            "ardenter",
+            "envy",
+            "gluttony",
+            "greed",
+            "gula",
+            "ignavia",
+            "insidiae",
+            "invidia",
+            "ira",
+            "kenodoxia",
+            "luxuria",
+            "nimis",
+            "philargyria",
+            "pride",
+            "sloth",
+            "studiose",
+            "superbia",
+            "tristia",
+            "vainglory",
+            "wrath"
+          ]
+        },
+        "bronze_material": {
+          "from": [
+            "quartz",
+            "iron",
+            "netherite",
+            "redstone",
+            "copper",
+            "gold",
+            "emerald",
+            "diamond",
+            "lapis",
+            "amethyst",
+            "discolored_bronze",
+            "corroded_bronze",
+            "tarnished_bronze",
+            "crystallized_bronze",
+            "ruby",
+            "morion"
+          ]
+        },
+        "discolored_bronze_material": {
+          "from": [
+            "quartz",
+            "iron",
+            "netherite",
+            "redstone",
+            "copper",
+            "gold",
+            "emerald",
+            "diamond",
+            "lapis",
+            "amethyst",
+            "bronze",
+            "corroded_bronze",
+            "tarnished_bronze",
+            "crystallized_bronze",
+            "ruby",
+            "morion"
+          ]
+        },
+        "corroded_bronze_material": {
+          "from": [
+            "quartz",
+            "iron",
+            "netherite",
+            "redstone",
+            "copper",
+            "gold",
+            "emerald",
+            "diamond",
+            "lapis",
+            "amethyst",
+            "bronze",
+            "discolored_bronze",
+            "tarnished_bronze",
+            "crystallized_bronze",
+            "ruby",
+            "morion"
+          ]
+        },
+        "tarnished_bronze_material": {
+          "from": [
+            "quartz",
+            "iron",
+            "netherite",
+            "redstone",
+            "copper",
+            "gold",
+            "emerald",
+            "diamond",
+            "lapis",
+            "amethyst",
+            "bronze",
+            "discolored_bronze",
+            "corroded_bronze",
+            "crystallized_bronze",
+            "ruby",
+            "morion"
+          ]
+        },
+        "crystallized_bronze_material": {
+          "from": [
+            "quartz",
+            "iron",
+            "netherite",
+            "redstone",
+            "copper",
+            "gold",
+            "emerald",
+            "diamond",
+            "lapis",
+            "amethyst",
+            "bronze",
+            "discolored_bronze",
+            "corroded_bronze",
+            "tarnished_bronze",
+            "ruby",
+            "morion"
+          ]
+        }
+      },
+      "pool": {
+        "rolls": 1,
+        "conditions": [
+          {
+            "condition": "minecraft:random_chance",
+            "chance": 0.35
+          }
+        ],
+        "entries": [
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:bronze_vase",
+            "weight": 9,
+            "functions": [
+              {
+                "function": "minecraft:set_components",
+                "components": {
+                  "rubinated_nether:vase_engraving": {
+                    "pattern": "${pattern}",
+                    "material": "${bronze_material}"
+                  }
+                },
+                "conditions": [
+                  {
+                    "condition": "minecraft:random_chance",
+                    "chance": 0.2
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:discolored_bronze_vase",
+            "weight": 9,
+            "functions": [
+              {
+                "function": "minecraft:set_components",
+                "components": {
+                  "rubinated_nether:vase_engraving": {
+                    "pattern": "${pattern}",
+                    "material": "${discolored_bronze_material}"
+                  }
+                },
+                "conditions": [
+                  {
+                    "condition": "minecraft:random_chance",
+                    "chance": 0.2
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:corroded_bronze_vase",
+            "weight": 9,
+            "functions": [
+              {
+                "function": "minecraft:set_components",
+                "components": {
+                  "rubinated_nether:vase_engraving": {
+                    "pattern": "${pattern}",
+                    "material": "${corroded_bronze_material}"
+                  }
+                },
+                "conditions": [
+                  {
+                    "condition": "minecraft:random_chance",
+                    "chance": 0.2
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:tarnished_bronze_vase",
+            "weight": 9,
+            "functions": [
+              {
+                "function": "minecraft:set_components",
+                "components": {
+                  "rubinated_nether:vase_engraving": {
+                    "pattern": "${pattern}",
+                    "material": "${tarnished_bronze_material}"
+                  }
+                },
+                "conditions": [
+                  {
+                    "condition": "minecraft:random_chance",
+                    "chance": 0.2
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:crystallized_bronze_vase",
+            "weight": 4,
+            "functions": [
+              {
+                "function": "minecraft:set_components",
+                "components": {
+                  "rubinated_nether:vase_engraving": {
+                    "pattern": "${pattern}",
+                    "material": "${crystallized_bronze_material}"
+                  }
+                },
+                "conditions": [
+                  {
+                    "condition": "minecraft:random_chance",
+                    "chance": 0.2
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "pool",
+      "variables": {
+        "pattern": {
+          "from": [
+            "acedia",
+            "ardenter",
+            "envy",
+            "gluttony",
+            "greed",
+            "gula",
+            "ignavia",
+            "insidiae",
+            "invidia",
+            "ira",
+            "kenodoxia",
+            "luxuria",
+            "nimis",
+            "philargyria",
+            "pride",
+            "sloth",
+            "studiose",
+            "superbia",
+            "tristia",
+            "vainglory",
+            "wrath"
+          ]
+        },
+        "bronze_material": {
+          "from": [
+            "quartz",
+            "iron",
+            "netherite",
+            "redstone",
+            "copper",
+            "gold",
+            "emerald",
+            "diamond",
+            "lapis",
+            "amethyst",
+            "discolored_bronze",
+            "corroded_bronze",
+            "tarnished_bronze",
+            "crystallized_bronze",
+            "ruby",
+            "morion"
+          ]
+        },
+        "discolored_bronze_material": {
+          "from": [
+            "quartz",
+            "iron",
+            "netherite",
+            "redstone",
+            "copper",
+            "gold",
+            "emerald",
+            "diamond",
+            "lapis",
+            "amethyst",
+            "bronze",
+            "corroded_bronze",
+            "tarnished_bronze",
+            "crystallized_bronze",
+            "ruby",
+            "morion"
+          ]
+        },
+        "corroded_bronze_material": {
+          "from": [
+            "quartz",
+            "iron",
+            "netherite",
+            "redstone",
+            "copper",
+            "gold",
+            "emerald",
+            "diamond",
+            "lapis",
+            "amethyst",
+            "bronze",
+            "discolored_bronze",
+            "tarnished_bronze",
+            "crystallized_bronze",
+            "ruby",
+            "morion"
+          ]
+        },
+        "tarnished_bronze_material": {
+          "from": [
+            "quartz",
+            "iron",
+            "netherite",
+            "redstone",
+            "copper",
+            "gold",
+            "emerald",
+            "diamond",
+            "lapis",
+            "amethyst",
+            "bronze",
+            "discolored_bronze",
+            "corroded_bronze",
+            "crystallized_bronze",
+            "ruby",
+            "morion"
+          ]
+        },
+        "crystallized_bronze_material": {
+          "from": [
+            "quartz",
+            "iron",
+            "netherite",
+            "redstone",
+            "copper",
+            "gold",
+            "emerald",
+            "diamond",
+            "lapis",
+            "amethyst",
+            "bronze",
+            "discolored_bronze",
+            "corroded_bronze",
+            "tarnished_bronze",
+            "ruby",
+            "morion"
+          ]
+        }
+      },
+      "pool": {
+        "rolls": 1,
+        "conditions": [
+          {
+            "condition": "minecraft:random_chance",
+            "chance": 0.1
+          }
+        ],
+        "entries": [
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:bronze_vase",
+            "weight": 9,
+            "functions": [
+              {
+                "function": "minecraft:set_components",
+                "components": {
+                  "rubinated_nether:vase_engraving": {
+                    "pattern": "${pattern}",
+                    "material": "${bronze_material}"
+                  }
+                },
+                "conditions": [
+                  {
+                    "condition": "minecraft:random_chance",
+                    "chance": 0.2
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:discolored_bronze_vase",
+            "weight": 9,
+            "functions": [
+              {
+                "function": "minecraft:set_components",
+                "components": {
+                  "rubinated_nether:vase_engraving": {
+                    "pattern": "${pattern}",
+                    "material": "${discolored_bronze_material}"
+                  }
+                },
+                "conditions": [
+                  {
+                    "condition": "minecraft:random_chance",
+                    "chance": 0.2
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:corroded_bronze_vase",
+            "weight": 9,
+            "functions": [
+              {
+                "function": "minecraft:set_components",
+                "components": {
+                  "rubinated_nether:vase_engraving": {
+                    "pattern": "${pattern}",
+                    "material": "${corroded_bronze_material}"
+                  }
+                },
+                "conditions": [
+                  {
+                    "condition": "minecraft:random_chance",
+                    "chance": 0.2
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:tarnished_bronze_vase",
+            "weight": 9,
+            "functions": [
+              {
+                "function": "minecraft:set_components",
+                "components": {
+                  "rubinated_nether:vase_engraving": {
+                    "pattern": "${pattern}",
+                    "material": "${tarnished_bronze_material}"
+                  }
+                },
+                "conditions": [
+                  {
+                    "condition": "minecraft:random_chance",
+                    "chance": 0.2
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:crystallized_bronze_vase",
+            "weight": 4,
+            "functions": [
+              {
+                "function": "minecraft:set_components",
+                "components": {
+                  "rubinated_nether:vase_engraving": {
+                    "pattern": "${pattern}",
+                    "material": "${crystallized_bronze_material}"
+                  }
+                },
+                "conditions": [
+                  {
+                    "condition": "minecraft:random_chance",
+                    "chance": 0.2
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "pick",
+      "picks": [
+        0.8,
+        0.4
+      ],
+      "choices": [
+        {
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:quartz",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 8,
+                      "max": 128
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:iron_ingot",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 8,
+                      "max": 128
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:redstone",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 8,
+                      "max": 128
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:copper_ingot",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 8,
+                      "max": 128
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:gold_ingot",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 8,
+                      "max": 128
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:emerald",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 8,
+                      "max": 128
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:lapis_lazuli",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 8,
+                      "max": 128
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:amethyst_shard",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 8,
+                      "max": 128
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "chance": 0.5,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:diamond",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 8,
+                      "max": 32
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "chance": 0.25,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:netherite_ingot",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 1,
+                      "max": 4
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "rubinated_nether:bronze_scrap",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 8,
+                      "max": 128
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "rubinated_nether:crystallized_bronze_blight",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 8,
+                      "max": 128
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "rubinated_nether:ruby",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 8,
+                      "max": 128
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "rubinated_nether:nether_morion",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 8,
+                      "max": 128
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "rubinated_nether:bronze_powder",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 8,
+                      "max": 128
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

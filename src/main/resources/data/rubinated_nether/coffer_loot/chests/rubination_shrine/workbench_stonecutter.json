@@ -1,0 +1,318 @@
+{
+  "steps": [
+    {
+      "type": "pool",
+      "pool": {
+        "rolls": 1,
+        "entries": [
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune",
+            "functions": [
+              {
+                "function": "minecraft:set_count",
+                "count": {
+                  "type": "minecraft:uniform",
+                  "min": 1,
+                  "max": 3
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "pool",
+      "pool": {
+        "rolls": 1,
+        "conditions": [
+          {
+            "condition": "minecraft:random_chance",
+            "chance": 0.2
+          }
+        ],
+        "entries": [
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          },
+          {
+            "type": "minecraft:item",
+            "name": "rubinated_nether:rune"
+          }
+        ]
+      }
+    },
+    {
+      "type": "at_least",
+      "minimum": 2,
+      "choices": [
+        {
+          "chance": 0.9,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "rubinated_nether:shrine_stone",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 32,
+                      "max": 128
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "chance": 0.5,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "rubinated_nether:shrine_stone_bricks",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 16,
+                      "max": 64
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "chance": 0.4,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "rubinated_nether:polished_shrine_stone",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 16,
+                      "max": 64
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "chance": 0.4,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "rubinated_nether:shrine_stone_tiles",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 16,
+                      "max": 64
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "chance": 0.3,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "rubinated_nether:chiseled_shrine_stone_bricks",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 8,
+                      "max": 32
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "minecraft:item",
+                "name": "rubinated_nether:shrine_stone_pillar",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 8,
+                      "max": 32
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "chance": 0.15,
+          "pool": {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "rubinated_nether:rubinated_shrine_stone_bricks",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 4,
+                      "max": 16
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "minecraft:item",
+                "name": "rubinated_nether:rubinated_shrine_stone_tiles",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 4,
+                      "max": 16
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "minecraft:item",
+                "name": "rubinated_nether:rubinated_chiseled_shrine_stone_bricks",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 4,
+                      "max": 16
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "minecraft:item",
+                "name": "rubinated_nether:rubinated_shrine_stone_pillar",
+                "functions": [
+                  {
+                    "function": "minecraft:set_count",
+                    "count": {
+                      "type": "minecraft:uniform",
+                      "min": 4,
+                      "max": 16
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "asset_name": "morion",
+  "description": {
+    "color": "#707DA6",
+    "translate": "trim_material.rubinated_nether.morion"
+  },
+  "ingredient": "rubinated_nether:nether_morion",
+  "item_model_index": 0.3
+}

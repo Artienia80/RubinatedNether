@@ -37,6 +37,7 @@ public class RNDataMapProvider extends DataMapProvider {
 		vase.add(RNItems.BRONZE_SCRAP.getId(), new VaseEngravingMaterialData("bronze", Optional.empty()), false);
 		vase.add(RNBlocks.CRYSTALLIZED_BRONZE_BLIGHT.getId(), new VaseEngravingMaterialData("crystallized_bronze", Optional.empty()), false);
 		vase.add(RNItems.RUBY.getId(), new VaseEngravingMaterialData("ruby", Optional.empty()), false);
+		vase.add(RNItems.NETHER_MORION.getId(), new VaseEngravingMaterialData("morion", Optional.empty()), false);
 		vase.add(RNItems.MOLTEN_RUBY.getId(), new VaseEngravingMaterialData("molten_ruby", Optional.of(TextColor.fromRgb(0xFF6A2B))), false);
 
 		var tarnishables = builder(RNDataMaps.TARNISHABLES);
