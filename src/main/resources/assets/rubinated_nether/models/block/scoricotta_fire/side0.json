@@ -1,0 +1,7 @@
+{
+  "parent": "rubinated_nether:block/scoricotta_fire/template_side",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "fire": "rubinated_nether:block/scoricotta_fire/fire_0"
+  }
+}

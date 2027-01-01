@@ -1,0 +1,7 @@
+{
+  "parent": "rubinated_nether:block/scoricotta_fire/template_core_floor",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "fire": "rubinated_nether:block/scoricotta_fire/core_0"
+  }
+}

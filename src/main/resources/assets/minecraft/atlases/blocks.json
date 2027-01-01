@@ -5,6 +5,28 @@
       "type": "directory",
       "source": "entity/bronze",
       "prefix": "entity/bronze/"
+    },
+    {
+      "type": "rubinated_nether:grayscale",
+      "resource": "minecraft:block/fire_0",
+      "sprite": "rubinated_nether:block/scoricotta_fire/fire_0"
+    },
+    {
+      "type": "rubinated_nether:grayscale",
+      "resource": "minecraft:block/fire_1",
+      "sprite": "rubinated_nether:block/scoricotta_fire/fire_1"
+    },
+    {
+      "type": "rubinated_nether:grayscale",
+      "resource": "minecraft:block/fire_0",
+      "sprite": "rubinated_nether:block/scoricotta_fire/core_0",
+      "core": true
+    },
+    {
+      "type": "rubinated_nether:grayscale",
+      "resource": "minecraft:block/fire_1",
+      "sprite": "rubinated_nether:block/scoricotta_fire/core_1",
+      "core": true
     }
   ]
 }

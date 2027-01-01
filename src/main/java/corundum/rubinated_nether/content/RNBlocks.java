@@ -2091,6 +2091,11 @@ public class RNBlocks {
 
 	public static final Map<DyeColor, DeferredBlock<Block>> DYED_SCORICOTTA = registerDyedScoricotta();
 
+	public static final DeferredBlock<ScoricottaFireBlock> SCORICOTTA_FIRE = BLOCKS.register(
+			"scoricotta_fire",
+			() -> new ScoricottaFireBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.FIRE).noLootTable())
+	);
+
 	public static final DeferredBlock<Block> RUBINATION_ALTAR = registerBlockAndItemWithRarity(
 			"rubination_altar",
 			() -> new RubinationAltarBlock(

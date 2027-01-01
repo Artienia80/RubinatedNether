@@ -5,6 +5,7 @@
   "minVersion": "0.8",
   "mixins": [
     "LoomMenuMixin",
+    "BaseFireBlockMixin",
     "SmithingMenuMixin",
     "PointedDripstoneBlockMixin",
     "ItemEntityMixin",

@@ -345,6 +345,22 @@ public class RNBlockTags extends BlockTagsProvider {
 
 		);
 
+		this.tag(BlockTags.FIRE).add(RNBlocks.SCORICOTTA_FIRE.get());
+		this.tag(BlockTags.INFINIBURN_OVERWORLD).add(
+				RNBlocks.MOLTEN_RUBY_BLOCK.get(),
+				RNBlocks.MOLTEN_RUBY_ORE.get(),
+				RNBlocks.PUMICE.get(),
+				RNBlocks.CINDER.get(),
+				RNBlocks.SCORICOTTA.get()
+		);
+		RNBlocks.DYED_SCORICOTTA.forEach((color, block) -> {
+			if (DyeDepotCompat.isVanilla(color)) {
+				this.tag(BlockTags.INFINIBURN_OVERWORLD).add(block.get());
+			} else {
+				this.tag(BlockTags.INFINIBURN_OVERWORLD).addOptional(block.getId());
+			}
+		});
+
 		this.tag(BlockTags.NEEDS_IRON_TOOL).add(RNBlocks.SCORICOTTA.get());
 		RNBlocks.DYED_SCORICOTTA.forEach((color, block) -> {
 			if (DyeDepotCompat.isVanilla(color)) {
