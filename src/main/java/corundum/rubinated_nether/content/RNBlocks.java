@@ -1,5 +1,6 @@
 package corundum.rubinated_nether.content;
 
+import java.util.LinkedHashMap;
 import corundum.rubinated_nether.RubinatedNether;
 import corundum.rubinated_nether.content.blocks.*;
 import corundum.rubinated_nether.content.items.SoulMuscariItem;
@@ -36,7 +37,6 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -2087,9 +2087,9 @@ public class RNBlocks {
 			DyeColor.BROWN, DyeColor.GREEN, DyeColor.RED, DyeColor.BLACK
 	);
 
-	public static final Map<DyeColor, DeferredBlock<FrostedGlassBlock>> STAINED_FROSTED_GLASS = registerStainedFrostedGlass();
+	public static final Map<String, DeferredBlock<FrostedGlassBlock>> STAINED_FROSTED_GLASS = registerStainedFrostedGlass();
 
-	public static final Map<DyeColor, DeferredBlock<Block>> DYED_SCORICOTTA = registerDyedScoricotta();
+	public static final Map<String, DeferredBlock<Block>> DYED_SCORICOTTA = registerDyedScoricotta();
 
 	public static final DeferredBlock<ScoricottaFireBlock> SCORICOTTA_FIRE = BLOCKS.register(
 			"scoricotta_fire",
@@ -2117,18 +2117,22 @@ public class RNBlocks {
 			)
 	);
 
-	private static Map<DyeColor, DeferredBlock<FrostedGlassBlock>> registerStainedFrostedGlass() {
-		Map<DyeColor, DeferredBlock<FrostedGlassBlock>> blocks = new EnumMap<>(DyeColor.class);
-		List<DyeColor> colors = new ArrayList<>(VANILLA_DYES);
-		colors.addAll(DyeDepotCompat.colors());
-		for (DyeColor color : colors) {
+	private static List<String> dyedColorNames() {
+		List<String> names = new ArrayList<>(VANILLA_DYES.stream().map(DyeColor::getName).toList());
+		names.addAll(DyeDepotCompat.registeredColorNames());
+		return names;
+	}
+
+	private static Map<String, DeferredBlock<FrostedGlassBlock>> registerStainedFrostedGlass() {
+		Map<String, DeferredBlock<FrostedGlassBlock>> blocks = new LinkedHashMap<>();
+		for (String color : dyedColorNames()) {
 			blocks.put(
 					color,
 					registerBlockAndItem(
-							color.getName() + "_frosted_glass",
+							color + "_frosted_glass",
 							() -> new FrostedGlassBlock(
 									Block.Properties.ofFullCopy(Blocks.GLASS)
-											.mapColor(color)
+											.mapColor(DyeColor.byName(color, DyeColor.WHITE))
 							)
 					)
 			);
@@ -2136,16 +2140,14 @@ public class RNBlocks {
 		return blocks;
 	}
 
-	private static Map<DyeColor, DeferredBlock<Block>> registerDyedScoricotta() {
-		Map<DyeColor, DeferredBlock<Block>> blocks = new EnumMap<>(DyeColor.class);
-		List<DyeColor> colors = new ArrayList<>(VANILLA_DYES);
-		colors.addAll(DyeDepotCompat.colors());
-		for (DyeColor color : colors) {
+	private static Map<String, DeferredBlock<Block>> registerDyedScoricotta() {
+		Map<String, DeferredBlock<Block>> blocks = new LinkedHashMap<>();
+		for (String color : dyedColorNames()) {
 			blocks.put(
 					color,
 					registerBlockAndItem(
-							color.getName() + "_scoricotta",
-							() -> new Block(Block.Properties.ofFullCopy(SCORICOTTA.get()).mapColor(color))
+							color + "_scoricotta",
+							() -> new Block(Block.Properties.ofFullCopy(SCORICOTTA.get()).mapColor(DyeColor.byName(color, DyeColor.WHITE)))
 					)
 			);
 		}

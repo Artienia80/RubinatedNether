@@ -28,8 +28,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
-import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
@@ -655,43 +653,41 @@ public class RNRecipeProvider extends RecipeProvider {
 		freezing(recipeOutput, Items.WATER_BUCKET,			Blocks.FROSTED_ICE,     4800, 1.0f);
 		freezing(recipeOutput, Blocks.SNOW_BLOCK,			Blocks.FROSTED_ICE,     1200, 1.0f);
 		freezing(recipeOutput, Blocks.GLASS,				RNBlocks.FROSTED_GLASS,   400,  1.0f);
-		for (DyeColor color : RNBlocks.STAINED_FROSTED_GLASS.keySet()) {
+		for (String color : RNBlocks.STAINED_FROSTED_GLASS.keySet()) {
 			RecipeOutput colorOutput = DyeDepotCompat.isVanilla(color)
 					? recipeOutput
 					: recipeOutput.withConditions(new ModLoadedCondition(DyeDepotCompat.MOD_ID));
 			Block stainedGlass = DyeDepotCompat.stainedGlass(color);
-			if (stainedGlass != null) {
-				freezing(
-						colorOutput,
-						stainedGlass,
-						RNBlocks.STAINED_FROSTED_GLASS.get(color),
-						400,
-						1.0f
-				);
-			}
+			freezing(
+					colorOutput,
+					stainedGlass,
+					RNBlocks.STAINED_FROSTED_GLASS.get(color),
+					400,
+					1.0f
+			);
 			ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.STAINED_FROSTED_GLASS.get(color), 8)
 					.group("stained_frosted_glass")
 					.define('#', RNBlocks.FROSTED_GLASS)
-					.define('X', DyeItem.byColor(color))
+					.define('X', DyeDepotCompat.dye(color))
 					.pattern("###")
 					.pattern("#X#")
 					.pattern("###")
 					.unlockedBy(getHasName(RNBlocks.FROSTED_GLASS), has(RNBlocks.FROSTED_GLASS))
-					.save(colorOutput, RubinatedNether.id(color.getName() + "_frosted_glass_from_frosted_glass_and_dye"));
+					.save(colorOutput, RubinatedNether.id(color + "_frosted_glass_from_frosted_glass_and_dye"));
 		}
-		for (DyeColor color : RNBlocks.DYED_SCORICOTTA.keySet()) {
+		for (String color : RNBlocks.DYED_SCORICOTTA.keySet()) {
 			RecipeOutput colorOutput = DyeDepotCompat.isVanilla(color)
 					? recipeOutput
 					: recipeOutput.withConditions(new ModLoadedCondition(DyeDepotCompat.MOD_ID));
 			ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, RNBlocks.DYED_SCORICOTTA.get(color), 8)
 					.group("dyed_scoricotta")
 					.define('#', RNBlocks.SCORICOTTA)
-					.define('X', DyeItem.byColor(color))
+					.define('X', DyeDepotCompat.dye(color))
 					.pattern("###")
 					.pattern("#X#")
 					.pattern("###")
 					.unlockedBy(getHasName(RNBlocks.SCORICOTTA), has(RNBlocks.SCORICOTTA))
-					.save(colorOutput, RubinatedNether.id(color.getName() + "_scoricotta"));
+					.save(colorOutput, RubinatedNether.id(color + "_scoricotta"));
 		}
 		freezing(recipeOutput, Blocks.BLUE_ICE,				RNBlocks.DRY_ICE,         19200,1.0f);
 		freezing(recipeOutput, RNItems.BRONZE_ROD,			Items.BREEZE_ROD,         400,  1.0f);

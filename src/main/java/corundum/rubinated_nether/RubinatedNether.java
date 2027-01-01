@@ -1,5 +1,6 @@
 package corundum.rubinated_nether;
 
+import corundum.rubinated_nether.compat.DyeDepotCompat;
 import com.google.common.collect.ImmutableList;
 import com.mojang.logging.LogUtils;
 import corundum.rubinated_nether.compat.SupplementariesCompat;
@@ -106,6 +107,7 @@ public class RubinatedNether {
 
         for (var registry : REGISTRIES)
             registry.register(modEventBus);
+        DyeDepotCompat.registerDatagenStandIns(modEventBus);
 
         MidnightConfig.init(MODID, RNConfig.class);
 

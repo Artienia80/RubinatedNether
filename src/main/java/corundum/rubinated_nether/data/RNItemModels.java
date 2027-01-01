@@ -89,6 +89,7 @@ public class RNItemModels extends ItemModelProvider {
 				RNBlocks.DRY_ICE,
 				RNBlocks.PUMICE,
 				RNBlocks.CINDER,
+				RNBlocks.SCORICOTTA,
 				RNBlocks.SOUL_STARVED_SAND,
 				RNBlocks.PETRIFIED_SNAG,
 				RNBlocks.STRIPPED_PETRIFIED_SNAG,

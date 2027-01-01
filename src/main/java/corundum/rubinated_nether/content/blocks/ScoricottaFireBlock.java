@@ -19,7 +19,7 @@ public class ScoricottaFireBlock extends FireBlock {
 		BlockState below = level.getBlockState(pos.below());
 		for (var entry : RNBlocks.DYED_SCORICOTTA.entrySet()) {
 			if (below.is(entry.getValue().get())) {
-				return entry.getKey();
+				return DyeColor.byName(entry.getKey(), null);
 			}
 		}
 		return null;

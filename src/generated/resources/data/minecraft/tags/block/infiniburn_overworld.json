@@ -1,6 +1,5 @@
 {
   "values": [
-    "rubinated_nether:molten_ruby_block",
     "rubinated_nether:molten_ruby_ore",
     "rubinated_nether:pumice",
     "rubinated_nether:cinder",
@@ -22,47 +21,7 @@
     "rubinated_nether:red_scoricotta",
     "rubinated_nether:black_scoricotta",
     {
-      "id": "rubinated_nether:amber_scoricotta",
-      "required": false
-    },
-    {
-      "id": "rubinated_nether:aqua_scoricotta",
-      "required": false
-    },
-    {
-      "id": "rubinated_nether:beige_scoricotta",
-      "required": false
-    },
-    {
-      "id": "rubinated_nether:coral_scoricotta",
-      "required": false
-    },
-    {
-      "id": "rubinated_nether:forest_scoricotta",
-      "required": false
-    },
-    {
-      "id": "rubinated_nether:ginger_scoricotta",
-      "required": false
-    },
-    {
-      "id": "rubinated_nether:indigo_scoricotta",
-      "required": false
-    },
-    {
       "id": "rubinated_nether:maroon_scoricotta",
-      "required": false
-    },
-    {
-      "id": "rubinated_nether:mint_scoricotta",
-      "required": false
-    },
-    {
-      "id": "rubinated_nether:navy_scoricotta",
-      "required": false
-    },
-    {
-      "id": "rubinated_nether:olive_scoricotta",
       "required": false
     },
     {
@@ -70,7 +29,11 @@
       "required": false
     },
     {
-      "id": "rubinated_nether:slate_scoricotta",
+      "id": "rubinated_nether:coral_scoricotta",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:ginger_scoricotta",
       "required": false
     },
     {
@@ -78,11 +41,47 @@
       "required": false
     },
     {
-      "id": "rubinated_nether:teal_scoricotta",
+      "id": "rubinated_nether:beige_scoricotta",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:amber_scoricotta",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:olive_scoricotta",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:forest_scoricotta",
       "required": false
     },
     {
       "id": "rubinated_nether:verdant_scoricotta",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:teal_scoricotta",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:mint_scoricotta",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:aqua_scoricotta",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:slate_scoricotta",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:navy_scoricotta",
+      "required": false
+    },
+    {
+      "id": "rubinated_nether:indigo_scoricotta",
       "required": false
     }
   ]

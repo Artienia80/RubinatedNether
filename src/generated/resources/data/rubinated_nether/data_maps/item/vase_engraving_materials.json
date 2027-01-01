@@ -6,12 +6,12 @@
     "rubinated_nether:crystallized_bronze_blight": {
       "palette": "crystallized_bronze"
     },
-    "rubinated_nether:nether_morion": {
-      "palette": "morion"
-    },
     "rubinated_nether:molten_ruby": {
       "color": "#FF6A2B",
       "palette": "molten_ruby"
+    },
+    "rubinated_nether:nether_morion": {
+      "palette": "morion"
     },
     "rubinated_nether:ruby": {
       "palette": "ruby"

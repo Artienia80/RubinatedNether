@@ -11,7 +11,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTab.Output;
 import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.DyeColor;
 import corundum.rubinated_nether.content.blocks.*;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
@@ -1205,9 +1204,7 @@ public class RNCreativeTabs {
 	private static List<ItemLike> stainedFrostedGlass() {
 		List<ItemLike> glass = new ArrayList<>();
 		for (String name : CREATIVE_DYE_ORDER) {
-			DyeColor color = DyeColor.byName(name, null);
-			if (color == null) continue;
-			DeferredBlock<?> block = RNBlocks.STAINED_FROSTED_GLASS.get(color);
+			DeferredBlock<?> block = RNBlocks.STAINED_FROSTED_GLASS.get(name);
 			if (block != null) glass.add(block.get());
 		}
 		return glass;
@@ -1215,9 +1212,7 @@ public class RNCreativeTabs {
 	private static List<ItemLike> dyedScoricotta() {
 		List<ItemLike> scoricotta = new ArrayList<>();
 		for (String name : CREATIVE_DYE_ORDER) {
-			DyeColor color = DyeColor.byName(name, null);
-			if (color == null) continue;
-			DeferredBlock<?> block = RNBlocks.DYED_SCORICOTTA.get(color);
+			DeferredBlock<?> block = RNBlocks.DYED_SCORICOTTA.get(name);
 			if (block != null) scoricotta.add(block.get());
 		}
 		return scoricotta;

@@ -1,18 +1,21 @@
 package corundum.rubinated_nether.compat;
 
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.data.loading.DatagenModLoader;
+import net.neoforged.fml.ModList;
+import net.neoforged.bus.api.IEventBus;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.item.Item;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
 
-import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
 public final class DyeDepotCompat {
 	public static final String MOD_ID = "dye_depot";
-
-	private static final int VANILLA_DYE_COUNT = 16;
 
 	private static final List<String> COLOR_NAMES = List.of(
 			"maroon", "rose", "coral", "ginger", "tan", "beige", "amber", "olive",
@@ -33,19 +36,41 @@ public final class DyeDepotCompat {
 		return colors;
 	}
 
-	public static boolean isVanilla(DyeColor color) {
-		return color.ordinal() < VANILLA_DYE_COUNT;
+	public static List<String> registeredColorNames() {
+		if (DatagenModLoader.isRunningDataGen()) {
+			return COLOR_NAMES;
+		}
+		return colors().stream().map(DyeColor::getName).toList();
 	}
 
-	@Nullable
-	public static Block stainedGlass(DyeColor color) {
-		String path = color.getName() + "_stained_glass";
-		for (String namespace : new String[]{ResourceLocation.DEFAULT_NAMESPACE, MOD_ID}) {
-			ResourceLocation id = ResourceLocation.fromNamespaceAndPath(namespace, path);
-			if (BuiltInRegistries.BLOCK.containsKey(id)) {
-				return BuiltInRegistries.BLOCK.get(id);
-			}
+	public static boolean isVanilla(String color) {
+		return !COLOR_NAMES.contains(color);
+	}
+
+	public static Item dye(String color) {
+		return BuiltInRegistries.ITEM.get(id(color, "_dye"));
+	}
+
+	public static Block stainedGlass(String color) {
+		return BuiltInRegistries.BLOCK.get(id(color, "_stained_glass"));
+	}
+
+	private static ResourceLocation id(String color, String suffix) {
+		String namespace = isVanilla(color) ? ResourceLocation.DEFAULT_NAMESPACE : MOD_ID;
+		return ResourceLocation.fromNamespaceAndPath(namespace, color + suffix);
+	}
+
+	public static void registerDatagenStandIns(IEventBus bus) {
+		if (!DatagenModLoader.isRunningDataGen() || ModList.get().isLoaded(MOD_ID)) {
+			return;
 		}
-		return null;
+		DeferredRegister.Blocks blocks = DeferredRegister.createBlocks(MOD_ID);
+		DeferredRegister.Items items = DeferredRegister.createItems(MOD_ID);
+		for (String color : COLOR_NAMES) {
+			items.registerSimpleBlockItem(blocks.registerSimpleBlock(color + "_stained_glass", BlockBehaviour.Properties.of()));
+			items.registerSimpleItem(color + "_dye");
+		}
+		blocks.register(bus);
+		items.register(bus);
 	}
 }

@@ -8,14 +8,12 @@ import corundum.rubinated_nether.data.tags.*;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.loot.LootTableProvider;
 import net.minecraft.data.loot.LootTableProvider.SubProviderEntry;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 public class RNData {
@@ -54,7 +52,7 @@ public class RNData {
 		datagen.addProvider(event.includeClient(), new RNEnchantmentTags(output, lookupProvider, fileHelper));
 		datagen.addProvider(event.includeClient(), new RNLanguageProvider(output));
 
-		datagen.addProvider(event.includeServer(), new LootTableProvider(output, Set.of(),
+		datagen.addProvider(event.includeServer(), new RNLootTableProvider(output,
 				List.of(
 						new SubProviderEntry(RNBlockLoot::new, LootContextParamSets.BLOCK),
 						new SubProviderEntry(RNStrongboxLoot::new, LootContextParamSets.CHEST),
