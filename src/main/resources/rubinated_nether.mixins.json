@@ -12,6 +12,7 @@
     "BoatMixin",
     "StonecutterMenuMixin",
     "AnvilMenuMixin",
+    "SlotMixin",
     "CrossbowItemMixin",
     "ProjectileWeaponItemMixin",
     "SurfaceSystemMixin",
