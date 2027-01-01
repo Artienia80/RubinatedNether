@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ContainerScreenEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
 import javax.annotation.Nullable;
@@ -67,13 +68,14 @@ public final class StrongboxAnvilClient {
                 }
             }
         }
+        box.setVisible(state == StrongboxLock.AnvilState.FREE);
         lastState = state;
         lastLeft = left.copy();
     }
 
     @SubscribeEvent
-    public static void onRenderPost(ScreenEvent.Render.Post event) {
-        if (!(event.getScreen() instanceof AnvilScreen screen)) {
+    public static void onRenderBackground(ContainerScreenEvent.Render.Background event) {
+        if (!(event.getContainerScreen() instanceof AnvilScreen screen)) {
             return;
         }
         StrongboxLock.AnvilState state = stateOf(screen);
@@ -90,6 +92,8 @@ public final class StrongboxAnvilClient {
         int x = screen.getGuiLeft();
         int y = screen.getGuiTop();
         graphics.blitSprite(TEXT_FIELD_DISABLED, x + 59, y + 20, 110, 16);
+        graphics.enableScissor(x + 62, y + 20, x + 165, y + 36);
         graphics.drawString(Minecraft.getInstance().font, text, x + 62, y + 24, DISABLED_TEXT_COLOR);
+        graphics.disableScissor();
     }
 }
